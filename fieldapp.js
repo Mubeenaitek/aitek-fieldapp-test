@@ -17,7 +17,13 @@ let faAdminDate = null;
 function faStoreKey(k) { return k + '_' + getAppEnv() + (LOCAL_API_OVERRIDE ? '_local' : ''); }
 function faGetToken() { return faSession ? faSession.token : ''; }
 function faLang() { return (faSession && faSession.lang) || faLangPreview || 'en'; }
-function faIsAdmin() { return !!faSession && faSession.role === 'admin'; }
+function faIsAdmin() { return !!faSession && (faSession.role === 'admin' || faSession.role === 'admin+tech'); }
+// Works on site (has a Job Card): technicians, and an admin who is also crew (Mubeen).
+function faIsTech() { return !!faSession && (faSession.role === 'tech' || faSession.role === 'admin+tech'); }
+// Today shows everyone's day (admin overview) instead of my own Job Card.
+// Admin + crew starts on his own Job Card and can switch with one tap.
+let faAdminView = false;
+function faEveryone() { return faIsAdmin() && (!faIsTech() || faAdminView); }
 
 function faT(key, vars) {
   const table = FA_I18N[faLang()] || FA_I18N.en;
@@ -404,7 +410,7 @@ async function faBoot() {
     if (document.hidden) return;
     faProcessQueue();
     // App left open past midnight: load the new day's cards.
-    if (faSession && !faIsAdmin() && faTodayData && faTodayData.date !== bahrainToday()) { faTodayData = null; faRefreshToday(); }
+    if (faSession && !faEveryone() && faTodayData && faTodayData.date !== bahrainToday()) { faTodayData = null; faRefreshToday(); }
   });
   setInterval(faProcessQueue, 20000);
   if (faSession && faSession.token) faStartApp();
@@ -498,6 +504,7 @@ function faOnAuthLost() {
 }
 
 function faLogout() {
+  faAdminView = false;
   faSession = null;
   faSaveSession();
   localStorage.removeItem(faStoreKey('fa_name'));
@@ -561,11 +568,11 @@ async function faLoadProjectsForForms() {
 // Today
 // ------------------------------------------------------
 async function faRefreshToday() {
-  const cacheKey = faStoreKey('fa_today_' + (faSession ? faSession.name : ''));
-  const date = faIsAdmin() ? (faAdminDate || bahrainToday()) : bahrainToday();
+  const cacheKey = faStoreKey('fa_today_' + (faSession ? faSession.name : '') + (faEveryone() ? '_all' : ''));
+  const date = faEveryone() ? (faAdminDate || bahrainToday()) : bahrainToday();
   if (navigator.onLine) {
     try {
-      const r = await callAPI('fa_today', { body: { all: faIsAdmin(), date } });
+      const r = await callAPI('fa_today', { body: { all: faEveryone(), date } });
       if (r && r.success) {
         faTodayData = r;
         localStorage.setItem(cacheKey, JSON.stringify(r));
@@ -614,11 +621,14 @@ function faAdhocList() { try { return JSON.parse(localStorage.getItem(faAdhocKey
 function faRenderToday() {
   const list = document.getElementById('faTodayList');
   if (!list || !faSession) return;
-  if (faIsAdmin()) return faRenderAdminToday();
+  if (faEveryone()) return faRenderAdminToday();
 
   const events = faEventsToday();
   const date = faTodayData ? faTodayData.date : bahrainToday();
-  document.getElementById('faTodayTitle').textContent = '📅 ' + faT('today') + ' · ' + date.split('-').reverse().join('-');
+  document.getElementById('faTodayTitle').innerHTML = '📅 ' + faE(faT('today')) + ' · ' + faE(date.split('-').reverse().join('-')) +
+    (faIsAdmin() ? ' <button class="fa-view-switch" id="faViewSwitch">👥 Everyone</button>' : '');
+  if (faIsAdmin()) document.getElementById('faViewSwitch').onclick = () => faSwitchView(true);
+  document.getElementById('faOtherBtn').style.display = '';
 
   const absent = events.find(e => e.type === 'ABSENT');
   const absentBtn = document.getElementById('faAbsentBtn');
@@ -804,11 +814,20 @@ function faPickOtherProject() {
 // ------------------------------------------------------
 // Admin: everyone's day (read-only)
 // ------------------------------------------------------
+// Admin + crew (Mubeen): switch Today between his own Job Card and everyone.
+function faSwitchView(everyone) {
+  faAdminView = everyone;
+  faTodayData = null;
+  faRefreshToday();
+}
+
 function faRenderAdminToday() {
   const list = document.getElementById('faTodayList');
   const date = faTodayData ? faTodayData.date : bahrainToday();
-  document.getElementById('faTodayTitle').innerHTML = '📅 Everyone · <input type="date" id="faAdminDate" value="' + faE(date) + '">';
+  document.getElementById('faTodayTitle').innerHTML = '📅 Everyone · <input type="date" id="faAdminDate" value="' + faE(date) + '">' +
+    (faIsTech() ? ' <button class="fa-view-switch" id="faViewSwitch">👤 My jobs</button>' : '');
   document.getElementById('faAdminDate').onchange = (e) => { faAdminDate = e.target.value; faTodayData = null; faRefreshToday(); };
+  if (faIsTech()) document.getElementById('faViewSwitch').onclick = () => faSwitchView(false);
   document.getElementById('faAbsentBtn').style.display = 'none';
   document.getElementById('faOtherBtn').style.display = 'none';
   const events = (faTodayData && faTodayData.events) || [];
@@ -840,7 +859,8 @@ async function faRenderAdminPanel() {
     try { const r = await callAPI('fa_users'); if (r && r.success) faUsers = r.users; } catch (e) { /* offline */ }
   }
   const env = getAppEnv();
-  const techs = faUsers.length ? faUsers : [];
+  // Only people who work on site (tech, or admin + tech) can be given a job.
+  const techs = faUsers.filter(u => u.role !== 'admin');
   el.innerHTML =
     '<h3>🧪 Backend</h3>' +
     '<p>Now using: <b>' + faE(LOCAL_API_OVERRIDE ? 'LOCAL TEST (dev/server.js)' : env) + '</b></p>' +

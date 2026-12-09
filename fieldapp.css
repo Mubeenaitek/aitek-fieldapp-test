@@ -225,3 +225,7 @@ body:not(.fa-admin) .tabs .tab-btn { padding: 8px 2px; font-size: 13px; white-sp
 .fa-card.fa-team { border-left: 5px solid #0b5cad; }
 .fa-ok.fa-locked:disabled { opacity: 1; filter: none; background: #c8ecd2; }
 .fa-sf-cancel { background: #e5e5ea; color: #1c1c1e; }
+
+/* Admin + crew: switch Today between own Job Card and everyone */
+.fa-view-switch { margin-left: 8px; font-size: 14px; font-weight: 700; border: 2px solid #0b5cad; color: #0b5cad;
+  background: #fff; border-radius: 999px; padding: 4px 12px; cursor: pointer; vertical-align: middle; }
