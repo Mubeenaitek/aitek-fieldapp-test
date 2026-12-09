@@ -142,12 +142,14 @@ function faDeviceId() {
   return id;
 }
 
-async function faEnqueue(payload) {
+// action: 'fa_event' (Job Card buttons) or another queued save, e.g.
+// 'fa_petty_save'. Everything goes through the same offline queue.
+async function faEnqueue(payload, action) {
   payload = Object.assign({ deviceId: faDeviceId(), device: String(navigator.userAgent || '').slice(0, 300) }, payload);
   const clientId = faUid();
   const rec = {
     clientId,
-    action: 'fa_event',
+    action: action || 'fa_event',
     payload: Object.assign({}, payload, { clientId, clientTime: new Date().toISOString() }),
     status: 'pending',
     tries: 0,
@@ -194,6 +196,7 @@ async function faProcessQueue() {
         r.status = 'saved';
         r.savedAt = Date.now();
         r.fileUrls = res.fileUrls || [];
+        r.warnings = res.warnings || [];
         delete r.payload.files; // the server has them now; free phone storage
         await FAQ.put(r);
         changed = true;
@@ -219,6 +222,7 @@ async function faProcessQueue() {
     faRenderToday();
   }
   if (savedNow) faToast('✅ ' + faT('saved'), 'ok');
+  if (changed && typeof pettyOnQueueChange === 'function') pettyOnQueueChange();
 }
 
 function faRenderQueueChip() {
@@ -547,6 +551,7 @@ function faStartApp() {
 function faSelectTab(tab) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   document.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('active', c.id === 'tab-' + tab));
+  if (tab === 'petty' && typeof pettyShow === 'function') pettyShow();
 }
 
 async function faLoadProjectsForForms() {
@@ -594,7 +599,7 @@ function faTaskText(t) {
 
 function faTypeIcon(type, kinds) {
   if (type === 'NOTE') return (kinds || []).indexOf('voice') !== -1 ? '🎤' : '📷';
-  return { START: '▶️', FINISH: '⏹️', DONE: '✅', PROBLEM: '❌', CHANGE: '⚠️', ABSENT: '🚫', UNDO: '↩️' }[type] || '•';
+  return { START: '▶️', FINISH: '⏹️', DONE: '✅', PROBLEM: '❌', CHANGE: '⚠️', ABSENT: '🚫', UNDO: '↩️', PETTY: '💰' }[type] || '•';
 }
 const FA_STATUS_ICON = { saved: '✅', pending: '⏳', failed: '❌' };
 
@@ -603,7 +608,7 @@ function faEventsToday() {
   const date = faTodayData ? faTodayData.date : bahrainToday();
   const server = (faTodayData && faTodayData.events || []).map(e => Object.assign({}, e, { status: 'saved' }));
   const ids = new Set(server.map(e => e.clientId));
-  const local = faQueueCache.filter(r => r.date === date && !ids.has(r.clientId)).map(r => {
+  const local = faQueueCache.filter(r => (r.action || 'fa_event') === 'fa_event' && r.date === date && !ids.has(r.clientId)).map(r => {
     const t = new Date(r.createdAt);
     return {
       type: r.type, jobId: r.jobId, projectId: r.projectId, taskNo: r.taskNo, clientId: r.clientId,

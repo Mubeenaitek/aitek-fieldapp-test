@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#0b5cad">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="fieldapp.css?v=5">
+  <link rel="stylesheet" href="fieldapp.css?v=6">
   <!-- ZXing: client-side barcode/QR decoding fallback for browsers without
        the native BarcodeDetector API (notably iOS Safari). Only used to
        read a barcode/QR straight off a photo before falling back to the
@@ -444,6 +444,9 @@
     <!-- TAB 4: PETTY CASH                                         -->
     <!-- ========================================================= -->
     <section id="tab-petty" class="tab-content">
+      <!-- Redesigned page (petty.js). The old form below is kept, hidden, and still works. -->
+      <div id="pettyApp"></div>
+      <div id="pettyClassic" hidden>
       <form id="pettyForm">
         <div class="form-group">
           <label>Date <span class="required">*</span></label>
@@ -590,6 +593,7 @@
         <button type="submit" class="btn">Submit Petty Cash</button>
         <div id="pettyMessage" class="message"></div>
       </form>
+      </div>
     </section>
 
     <!-- ========================================================= -->
@@ -714,9 +718,10 @@
   <!-- Cache-busting query param: bump this whenever script.js changes so
        browsers that cached an old copy pick up the new version immediately
        instead of silently running stale code. -->
-  <script src="i18n.js?v=3"></script>
-  <script src="fieldapp.js?v=6"></script>
+  <script src="i18n.js?v=4"></script>
+  <script src="fieldapp.js?v=7"></script>
   <script src="fuel.js?v=1"></script>
-  <script src="script.js?v=12"></script>
+  <script src="petty.js?v=1"></script>
+  <script src="script.js?v=13"></script>
 </body>
 </html>
