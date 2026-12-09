@@ -77,6 +77,18 @@ function faConfirm(icon, text) {
   });
 }
 
+// "Press ▶️ Start first", with a big one-tap Start. true = Start tapped.
+function faStartFirst() {
+  return new Promise(resolve => {
+    const m = faOpenModal(
+      '<div class="fa-modal-icon">▶️</div><div class="fa-modal-text fa-start-first">' + faE(faT('start_first')) + '</div>' +
+      '<button class="fa-big fa-wide fa-start fa-sf-go">▶️<span>' + faE(faT('start')) + '</span></button>' +
+      '<button class="fa-big fa-wide fa-sf-cancel">✖️<span>' + faE(faT('cancel')) + '</span></button>');
+    m.querySelector('.fa-sf-go').onclick = () => { faCloseModal(m); resolve(true); };
+    m.querySelector('.fa-sf-cancel').onclick = () => { faCloseModal(m); resolve(false); };
+  });
+}
+
 // ------------------------------------------------------
 // Offline queue (IndexedDB). Every button press is stored on the phone
 // FIRST, then sent; it is only removed from "waiting" once the server
@@ -116,7 +128,16 @@ async function faMyQueue() {
   return faQueueCache;
 }
 
+// A random ID for this phone (kept on the phone). Only goes to the
+// admin-only AuditLog, never shown anywhere.
+function faDeviceId() {
+  let id = localStorage.getItem('fa_device_id');
+  if (!id) { id = 'dev-' + faUid(); localStorage.setItem('fa_device_id', id); }
+  return id;
+}
+
 async function faEnqueue(payload) {
+  payload = Object.assign({ deviceId: faDeviceId(), device: String(navigator.userAgent || '').slice(0, 300) }, payload);
   const clientId = faUid();
   const rec = {
     clientId,
@@ -379,7 +400,12 @@ async function faBoot() {
   await FAQ.open();
   try { faSession = JSON.parse(localStorage.getItem(faStoreKey('fa_session')) || 'null'); } catch (e) { faSession = null; }
   window.addEventListener('online', () => faProcessQueue());
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) faProcessQueue(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    faProcessQueue();
+    // App left open past midnight: load the new day's cards.
+    if (faSession && !faIsAdmin() && faTodayData && faTodayData.date !== bahrainToday()) { faTodayData = null; faRefreshToday(); }
+  });
   setInterval(faProcessQueue, 20000);
   if (faSession && faSession.token) faStartApp();
   else faShowLogin();
@@ -561,7 +587,7 @@ function faTaskText(t) {
 
 function faTypeIcon(type, kinds) {
   if (type === 'NOTE') return (kinds || []).indexOf('voice') !== -1 ? '🎤' : '📷';
-  return { START: '▶️', FINISH: '⏹️', DONE: '✅', PROBLEM: '❌', CHANGE: '⚠️', ABSENT: '🚫' }[type] || '•';
+  return { START: '▶️', FINISH: '⏹️', DONE: '✅', PROBLEM: '❌', CHANGE: '⚠️', ABSENT: '🚫', UNDO: '↩️' }[type] || '•';
 }
 const FA_STATUS_ICON = { saved: '✅', pending: '⏳', failed: '❌' };
 
@@ -617,11 +643,16 @@ function faRenderToday() {
   if (!cards.length) html += '<div class="fa-empty">📭<br>' + faE(faT('no_jobs')) + '</div>';
 
   cards.forEach((c, ci) => {
-    const evs = events.filter(e => e.projectId === c.projectId && (c.adhoc ? !e.jobId : (e.jobId === c.jobId || !e.jobId)));
+    // Own events for this job + (joint job) the Team's events. Start/Finish
+    // are always only this person's own.
+    const evs = events.filter(e => e.projectId === c.projectId && (c.adhoc ? !e.jobId
+      : (e.jobId === c.jobId || (c.team && e.jobId === c.teamJobId) || !e.jobId)));
     const last = type => evs.filter(e => e.type === type).slice(-1)[0];
     const st = last('START'), fin = last('FINISH');
-    html += '<div class="fa-card" data-ci="' + ci + '">' +
-      '<div class="fa-card-head"><div class="fa-pid">' + faE(c.projectId) + '</div>' +
+    c.started = !!st;
+    html += '<div class="fa-card' + (c.team ? ' fa-team' : '') + '" data-ci="' + ci + '">' +
+      '<div class="fa-card-head"><div class="fa-pid">' + faE(c.projectId) +
+      (c.team ? ' <span class="fa-team-badge">👥 ' + faE(faT('team')) + '</span>' : '') + '</div>' +
       '<div class="fa-pname">' + faE(faShortName(c.projectId, c.projectName)) + '</div></div>' +
       '<div class="fa-state">' +
       (st ? '<span>▶️ ' + faE(faT('started', { t: st.time })) + ' ' + FA_STATUS_ICON[st.status] + '</span>' : '') +
@@ -633,15 +664,25 @@ function faRenderToday() {
       '</div>';
     if (c.tasks.length) {
       html += '<ol class="fa-tasks">' + c.tasks.map(t => {
-        const te = evs.filter(e => String(e.taskNo) === String(t.taskNo) && (e.type === 'DONE' || e.type === 'PROBLEM')).slice(-1)[0];
-        const state = te ? te.type : (t.status === 'Done' ? 'DONE' : t.status === 'Problem' ? 'PROBLEM' : '');
+        // Latest of DONE / PROBLEM / UNDO decides; UNDO puts the task back to open.
+        const te = evs.filter(e => String(e.taskNo) === String(t.taskNo) &&
+          (e.type === 'DONE' || e.type === 'PROBLEM' || e.type === 'UNDO')).slice(-1)[0];
+        const state = te ? (te.type === 'UNDO' ? '' : te.type)
+          : (t.status === 'Done' ? 'DONE' : t.status === 'Problem' ? 'PROBLEM' : '');
+        // Joint job: "✅ Done (team) 10:42" - never who tapped it.
+        const mark = te && te.type !== 'UNDO'
+          ? ' <small>' + (te.type === 'DONE' ? '✅' : '❌') +
+            (c.team ? ' ' + faE(faT(te.type === 'DONE' ? 'done' : 'problem')) + ' (' + faE(faT('team')) + ')' : '') +
+            ' ' + faE(te.time) + ' ' + FA_STATUS_ICON[te.status] + '</small>' : '';
+        // A done task is locked: no second ✅, only "Undo".
+        const btns = state === 'DONE'
+          ? '<button class="fa-ok fa-locked" disabled aria-label="' + faE(faT('done')) + '">✅🔒</button>' +
+            '<button class="fa-undo" data-act="UNDO" data-task="' + t.taskNo + '">↩️<span>' + faE(faT('undo')) + '</span></button>'
+          : '<button class="fa-ok" data-act="DONE" data-task="' + t.taskNo + '" aria-label="' + faE(faT('done')) + '">✅</button>' +
+            '<button class="fa-bad" data-act="PROBLEM" data-task="' + t.taskNo + '" aria-label="' + faE(faT('problem')) + '">❌</button>';
         return '<li class="fa-task' + (state === 'DONE' ? ' is-done' : state === 'PROBLEM' ? ' is-problem' : '') + '">' +
-          '<div class="fa-task-text"><b>' + t.taskNo + '</b> ' + faE(faTaskText(t)) +
-          (te ? ' <small>' + (te.type === 'DONE' ? '✅' : '❌') + ' ' + faE(te.time) + ' ' + FA_STATUS_ICON[te.status] + '</small>' : '') + '</div>' +
-          '<div class="fa-task-btns">' +
-          '<button class="fa-ok" data-act="DONE" data-task="' + t.taskNo + '" aria-label="' + faE(faT('done')) + '">✅</button>' +
-          '<button class="fa-bad" data-act="PROBLEM" data-task="' + t.taskNo + '" aria-label="' + faE(faT('problem')) + '">❌</button>' +
-          '</div></li>';
+          '<div class="fa-task-text"><b>' + t.taskNo + '</b> ' + faE(faTaskText(t)) + mark + '</div>' +
+          '<div class="fa-task-btns">' + btns + '</div></li>';
       }).join('') + '</ol>';
     }
     html += '<div class="fa-row3">' +
@@ -669,6 +710,16 @@ async function faAction(card, act, taskNo) {
   if (act === 'FINISH') {
     if (!(await faConfirm('⏹️', faT('finish_q')))) return;
     return faSend(Object.assign(base, { type: 'FINISH' }));
+  }
+  if (act === 'UNDO') {
+    if (!(await faConfirm('↩️', faT('undo_q')))) return;
+    return faSend(Object.assign(base, { type: 'UNDO', taskNo: Number(taskNo) }));
+  }
+  // ✅ ❌ 🎤 📷 ⚠️ before ▶️ Start: ask for Start first (one tap), then carry on.
+  if (!card.started) {
+    if (!(await faStartFirst())) return;
+    await faSend(Object.assign({}, base, { type: 'START' }));
+    card.started = true;
   }
   if (act === 'DONE') return faSend(Object.assign(base, { type: 'DONE', taskNo: Number(taskNo) }));
   if (act === 'PROBLEM') {
@@ -768,7 +819,7 @@ function faRenderAdminToday() {
     const pj = jobs.filter(j => j.person === person);
     const pe = events.filter(e => e.person === person);
     const absent = pe.find(e => e.type === 'ABSENT');
-    return '<div class="fa-card fa-admin-card"><div class="fa-card-head"><div class="fa-pid">👤 ' + faE(person) + '</div>' +
+    return '<div class="fa-card fa-admin-card"><div class="fa-card-head"><div class="fa-pid">' + (person === 'Team' ? '👥 ' : '👤 ') + faE(person) + '</div>' +
       (absent ? '<div class="fa-pname">🚫 Absent ' + faE(absent.time) + '</div>' : '') + '</div>' +
       pj.map(j => '<div class="fa-admin-job"><b>' + faE(j.projectId) + '</b> ' + faE(j.projectName) +
         '<ol>' + j.tasks.map(t => '<li>' + (t.status === 'Done' ? '✅' : t.status === 'Problem' ? '❌' : '⬜') + ' ' + faE(t.en || t.ml || t.bn) + '</li>').join('') + '</ol></div>').join('') +

@@ -110,6 +110,11 @@ body.fa-env-test header { box-shadow: 0 0 0 4px #ff9500, 0 12px 40px rgba(0,0,0,
 .fa-ok, .fa-bad { width: 54px; height: 54px; border-radius: 14px; border: none; font-size: 26px; cursor: pointer; }
 .fa-ok  { background: #c8ecd2; }
 .fa-bad { background: #f9cdcb; }
+.fa-ok.fa-locked { width: auto; padding: 0 8px; font-size: 20px; cursor: default; opacity: 1; }
+.fa-undo { height: 54px; border-radius: 14px; border: 2px solid #8a8a8e; background: #fff; cursor: pointer;
+  font-size: 18px; padding: 0 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.fa-undo span { font-size: 12px; font-weight: 600; }
+.fa-start-first { font-size: 26px; }
 .fa-log { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; font-size: 14px; }
 .fa-log span { background: rgba(118,118,128,0.12); border-radius: 999px; padding: 4px 10px; }
 .fa-log a { text-decoration: none; }
@@ -213,3 +218,8 @@ body:not(.fa-admin) .tabs .tab-btn { padding: 8px 2px; font-size: 13px; white-sp
 .fuel-ok { color: #1e8e3e; font-weight: 600; font-size: 14px; margin: 6px 0; }
 .fuel-car details summary { cursor: pointer; color: #0b5cad; font-size: 14px; margin-top: 4px; }
 .fuel-price-inputs { grid-template-columns: repeat(2, 1fr); }
+
+/* Joint job (2+ people): one team card */
+.fa-team-badge { display: inline-block; font-size: 14px; font-weight: 700; background: #e8f0fe; color: #0b5cad;
+  border-radius: 999px; padding: 2px 10px; vertical-align: middle; margin-left: 6px; }
+.fa-card.fa-team { border-left: 5px solid #0b5cad; }
