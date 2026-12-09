@@ -223,3 +223,5 @@ body:not(.fa-admin) .tabs .tab-btn { padding: 8px 2px; font-size: 13px; white-sp
 .fa-team-badge { display: inline-block; font-size: 14px; font-weight: 700; background: #e8f0fe; color: #0b5cad;
   border-radius: 999px; padding: 2px 10px; vertical-align: middle; margin-left: 6px; }
 .fa-card.fa-team { border-left: 5px solid #0b5cad; }
+.fa-ok.fa-locked:disabled { opacity: 1; filter: none; background: #c8ecd2; }
+.fa-sf-cancel { background: #e5e5ea; color: #1c1c1e; }
