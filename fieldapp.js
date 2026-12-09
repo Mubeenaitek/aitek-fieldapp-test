@@ -1,0 +1,874 @@
+// ======================================================
+// AITEK FIELD APP v2 - Job Card (Phase 1)
+// ======================================================
+// Login (name + 4-digit PIN), the "Today" job card, voice/photo capture,
+// the offline queue and the admin's Projects & Jobs panel. Uses helpers
+// from script.js (callAPI, compressImageForScan, loadDropdowns, escHtml,
+// bahrainToday, getAppEnv, API_URLS).
+'use strict';
+
+let faSession = null;   // { token, name, role, lang }
+let faUsers = [];
+let faTodayData = null;
+let faLangPreview = null;
+let faAdminDate = null;
+
+// Storage is kept apart per backend, so TEST data never mixes with LIVE.
+function faStoreKey(k) { return k + '_' + getAppEnv() + (LOCAL_API_OVERRIDE ? '_local' : ''); }
+function faGetToken() { return faSession ? faSession.token : ''; }
+function faLang() { return (faSession && faSession.lang) || faLangPreview || 'en'; }
+function faIsAdmin() { return !!faSession && faSession.role === 'admin'; }
+
+function faT(key, vars) {
+  const table = FA_I18N[faLang()] || FA_I18N.en;
+  let s = table[key] !== undefined ? table[key] : FA_I18N.en[key];
+  if (s === undefined) s = key;
+  if (vars) Object.keys(vars).forEach(k => { s = s.split('{' + k + '}').join(vars[k]); });
+  return s;
+}
+const faE = (v) => escHtml(v);
+// Project names are stored as "ID – name"; the card already shows the ID.
+function faShortName(pid, name) {
+  name = String(name || '');
+  pid = String(pid || '');
+  if (name.indexOf(pid) === 0) return name.slice(pid.length).replace(/^\s*[–-]\s*/, '');
+  // Old Manager.io names start with the customer code ("SEC1 IH6/7…",
+  // "AMBF- RANA VILLA…"); the ID above already shows it.
+  const code = pid.slice(0, 4);
+  const rest = code && name.toUpperCase().indexOf(code) === 0 ? name.slice(4).replace(/^\s*[–—-]?\s*/, '') : '';
+  return rest || name;
+}
+
+function faUid() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 14);
+}
+
+// ------------------------------------------------------
+// Toasts, modals, confirm
+// ------------------------------------------------------
+function faToast(text, kind) {
+  let box = document.getElementById('faToasts');
+  if (!box) { box = document.createElement('div'); box.id = 'faToasts'; document.body.appendChild(box); }
+  const el = document.createElement('div');
+  el.className = 'fa-toast ' + (kind || '');
+  el.textContent = text;
+  box.appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+function faOpenModal(html, cls) {
+  const wrap = document.createElement('div');
+  wrap.className = 'fa-modal-wrap';
+  wrap.innerHTML = '<div class="fa-modal ' + (cls || '') + '">' + html + '</div>';
+  document.body.appendChild(wrap);
+  return wrap;
+}
+function faCloseModal(wrap) { if (wrap && wrap.parentNode) wrap.parentNode.removeChild(wrap); }
+
+function faConfirm(icon, text) {
+  return new Promise(resolve => {
+    const m = faOpenModal(
+      '<div class="fa-modal-icon">' + icon + '</div><div class="fa-modal-text">' + faE(text) + '</div>' +
+      '<div class="fa-modal-btns"><button class="fa-big fa-yes">✅<span>' + faE(faT('yes')) + '</span></button>' +
+      '<button class="fa-big fa-no">✖️<span>' + faE(faT('no')) + '</span></button></div>');
+    m.querySelector('.fa-yes').onclick = () => { faCloseModal(m); resolve(true); };
+    m.querySelector('.fa-no').onclick = () => { faCloseModal(m); resolve(false); };
+  });
+}
+
+// ------------------------------------------------------
+// Offline queue (IndexedDB). Every button press is stored on the phone
+// FIRST, then sent; it is only removed from "waiting" once the server
+// has confirmed it.
+// ------------------------------------------------------
+const FAQ = {
+  db: null,
+  mem: new Map(), // fallback if IndexedDB is unavailable (private mode)
+  open() {
+    return new Promise(resolve => {
+      if (!window.indexedDB) return resolve(null);
+      let req;
+      try { req = indexedDB.open('aitek-field-app', 1); } catch (e) { return resolve(null); }
+      req.onupgradeneeded = () => req.result.createObjectStore('queue', { keyPath: 'clientId' });
+      req.onsuccess = () => { FAQ.db = req.result; resolve(FAQ.db); };
+      req.onerror = () => resolve(null);
+    });
+  },
+  _store(mode) { return FAQ.db.transaction('queue', mode).objectStore('queue'); },
+  put(rec) {
+    if (!FAQ.db) { FAQ.mem.set(rec.clientId, rec); return Promise.resolve(); }
+    return new Promise((res, rej) => { const r = FAQ._store('readwrite').put(rec); r.onsuccess = () => res(); r.onerror = () => rej(r.error); });
+  },
+  all() {
+    if (!FAQ.db) return Promise.resolve(Array.from(FAQ.mem.values()));
+    return new Promise((res, rej) => { const r = FAQ._store('readonly').getAll(); r.onsuccess = () => res(r.result || []); r.onerror = () => rej(r.error); });
+  },
+  del(id) {
+    if (!FAQ.db) { FAQ.mem.delete(id); return Promise.resolve(); }
+    return new Promise((res, rej) => { const r = FAQ._store('readwrite').delete(id); r.onsuccess = () => res(); r.onerror = () => rej(r.error); });
+  }
+};
+let faQueueCache = [];
+
+async function faMyQueue() {
+  faQueueCache = (await FAQ.all()).filter(r => r.env === getAppEnv() && faSession && r.user === faSession.name);
+  return faQueueCache;
+}
+
+async function faEnqueue(payload) {
+  const clientId = faUid();
+  const rec = {
+    clientId,
+    action: 'fa_event',
+    payload: Object.assign({}, payload, { clientId, clientTime: new Date().toISOString() }),
+    status: 'pending',
+    tries: 0,
+    createdAt: Date.now(),
+    env: getAppEnv(),
+    user: faSession.name,
+    date: bahrainToday(),
+    type: payload.type,
+    jobId: payload.jobId || '',
+    projectId: payload.projectId || '',
+    taskNo: payload.taskNo === undefined ? '' : payload.taskNo,
+    kinds: (payload.files || []).map(f => f.kind)
+  };
+  await FAQ.put(rec);
+  await faMyQueue();
+  faRenderQueueChip();
+  faRenderToday();
+  faToast(navigator.onLine ? '⏳ ' + faT('sending') : '📴 ' + faT('offline'), navigator.onLine ? '' : 'warn');
+  faProcessQueue();
+  return rec;
+}
+
+let faQueueBusy = false;
+async function faProcessQueue() {
+  if (faQueueBusy || !faSession) return;
+  faQueueBusy = true;
+  let changed = false, savedNow = 0;
+  try {
+    const recs = (await faMyQueue()).filter(r => r.status === 'pending').sort((a, b) => a.createdAt - b.createdAt);
+    for (const r of recs) {
+      if (!navigator.onLine) break;
+      let res;
+      try {
+        res = await callAPI(r.action, { body: r.payload });
+      } catch (err) {
+        // Network/Google hiccup: keep it waiting and try again later.
+        r.tries = (r.tries || 0) + 1;
+        r.lastError = String(err && err.message || err);
+        await FAQ.put(r);
+        changed = true;
+        break;
+      }
+      if (res && res.success) {
+        r.status = 'saved';
+        r.savedAt = Date.now();
+        r.fileUrls = res.fileUrls || [];
+        delete r.payload.files; // the server has them now; free phone storage
+        await FAQ.put(r);
+        changed = true;
+        savedNow++;
+      } else if (res && res.code === 'AUTH') {
+        break; // login expired - keep waiting until they log in again
+      } else {
+        r.status = 'failed';
+        r.error = (res && res.error) || 'Error';
+        await FAQ.put(r);
+        changed = true;
+      }
+    }
+    // Saved items are only kept for 2 days (for the ✅ marks on the card).
+    const old = Date.now() - 2 * 24 * 3600 * 1000;
+    for (const r of faQueueCache) if (r.status === 'saved' && r.savedAt < old) { await FAQ.del(r.clientId); changed = true; }
+  } finally {
+    faQueueBusy = false;
+  }
+  if (changed) {
+    await faMyQueue();
+    faRenderQueueChip();
+    faRenderToday();
+  }
+  if (savedNow) faToast('✅ ' + faT('saved'), 'ok');
+}
+
+function faRenderQueueChip() {
+  const chip = document.getElementById('faQueueChip');
+  if (!chip) return;
+  const pending = faQueueCache.filter(r => r.status === 'pending').length;
+  const failed = faQueueCache.filter(r => r.status === 'failed').length;
+  chip.className = 'fa-chip ' + (failed ? 'fa-chip-bad' : pending ? 'fa-chip-wait' : 'fa-chip-ok');
+  chip.textContent = failed ? '❌ ' + faT('n_failed', { n: failed }) :
+    pending ? '⏳ ' + faT('n_waiting', { n: pending }) : '✅ ' + faT('all_saved');
+}
+
+async function faShowQueue() {
+  await faMyQueue();
+  const open = faQueueCache.filter(r => r.status !== 'saved').sort((a, b) => a.createdAt - b.createdAt);
+  const rows = open.map(r => {
+    const t = new Date(r.createdAt);
+    const hhmm = ('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2);
+    return '<div class="fa-q-row" data-id="' + faE(r.clientId) + '">' +
+      '<span class="fa-q-icon">' + (r.status === 'failed' ? '❌' : '⏳') + '</span>' +
+      '<span class="fa-q-text">' + faTypeIcon(r.type, r.kinds) + ' ' + faE(r.projectId || '') + ' · ' + hhmm +
+      (r.error ? '<br><small>' + faE(r.error) + '</small>' : '') + '</span>' +
+      (r.status === 'failed' ? '<button class="fa-q-retry">🔁</button>' : '') +
+      '<button class="fa-q-del">🗑️</button></div>';
+  }).join('') || '<p class="fa-muted">' + faE(faT('nothing_waiting')) + '</p>';
+  const m = faOpenModal('<h3>' + faE(faT('queue_title')) + '</h3>' + rows +
+    '<div class="fa-modal-btns"><button class="fa-big fa-q-send">📤<span>' + faE(faT('retry')) + '</span></button>' +
+    '<button class="fa-big fa-q-close">✖️<span>' + faE(faT('cancel')) + '</span></button></div>');
+  m.querySelector('.fa-q-close').onclick = () => faCloseModal(m);
+  m.querySelector('.fa-q-send').onclick = () => { faCloseModal(m); faProcessQueue(); };
+  m.querySelectorAll('.fa-q-retry').forEach(b => b.onclick = async () => {
+    const r = faQueueCache.find(x => x.clientId === b.closest('.fa-q-row').dataset.id);
+    if (r) { r.status = 'pending'; r.error = ''; await FAQ.put(r); }
+    faCloseModal(m); faProcessQueue();
+  });
+  m.querySelectorAll('.fa-q-del').forEach(b => b.onclick = async () => {
+    if (!(await faConfirm('🗑️', faT('delete_q')))) return;
+    await FAQ.del(b.closest('.fa-q-row').dataset.id);
+    await faMyQueue();
+    faCloseModal(m); faRenderQueueChip(); faRenderToday();
+  });
+}
+
+// ------------------------------------------------------
+// GPS (optional, never blocks for more than ~4 s)
+// ------------------------------------------------------
+function faGps(ms) {
+  ms = ms || 4000;
+  return new Promise(resolve => {
+    if (!navigator.geolocation) return resolve({});
+    let done = false;
+    const timer = setTimeout(() => { done = true; resolve({}); }, ms);
+    navigator.geolocation.getCurrentPosition(p => {
+      if (done) return;
+      done = true; clearTimeout(timer);
+      resolve({ lat: +p.coords.latitude.toFixed(6), lng: +p.coords.longitude.toFixed(6), accuracy: Math.round(p.coords.accuracy) });
+    }, () => { if (!done) { done = true; clearTimeout(timer); resolve({}); } },
+    { enableHighAccuracy: true, timeout: ms, maximumAge: 60000 });
+  });
+}
+
+// ------------------------------------------------------
+// Voice (MediaRecorder, max 2 minutes) and photo (~1600px JPEG)
+// ------------------------------------------------------
+const FA_MAX_VOICE_SEC = 120;
+
+function faBlobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => { const s = String(r.result || ''); resolve(s.slice(s.indexOf(',') + 1)); };
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(blob);
+  });
+}
+
+// Resolves { base64, mime } or null (cancel / skip).
+function faRecordVoice(titleKey, allowSkip) {
+  return new Promise(resolve => {
+    const m = faOpenModal(
+      '<h3>🎤 ' + faE(faT(titleKey || 'voice_title')) + '</h3>' +
+      '<button class="fa-rec-btn" aria-label="record">🎤</button>' +
+      '<div class="fa-rec-label">' + faE(faT('record')) + '</div>' +
+      '<div class="fa-rec-timer">0:00 / 2:00</div>' +
+      '<audio class="fa-rec-audio" controls style="display:none"></audio>' +
+      '<div class="fa-modal-btns">' +
+      '<button class="fa-big fa-rec-send" disabled>✅<span>' + faE(faT('send')) + '</span></button>' +
+      '<button class="fa-big fa-rec-redo" style="display:none">🔁<span>' + faE(faT('redo')) + '</span></button>' +
+      (allowSkip ? '<button class="fa-big fa-rec-skip">⏭️<span>' + faE(faT('skip')) + '</span></button>' : '') +
+      '<button class="fa-big fa-rec-cancel">✖️<span>' + faE(faT('cancel')) + '</span></button></div>' +
+      '<div class="fa-rec-msg"></div>', 'fa-modal-rec');
+    const btn = m.querySelector('.fa-rec-btn');
+    const label = m.querySelector('.fa-rec-label');
+    const timerEl = m.querySelector('.fa-rec-timer');
+    const audio = m.querySelector('.fa-rec-audio');
+    const sendBtn = m.querySelector('.fa-rec-send');
+    const redoBtn = m.querySelector('.fa-rec-redo');
+    let recorder = null, stream = null, chunks = [], blob = null, timer = null, secs = 0, mime = '';
+
+    const stopStream = () => { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; };
+    const finish = (val) => { clearInterval(timer); if (recorder && recorder.state === 'recording') recorder.stop(); stopStream(); faCloseModal(m); resolve(val); };
+    const fmt = s => Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
+
+    async function start() {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (e) {
+        m.querySelector('.fa-rec-msg').textContent = '⚠️ ' + faT('mic_denied');
+        return;
+      }
+      mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus']
+        .find(t => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+      recorder = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 32000 } : undefined);
+      chunks = []; blob = null; secs = 0;
+      recorder.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+      recorder.onstop = () => {
+        stopStream();
+        blob = new Blob(chunks, { type: (recorder.mimeType || mime || 'audio/webm') });
+        audio.src = URL.createObjectURL(blob);
+        audio.style.display = 'block';
+        sendBtn.disabled = blob.size === 0;
+        redoBtn.style.display = '';
+        btn.classList.remove('on');
+        btn.style.display = 'none';
+        label.textContent = '';
+      };
+      recorder.start(1000);
+      btn.classList.add('on');
+      label.textContent = faT('recording');
+      timer = setInterval(() => {
+        secs++;
+        timerEl.textContent = fmt(secs) + ' / 2:00';
+        if (secs >= FA_MAX_VOICE_SEC) { clearInterval(timer); recorder.stop(); }
+      }, 1000);
+    }
+    btn.onclick = () => {
+      if (recorder && recorder.state === 'recording') { clearInterval(timer); recorder.stop(); }
+      else start();
+    };
+    redoBtn.onclick = () => {
+      audio.style.display = 'none'; redoBtn.style.display = 'none'; btn.style.display = '';
+      sendBtn.disabled = true; timerEl.textContent = '0:00 / 2:00'; label.textContent = faT('record');
+      start();
+    };
+    sendBtn.onclick = async () => {
+      if (!blob) return;
+      const base64 = await faBlobToBase64(blob);
+      finish({ base64, mime: (blob.type || 'audio/webm').split(';')[0], kind: 'voice' });
+    };
+    m.querySelector('.fa-rec-cancel').onclick = () => finish(null);
+    const skip = m.querySelector('.fa-rec-skip');
+    if (skip) skip.onclick = () => finish(null);
+  });
+}
+
+// Opens the camera (or gallery). Resolves { base64, mime, kind } or null.
+function faPickPhoto() {
+  return new Promise(resolve => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.setAttribute('capture', 'environment');
+    let settled = false;
+    input.onchange = async () => {
+      settled = true;
+      const f = input.files && input.files[0];
+      if (!f) return resolve(null);
+      const base64 = await compressImageForScan(f, 1600, 0.8);
+      resolve({ base64, mime: 'image/jpeg', kind: 'photo' });
+    };
+    input.addEventListener('cancel', () => { if (!settled) { settled = true; resolve(null); } });
+    input.click();
+  });
+}
+
+// ------------------------------------------------------
+// Login
+// ------------------------------------------------------
+function faSaveSession() {
+  if (faSession) localStorage.setItem(faStoreKey('fa_session'), JSON.stringify(faSession));
+  else localStorage.removeItem(faStoreKey('fa_session'));
+}
+
+async function faBoot() {
+  faApplyEnvBadge();
+  await FAQ.open();
+  try { faSession = JSON.parse(localStorage.getItem(faStoreKey('fa_session')) || 'null'); } catch (e) { faSession = null; }
+  window.addEventListener('online', () => faProcessQueue());
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) faProcessQueue(); });
+  setInterval(faProcessQueue, 20000);
+  if (faSession && faSession.token) faStartApp();
+  else faShowLogin();
+}
+
+function faApplyEnvBadge() {
+  const env = LOCAL_API_OVERRIDE ? 'LOCAL TEST' : getAppEnv();
+  const badge = document.getElementById('faEnvBadge');
+  document.body.classList.toggle('fa-env-test', env !== 'LIVE');
+  if (badge) { badge.textContent = env === 'LIVE' ? '' : '🧪 ' + env; badge.style.display = env === 'LIVE' ? 'none' : ''; }
+}
+
+async function faShowLogin(message) {
+  document.body.classList.add('fa-logged-out');
+  const box = document.getElementById('faLogin');
+  box.style.display = '';
+  try {
+    const r = await callAPI('fa_users');
+    if (r && r.success) {
+      faUsers = r.users;
+      localStorage.setItem(faStoreKey('fa_users'), JSON.stringify(faUsers));
+    }
+  } catch (e) { /* offline: use the cached list below */ }
+  if (!faUsers.length) { try { faUsers = JSON.parse(localStorage.getItem(faStoreKey('fa_users')) || '[]'); } catch (e) { faUsers = []; } }
+
+  const remembered = localStorage.getItem(faStoreKey('fa_name'));
+  const known = faUsers.find(u => u.name === remembered);
+  if (known) faShowPin(known, message);
+  else faShowNames(message);
+}
+
+function faShowNames(message) {
+  faLangPreview = null;
+  const box = document.getElementById('faLogin');
+  const avatar = { ml: '👷', bn: '👷', en: '🛠️' };
+  box.innerHTML = '<h2>👋 ' + faE(FA_I18N.en.who) + ' · ' + faE(FA_I18N.ml.who) + ' · ' + faE(FA_I18N.bn.who) + '</h2>' +
+    (message ? '<div class="fa-login-msg">' + faE(message) + '</div>' : '') +
+    (faUsers.length ? '' : '<div class="fa-login-msg">📶 ' + faE(FA_I18N.en.need_internet_login) + '</div>') +
+    '<div class="fa-names">' + faUsers.map((u, i) =>
+      '<button class="fa-name-btn" data-i="' + i + '"><span class="fa-name-av">' + (avatar[u.lang] || '👤') + '</span>' +
+      '<span>' + faE(u.name) + '</span></button>').join('') + '</div>';
+  box.querySelectorAll('.fa-name-btn').forEach(b => b.onclick = () => faShowPin(faUsers[+b.dataset.i]));
+}
+
+function faShowPin(user, message) {
+  faLangPreview = user.lang;
+  const box = document.getElementById('faLogin');
+  let pin = '';
+  box.innerHTML = '<div class="fa-pin-who">👤 ' + faE(user.name) + '</div>' +
+    '<h2>🔒 ' + faE(faT('pin')) + '</h2>' +
+    '<div class="fa-pin-dots"><i></i><i></i><i></i><i></i></div>' +
+    '<div class="fa-login-msg">' + faE(message || '') + '</div>' +
+    '<div class="fa-pinpad">' + ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⬅️', '0', '⌫']
+      .map(k => '<button class="fa-key" data-k="' + k + '">' + k + '</button>').join('') + '</div>' +
+    '<button class="fa-link fa-switch">🔄 ' + faE(faT('switch_user')) + '</button>';
+  const dots = box.querySelectorAll('.fa-pin-dots i');
+  const msg = box.querySelector('.fa-login-msg');
+  const paint = () => dots.forEach((d, i) => d.classList.toggle('on', i < pin.length));
+  box.querySelector('.fa-switch').onclick = () => { localStorage.removeItem(faStoreKey('fa_name')); faShowNames(); };
+  box.querySelectorAll('.fa-key').forEach(b => b.onclick = async () => {
+    const k = b.dataset.k;
+    if (k === '⬅️') { localStorage.removeItem(faStoreKey('fa_name')); return faShowNames(); }
+    if (k === '⌫') { pin = pin.slice(0, -1); return paint(); }
+    if (pin.length >= 4) return;
+    pin += k; paint();
+    if (pin.length < 4) return;
+    msg.textContent = '⏳';
+    let r;
+    try { r = await callAPI('fa_login', { body: { name: user.name, pin } }); }
+    catch (e) { r = { success: false, code: 'NET' }; }
+    if (r.success) {
+      faSession = { token: r.token, name: r.name, role: r.role, lang: r.lang };
+      faSaveSession();
+      localStorage.setItem(faStoreKey('fa_name'), r.name);
+      faStartApp();
+    } else {
+      pin = ''; paint();
+      msg.textContent = '❌ ' + faT({ LOCKED: 'locked', NO_PIN: 'no_pin', NET: 'need_internet_login' }[r.code] || 'wrong_pin');
+      box.querySelector('.fa-pin-dots').classList.add('shake');
+      setTimeout(() => { const d = box.querySelector('.fa-pin-dots'); if (d) d.classList.remove('shake'); }, 500);
+    }
+  });
+}
+
+function faOnAuthLost() {
+  if (!faSession) return;
+  faSession = null;
+  faSaveSession();
+  faShowLogin('🔒');
+}
+
+function faLogout() {
+  faSession = null;
+  faSaveSession();
+  localStorage.removeItem(faStoreKey('fa_name'));
+  location.reload();
+}
+
+// ------------------------------------------------------
+// App shell
+// ------------------------------------------------------
+const FA_TECH_TABS = ['today', 'petrol', 'petty', 'serial'];
+
+function faStartApp() {
+  document.body.classList.remove('fa-logged-out');
+  document.getElementById('faLogin').style.display = 'none';
+  const lang = faLang();
+  document.documentElement.lang = lang;
+  document.body.dataset.lang = lang;
+  document.body.classList.toggle('fa-admin', faIsAdmin());
+  document.getElementById('faTitle').textContent = faT('app_title');
+  document.getElementById('faUserChip').textContent = '👤 ' + faSession.name;
+
+  // Technicians: Job Card + Petrol/Petty/Serial. The old Daily tab and the
+  // other office tabs are admin-only.
+  document.querySelectorAll('.tab-btn').forEach(b => {
+    const tab = b.dataset.tab;
+    const show = faIsAdmin() || FA_TECH_TABS.indexOf(tab) !== -1;
+    b.style.display = show ? '' : 'none';
+    if (!faIsAdmin() && FA_I18N[lang]['tab_' + tab]) b.textContent = faT('tab_' + tab);
+  });
+  faSelectTab('today');
+
+  faMyQueue().then(() => { faRenderQueueChip(); faProcessQueue(); });
+  faRefreshToday();
+  faLoadProjectsForForms();
+  if (typeof loadDropdowns === 'function') loadDropdowns(); // old tabs' lists
+  if (typeof fuelInit === 'function') fuelInit();          // cars, fuel prices, mileage
+  if (faIsAdmin()) faRenderAdminPanel();
+}
+
+function faSelectTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('active', c.id === 'tab-' + tab));
+}
+
+async function faLoadProjectsForForms() {
+  let projects = [];
+  try {
+    const r = await callAPI('fa_projects');
+    if (r && r.success) projects = r.projects.slice().sort((a, b) => a.projectId.localeCompare(b.projectId));
+  } catch (e) { return; }
+  window._faProjects = projects;
+  document.querySelectorAll('.fa-projectid-select').forEach(sel => {
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">— none —</option>' + projects.map(p =>
+      '<option value="' + faE(p.projectId) + '">' + faE(p.projectId + ' · ' + p.name) + '</option>').join('');
+    sel.value = cur;
+  });
+}
+
+// ------------------------------------------------------
+// Today
+// ------------------------------------------------------
+async function faRefreshToday() {
+  const cacheKey = faStoreKey('fa_today_' + (faSession ? faSession.name : ''));
+  const date = faIsAdmin() ? (faAdminDate || bahrainToday()) : bahrainToday();
+  if (navigator.onLine) {
+    try {
+      const r = await callAPI('fa_today', { body: { all: faIsAdmin(), date } });
+      if (r && r.success) {
+        faTodayData = r;
+        localStorage.setItem(cacheKey, JSON.stringify(r));
+      }
+    } catch (e) { /* fall back to cache */ }
+  }
+  if (!faTodayData) {
+    try { faTodayData = JSON.parse(localStorage.getItem(cacheKey) || 'null'); } catch (e) { faTodayData = null; }
+    // A cached screen from another day is not today's job list.
+    if (faTodayData && faTodayData.date !== date) faTodayData = { date, jobs: [], events: [], projects: faTodayData.projects || [] };
+  }
+  faRenderToday();
+}
+
+function faTaskText(t) {
+  const lang = faLang();
+  return (lang === 'ml' && t.ml) || (lang === 'bn' && t.bn) || t.en || t.ml || t.bn || '';
+}
+
+function faTypeIcon(type, kinds) {
+  if (type === 'NOTE') return (kinds || []).indexOf('voice') !== -1 ? '🎤' : '📷';
+  return { START: '▶️', FINISH: '⏹️', DONE: '✅', PROBLEM: '❌', CHANGE: '⚠️', ABSENT: '🚫' }[type] || '•';
+}
+const FA_STATUS_ICON = { saved: '✅', pending: '⏳', failed: '❌' };
+
+// Server events + this phone's queue (not yet on the server), one list.
+function faEventsToday() {
+  const date = faTodayData ? faTodayData.date : bahrainToday();
+  const server = (faTodayData && faTodayData.events || []).map(e => Object.assign({}, e, { status: 'saved' }));
+  const ids = new Set(server.map(e => e.clientId));
+  const local = faQueueCache.filter(r => r.date === date && !ids.has(r.clientId)).map(r => {
+    const t = new Date(r.createdAt);
+    return {
+      type: r.type, jobId: r.jobId, projectId: r.projectId, taskNo: r.taskNo, clientId: r.clientId,
+      time: ('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2), status: r.status,
+      kinds: r.kinds, person: r.user
+    };
+  });
+  return server.map(e => Object.assign(e, { kinds: e.fileUrl ? (/voice/i.test(e.fileUrl) ? ['voice'] : ['photo']) : [] }))
+    .concat(local);
+}
+
+function faAdhocKey() { return faStoreKey('fa_adhoc_' + (faSession ? faSession.name : '') + '_' + bahrainToday()); }
+function faAdhocList() { try { return JSON.parse(localStorage.getItem(faAdhocKey()) || '[]'); } catch (e) { return []; } }
+
+function faRenderToday() {
+  const list = document.getElementById('faTodayList');
+  if (!list || !faSession) return;
+  if (faIsAdmin()) return faRenderAdminToday();
+
+  const events = faEventsToday();
+  const date = faTodayData ? faTodayData.date : bahrainToday();
+  document.getElementById('faTodayTitle').textContent = '📅 ' + faT('today') + ' · ' + date.split('-').reverse().join('-');
+
+  const absent = events.find(e => e.type === 'ABSENT');
+  const absentBtn = document.getElementById('faAbsentBtn');
+  absentBtn.style.display = absent ? 'none' : '';
+  absentBtn.innerHTML = '🚫<span>' + faE(faT('absent')) + '</span>';
+  document.getElementById('faOtherBtn').innerHTML = '➕<span>' + faE(faT('other_project')) + '</span>';
+
+  // Cards: assigned jobs, then projects started without a job.
+  const cards = (faTodayData && faTodayData.jobs || []).map(j => Object.assign({ adhoc: false }, j));
+  const seen = new Set(cards.map(c => c.projectId));
+  const projects = (faTodayData && faTodayData.projects) || [];
+  const adhocIds = faAdhocList().concat(events.filter(e => !e.jobId && e.projectId).map(e => e.projectId));
+  adhocIds.forEach(pid => {
+    if (seen.has(pid)) return;
+    seen.add(pid);
+    const p = projects.find(x => x.projectId === pid) || {};
+    cards.push({ adhoc: true, jobId: '', projectId: pid, projectName: p.name || '', customer: p.customer || '', tasks: [] });
+  });
+
+  let html = '';
+  if (absent) html += '<div class="fa-absent-banner">🚫 ' + faE(faT('absent_done')) + ' ' + (FA_STATUS_ICON[absent.status] || '') + '</div>';
+  if (!cards.length) html += '<div class="fa-empty">📭<br>' + faE(faT('no_jobs')) + '</div>';
+
+  cards.forEach((c, ci) => {
+    const evs = events.filter(e => e.projectId === c.projectId && (c.adhoc ? !e.jobId : (e.jobId === c.jobId || !e.jobId)));
+    const last = type => evs.filter(e => e.type === type).slice(-1)[0];
+    const st = last('START'), fin = last('FINISH');
+    html += '<div class="fa-card" data-ci="' + ci + '">' +
+      '<div class="fa-card-head"><div class="fa-pid">' + faE(c.projectId) + '</div>' +
+      '<div class="fa-pname">' + faE(faShortName(c.projectId, c.projectName)) + '</div></div>' +
+      '<div class="fa-state">' +
+      (st ? '<span>▶️ ' + faE(faT('started', { t: st.time })) + ' ' + FA_STATUS_ICON[st.status] + '</span>' : '') +
+      (fin ? '<span>⏹️ ' + faE(faT('finished', { t: fin.time })) + ' ' + FA_STATUS_ICON[fin.status] + '</span>' : '') +
+      '</div>' +
+      '<div class="fa-row2">' +
+      '<button class="fa-big fa-start' + (st && !fin ? ' fa-dim' : '') + '" data-act="START">▶️<span>' + faE(faT('start')) + '</span></button>' +
+      '<button class="fa-big fa-finish' + (!st ? ' fa-dim' : '') + '" data-act="FINISH">⏹️<span>' + faE(faT('finish')) + '</span></button>' +
+      '</div>';
+    if (c.tasks.length) {
+      html += '<ol class="fa-tasks">' + c.tasks.map(t => {
+        const te = evs.filter(e => String(e.taskNo) === String(t.taskNo) && (e.type === 'DONE' || e.type === 'PROBLEM')).slice(-1)[0];
+        const state = te ? te.type : (t.status === 'Done' ? 'DONE' : t.status === 'Problem' ? 'PROBLEM' : '');
+        return '<li class="fa-task' + (state === 'DONE' ? ' is-done' : state === 'PROBLEM' ? ' is-problem' : '') + '">' +
+          '<div class="fa-task-text"><b>' + t.taskNo + '</b> ' + faE(faTaskText(t)) +
+          (te ? ' <small>' + (te.type === 'DONE' ? '✅' : '❌') + ' ' + faE(te.time) + ' ' + FA_STATUS_ICON[te.status] + '</small>' : '') + '</div>' +
+          '<div class="fa-task-btns">' +
+          '<button class="fa-ok" data-act="DONE" data-task="' + t.taskNo + '" aria-label="' + faE(faT('done')) + '">✅</button>' +
+          '<button class="fa-bad" data-act="PROBLEM" data-task="' + t.taskNo + '" aria-label="' + faE(faT('problem')) + '">❌</button>' +
+          '</div></li>';
+      }).join('') + '</ol>';
+    }
+    html += '<div class="fa-row3">' +
+      '<button class="fa-mid" data-act="VOICE">🎤<span>' + faE(faT('voice')) + '</span></button>' +
+      '<button class="fa-mid" data-act="PHOTO">📷<span>' + faE(faT('photo')) + '</span></button>' +
+      '<button class="fa-mid fa-warn" data-act="CHANGE">⚠️<span>' + faE(faT('change')) + '</span></button>' +
+      '</div>';
+    const notes = evs.filter(e => e.type === 'NOTE' || e.type === 'CHANGE');
+    if (notes.length) {
+      html += '<div class="fa-log">' + notes.map(e => '<span>' + faTypeIcon(e.type, e.kinds) + ' ' + faE(e.time) + ' ' +
+        FA_STATUS_ICON[e.status] + '</span>').join('') + '</div>';
+    }
+    html += '</div>';
+  });
+  list.innerHTML = html;
+  list.querySelectorAll('.fa-card').forEach(el => {
+    const card = cards[+el.dataset.ci];
+    el.querySelectorAll('[data-act]').forEach(b => b.onclick = () => faAction(card, b.dataset.act, b.dataset.task));
+  });
+}
+
+async function faAction(card, act, taskNo) {
+  const base = { jobId: card.jobId || '', projectId: card.projectId };
+  if (act === 'START') return faSend(Object.assign(base, { type: 'START' }));
+  if (act === 'FINISH') {
+    if (!(await faConfirm('⏹️', faT('finish_q')))) return;
+    return faSend(Object.assign(base, { type: 'FINISH' }));
+  }
+  if (act === 'DONE') return faSend(Object.assign(base, { type: 'DONE', taskNo: Number(taskNo) }));
+  if (act === 'PROBLEM') {
+    const voice = await faRecordVoice('problem_voice', true);
+    return faSend(Object.assign(base, { type: 'PROBLEM', taskNo: Number(taskNo), files: voice ? [voice] : [] }));
+  }
+  if (act === 'VOICE') {
+    const voice = await faRecordVoice('voice_title', false);
+    if (voice) faSend(Object.assign(base, { type: 'NOTE', files: [voice] }));
+    return;
+  }
+  if (act === 'PHOTO') {
+    const photo = await faPickPhoto();
+    if (photo) faSend(Object.assign(base, { type: 'NOTE', files: [photo] }));
+    return;
+  }
+  if (act === 'CHANGE') return faChangeFlow(base);
+}
+
+async function faSend(payload) {
+  const gps = await faGps(4000);
+  return faEnqueue(Object.assign(payload, gps));
+}
+
+// "Change on site": photo + voice in one record.
+function faChangeFlow(base) {
+  let photo = null, voice = null;
+  const m = faOpenModal('<h3>⚠️ ' + faE(faT('change')) + '</h3>' +
+    '<button class="fa-big fa-wide fa-ch-photo">📷<span>' + faE(faT('change_photo')) + '</span></button>' +
+    '<img class="fa-ch-thumb" style="display:none" alt="">' +
+    '<button class="fa-big fa-wide fa-ch-voice">🎤<span>' + faE(faT('change_voice')) + '</span></button>' +
+    '<div class="fa-ch-voice-ok" style="display:none">🎤 ✅</div>' +
+    '<div class="fa-modal-btns"><button class="fa-big fa-ch-send" disabled>✅<span>' + faE(faT('send')) + '</span></button>' +
+    '<button class="fa-big fa-ch-cancel">✖️<span>' + faE(faT('cancel')) + '</span></button></div>' +
+    '<div class="fa-rec-msg">' + faE(faT('need_one')) + '</div>');
+  const sendBtn = m.querySelector('.fa-ch-send');
+  const refresh = () => { sendBtn.disabled = !(photo || voice); m.querySelector('.fa-rec-msg').style.display = photo || voice ? 'none' : ''; };
+  m.querySelector('.fa-ch-photo').onclick = async () => {
+    const p = await faPickPhoto();
+    if (p) {
+      photo = p;
+      const img = m.querySelector('.fa-ch-thumb');
+      img.src = 'data:image/jpeg;base64,' + p.base64;
+      img.style.display = 'block';
+    }
+    refresh();
+  };
+  m.querySelector('.fa-ch-voice').onclick = async () => {
+    const v = await faRecordVoice('change_voice', false);
+    if (v) { voice = v; m.querySelector('.fa-ch-voice-ok').style.display = ''; }
+    refresh();
+  };
+  m.querySelector('.fa-ch-cancel').onclick = () => faCloseModal(m);
+  sendBtn.onclick = () => {
+    faCloseModal(m);
+    faSend(Object.assign(base, { type: 'CHANGE', files: [photo, voice].filter(Boolean) }));
+  };
+}
+
+async function faAbsentToday() {
+  if (!(await faConfirm('🚫', faT('absent_q')))) return;
+  faSend({ type: 'ABSENT', jobId: '', projectId: '' });
+}
+
+function faPickOtherProject() {
+  const projects = ((faTodayData && faTodayData.projects) || window._faProjects || []).slice().sort((a, b) => a.projectId.localeCompare(b.projectId));
+  const m = faOpenModal('<h3>➕ ' + faE(faT('choose_project')) + '</h3><div class="fa-proj-list">' +
+    projects.map((p, i) => '<button class="fa-proj-btn" data-i="' + i + '"><b>' + faE(p.projectId) + '</b><span>' +
+      faE(faShortName(p.projectId, p.name)) + '</span></button>').join('') + '</div>' +
+    '<div class="fa-modal-btns"><button class="fa-big fa-pp-cancel">✖️<span>' + faE(faT('cancel')) + '</span></button></div>');
+  m.querySelector('.fa-pp-cancel').onclick = () => faCloseModal(m);
+  m.querySelectorAll('.fa-proj-btn').forEach(b => b.onclick = () => {
+    const pid = projects[+b.dataset.i].projectId;
+    const ids = faAdhocList();
+    if (ids.indexOf(pid) === -1) ids.push(pid);
+    localStorage.setItem(faAdhocKey(), JSON.stringify(ids));
+    faCloseModal(m);
+    faRenderToday();
+  });
+}
+
+// ------------------------------------------------------
+// Admin: everyone's day (read-only)
+// ------------------------------------------------------
+function faRenderAdminToday() {
+  const list = document.getElementById('faTodayList');
+  const date = faTodayData ? faTodayData.date : bahrainToday();
+  document.getElementById('faTodayTitle').innerHTML = '📅 Everyone · <input type="date" id="faAdminDate" value="' + faE(date) + '">';
+  document.getElementById('faAdminDate').onchange = (e) => { faAdminDate = e.target.value; faTodayData = null; faRefreshToday(); };
+  document.getElementById('faAbsentBtn').style.display = 'none';
+  document.getElementById('faOtherBtn').style.display = 'none';
+  const events = (faTodayData && faTodayData.events) || [];
+  const jobs = (faTodayData && faTodayData.jobs) || [];
+  const people = Array.from(new Set(jobs.map(j => j.person).concat(events.map(e => e.person))));
+  if (!people.length) { list.innerHTML = '<div class="fa-empty">📭<br>No jobs or activity on this day.</div>'; return; }
+  list.innerHTML = people.map(person => {
+    const pj = jobs.filter(j => j.person === person);
+    const pe = events.filter(e => e.person === person);
+    const absent = pe.find(e => e.type === 'ABSENT');
+    return '<div class="fa-card fa-admin-card"><div class="fa-card-head"><div class="fa-pid">👤 ' + faE(person) + '</div>' +
+      (absent ? '<div class="fa-pname">🚫 Absent ' + faE(absent.time) + '</div>' : '') + '</div>' +
+      pj.map(j => '<div class="fa-admin-job"><b>' + faE(j.projectId) + '</b> ' + faE(j.projectName) +
+        '<ol>' + j.tasks.map(t => '<li>' + (t.status === 'Done' ? '✅' : t.status === 'Problem' ? '❌' : '⬜') + ' ' + faE(t.en || t.ml || t.bn) + '</li>').join('') + '</ol></div>').join('') +
+      '<div class="fa-log">' + pe.map(e => '<span>' + faTypeIcon(e.type, e.fileUrl ? (/voice/i.test(e.fileUrl) ? ['voice'] : ['photo']) : []) + ' ' +
+        faE(e.time) + ' ' + faE(e.projectId) + (e.taskNo !== '' ? ' #' + faE(e.taskNo) : '') +
+        (e.fileUrl ? ' ' + e.fileUrl.split('\n').map(u => '<a href="' + faE(u) + '" target="_blank" rel="noopener">📎</a>').join('') : '') +
+        '</span>').join('') + '</div></div>';
+  }).join('');
+}
+
+// ------------------------------------------------------
+// Admin panel: backend switch, new project, assign job, PINs
+// ------------------------------------------------------
+async function faRenderAdminPanel() {
+  const el = document.getElementById('faAdminPanel');
+  if (!el) return;
+  if (!faUsers.length) {
+    try { const r = await callAPI('fa_users'); if (r && r.success) faUsers = r.users; } catch (e) { /* offline */ }
+  }
+  const env = getAppEnv();
+  const techs = faUsers.length ? faUsers : [];
+  el.innerHTML =
+    '<h3>🧪 Backend</h3>' +
+    '<p>Now using: <b>' + faE(LOCAL_API_OVERRIDE ? 'LOCAL TEST (dev/server.js)' : env) + '</b></p>' +
+    '<p class="hint">This is the phone-test copy: it only works on the TEST Sheet and TEST Drive folder.</p>' +
+    '<hr>' +
+    '<h3>🏗️ New Project</h3>' +
+    '<p class="hint">Creates the Projects row and copies the Drive template folder as "ProjectID – Name".</p>' +
+    '<div class="form-row"><div class="form-group"><label>Project ID</label><input id="faNpId" placeholder="BTEA-2601164B" autocapitalize="characters"></div>' +
+    '<div class="form-group"><label>Customer code</label><input id="faNpCust" placeholder="from the ID" maxlength="4" autocapitalize="characters"></div></div>' +
+    '<div class="form-group"><label>Short name</label><input id="faNpName" placeholder="e.g. Hall 1 office CCTV"></div>' +
+    '<button type="button" class="btn" id="faNpBtn">+ New Project</button><div id="faNpMsg" class="message"></div>' +
+    '<hr>' +
+    '<h3>📋 Assign job</h3>' +
+    '<div class="form-row"><div class="form-group"><label>Date</label><input type="date" id="faJobDate" value="' + bahrainToday() + '"></div>' +
+    '<div class="form-group"><label>Project</label><select id="faJobProject" class="fa-projectid-select"><option value="">— choose —</option></select></div></div>' +
+    '<div class="form-group"><label>Who</label><div class="crew-checkboxes" id="faJobPeople">' +
+    techs.map(u => '<label><input type="checkbox" value="' + faE(u.name) + '"> ' + faE(u.name) + ' (' + faE(u.lang) + ')</label>').join('') + '</div></div>' +
+    '<div class="form-group"><label>Tasks – English (one per line)</label><textarea id="faJobEn" rows="4" placeholder="Install 4 cameras in hall 1&#10;Pull Cat6 to rack"></textarea></div>' +
+    '<div class="form-row"><div class="form-group"><label>Malayalam (optional, same lines)</label><textarea id="faJobMl" rows="4"></textarea></div>' +
+    '<div class="form-group"><label>Bengali (optional, same lines)</label><textarea id="faJobBn" rows="4"></textarea></div></div>' +
+    '<button type="button" class="btn" id="faJobBtn">Assign</button><div id="faJobMsg" class="message"></div>' +
+    '<hr>' +
+    '<h3>🔑 Users & PINs</h3>' +
+    '<p class="hint">Names, roles and languages are in the "Users" tab of the Sheet.</p>' +
+    '<div class="form-row"><div class="form-group"><select id="faPinUser">' + techs.map(u => '<option>' + faE(u.name) + '</option>').join('') + '</select></div>' +
+    '<div class="form-group"><input id="faPinVal" inputmode="numeric" maxlength="4" placeholder="4-digit PIN"></div></div>' +
+    '<button type="button" class="btn" id="faPinBtn">Set PIN</button><div id="faPinMsg" class="message"></div>' +
+    '<hr>' +
+    '<div id="faFuelPrices"></div>' +
+    '<hr>';
+  if (typeof fuelRenderAdminPrices === 'function') fuelRenderAdminPrices();
+
+  faLoadProjectsForForms();
+  document.getElementById('faNpId').oninput = (e) => {
+    const c = document.getElementById('faNpCust');
+    if (!c.dataset.touched) c.value = e.target.value.toUpperCase().slice(0, 4);
+  };
+  document.getElementById('faNpCust').oninput = (e) => { e.target.dataset.touched = '1'; };
+  document.getElementById('faNpBtn').onclick = async (e) => {
+    e.target.disabled = true;
+    showMessage('faNpMsg', '⏳ Creating project and copying folder…', 'info');
+    try {
+      const r = await callAPI('fa_admin_createProject', { body: {
+        projectId: document.getElementById('faNpId').value.trim(),
+        customer: document.getElementById('faNpCust').value.trim(),
+        name: document.getElementById('faNpName').value.trim() } });
+      if (r.success) {
+        document.getElementById('faNpMsg').innerHTML = '';
+        showMessage('faNpMsg', '✅ ' + r.projectId + ' created – folder: ' + r.folderUrl, 'success');
+        ['faNpId', 'faNpCust', 'faNpName'].forEach(id => { document.getElementById(id).value = ''; });
+        delete document.getElementById('faNpCust').dataset.touched;
+        faLoadProjectsForForms();
+      } else showMessage('faNpMsg', '❌ ' + r.error, 'error');
+    } catch (err) { showMessage('faNpMsg', '❌ ' + err.message, 'error'); }
+    e.target.disabled = false;
+  };
+  document.getElementById('faJobBtn').onclick = async (e) => {
+    const lines = id => document.getElementById(id).value.split('\n').map(s => s.trim());
+    const en = lines('faJobEn'), ml = lines('faJobMl'), bn = lines('faJobBn');
+    const n = Math.max(en.length, ml.length, bn.length);
+    const tasks = [];
+    for (let i = 0; i < n; i++) if (en[i] || ml[i] || bn[i]) tasks.push({ en: en[i] || '', ml: ml[i] || '', bn: bn[i] || '' });
+    const persons = Array.from(document.querySelectorAll('#faJobPeople input:checked')).map(c => c.value);
+    e.target.disabled = true;
+    try {
+      const r = await callAPI('fa_admin_addJob', { body: {
+        date: document.getElementById('faJobDate').value, projectId: document.getElementById('faJobProject').value, persons, tasks } });
+      if (r.success) {
+        showMessage('faJobMsg', '✅ ' + r.message, 'success');
+        ['faJobEn', 'faJobMl', 'faJobBn'].forEach(id => { document.getElementById(id).value = ''; });
+        faRefreshToday();
+      } else showMessage('faJobMsg', '❌ ' + r.error, 'error');
+    } catch (err) { showMessage('faJobMsg', '❌ ' + err.message, 'error'); }
+    e.target.disabled = false;
+  };
+  document.getElementById('faPinBtn').onclick = async () => {
+    const r = await callAPI('fa_admin_setPin', { body: {
+      name: document.getElementById('faPinUser').value, pin: document.getElementById('faPinVal').value.trim() } });
+    showMessage('faPinMsg', r.success ? '✅ ' + r.message : '❌ ' + r.error, r.success ? 'success' : 'error');
+    if (r.success) document.getElementById('faPinVal').value = '';
+  };
+}

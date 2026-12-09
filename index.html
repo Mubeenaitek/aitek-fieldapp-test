@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>AITEK TEST</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0b5cad">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="fieldapp.css?v=1">
+  <!-- ZXing: client-side barcode/QR decoding fallback for browsers without
+       the native BarcodeDetector API (notably iOS Safari). Only used to
+       read a barcode/QR straight off a photo before falling back to the
+       AI vision scan - see decodeBarcodeFromFile() in script.js. -->
+  <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.20.0/umd/index.min.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="mac-titlebar">
+      <span class="tl-red"></span><span class="tl-yellow"></span><span class="tl-green"></span>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <h1 id="faTitle">🛠️ AITEK Field App</h1>
+        <p><span id="faEnvBadge" class="fa-env-badge" style="display:none"></span></p>
+      </div>
+      <button class="btn-refresh" onclick="faRefreshToday(); loadDropdowns()" title="Refresh">🔄</button>
+    </div>
+    <div class="fa-statusbar">
+      <button class="fa-chip fa-user" id="faUserChip" onclick="faConfirm('👤', faT('switch_user') + '?').then(ok => ok && faLogout())"></button>
+      <button class="fa-chip fa-chip-ok" id="faQueueChip" onclick="faShowQueue()"></button>
+    </div>
+  </header>
+
+  <!-- Login: name, then 4-digit PIN (fieldapp.js) -->
+  <section id="faLogin" class="fa-login" style="display:none"></section>
+
+  <nav class="tabs" id="tabNav">
+    <button class="tab-btn active" data-tab="today">🏠 Today</button>
+    <button class="tab-btn" data-tab="daily">📝 Daily</button>
+    <button class="tab-btn" data-tab="serial">🔢 Serial</button>
+    <button class="tab-btn" data-tab="tasks">✅ Tasks</button>
+    <button class="tab-btn" data-tab="petrol">⛽ Petrol</button>
+    <button class="tab-btn" data-tab="petty">💰 Petty</button>
+    <button class="tab-btn" data-tab="export">📤 Export</button>
+    <button class="tab-btn" data-tab="admin">⚙️ Admin</button>
+  </nav>
+
+  <main>
+    <!-- ========================================================= -->
+    <!-- TODAY: technician Job Card (fieldapp.js)                   -->
+    <!-- ========================================================= -->
+    <section id="tab-today" class="tab-content active">
+      <div class="fa-today-top">
+        <h2 id="faTodayTitle"></h2>
+        <button type="button" id="faAbsentBtn" class="fa-big fa-absent" onclick="faAbsentToday()">🚫<span></span></button>
+      </div>
+      <div id="faTodayList"></div>
+      <button type="button" id="faOtherBtn" class="fa-big fa-wide fa-other" onclick="faPickOtherProject()">➕<span></span></button>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: DAILY REPORT (admin only from v2)                   -->
+    <!-- ========================================================= -->
+    <section id="tab-daily" class="tab-content">
+      <form id="dailyForm">
+        <!-- Customer -->
+        <div class="form-group">
+          <label>Customer <span class="required">*</span></label>
+          <div style="display:flex; gap:4px;">
+            <div style="flex:1; position:relative;">
+              <input type="text" id="dailyCustomerSearch" placeholder="Type to search customer..." class="search-input">
+              <!-- Not marked required: a required field that is display:none is not
+                   focusable, which makes browsers silently block form submission
+                   with no visible error. Validation for this field is done in JS. -->
+              <select id="dailyCustomer" style="display:none;"></select>
+              <div id="dailyCustomerList" class="dropdown-list"></div>
+            </div>
+            <button type="button" class="btn-add-small" data-target-search="dailyCustomerSearch" data-target-hidden="dailyCustomer" onclick="openAddModal('customer', this)">+</button>
+          </div>
+        </div>
+
+        <!-- Project -->
+        <div class="form-group">
+          <label>Project <span class="required">*</span></label>
+          <div style="display:flex; gap:4px;">
+            <div style="flex:1; position:relative;">
+              <input type="text" id="dailyProjectSearch" placeholder="Type to search project..." class="search-input">
+              <select id="dailyProject" style="display:none;"></select>
+              <div id="dailyProjectList" class="dropdown-list"></div>
+            </div>
+            <button type="button" class="btn-add-small" data-target-search="dailyProjectSearch" data-target-hidden="dailyProject" onclick="openAddModal('project', this)">+</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Project ID <span class="hint">(CUST-REF, e.g. BTEA-2601164B)</span></label>
+          <select id="dailyProjectId" class="fa-projectid-select"><option value="">— none —</option></select>
+        </div>
+
+        <div class="form-group">
+          <label>Type of Work Done</label>
+          <select id="dailyWorkType">
+            <option value="">Select...</option>
+            <option value="Installation">Installation</option>
+            <option value="Configuration">Configuration</option>
+            <option value="Maintenance">Maintenance</option>
+            <option value="Troubleshooting">Troubleshooting</option>
+            <option value="Site Survey">Site Survey</option>
+            <option value="Project">Project</option>
+            <option value="Device Mounting">Device Mounting</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Detailed Work Description</label>
+          <textarea id="dailyDescription" placeholder="Describe work..."></textarea>
+        </div>
+
+        <!-- Materials with searchable inventory -->
+        <div class="form-group">
+          <label>Materials Used</label>
+          <div id="materialContainer">
+            <div class="material-row">
+              <div style="flex:3; position:relative;">
+                <input type="text" class="material-search" placeholder="Search item..." style="width:100%;">
+                <select class="material-item-select" style="display:none;"></select>
+                <div class="material-list dropdown-list" id="matList_0"></div>
+              </div>
+              <input type="number" class="material-qty" placeholder="Qty" min="0" step="1" style="flex:1;">
+              <button type="button" class="btn-add-small" onclick="openAddModal('inventory', this)">+</button>
+              <button type="button" class="remove-btn" onclick="removeMaterial(this)">×</button>
+            </div>
+          </div>
+          <button type="button" class="add-material-btn" onclick="addMaterialRow()">+ Add Material</button>
+        </div>
+
+        <!-- Crew (searchable checkboxes) -->
+        <div class="form-group">
+          <label>Who Worked? <span class="required">*</span></label>
+          <input type="text" id="crewSearch" placeholder="Search crew..." class="search-input">
+          <div class="crew-checkboxes" id="crewCheckboxes"></div>
+          <button type="button" class="btn-add-small" data-target-type="checkbox" data-target-search="crewCheckboxes" onclick="openAddModal('crew', this)">+ Add Crew Member</button>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Date <span class="required">*</span></label>
+            <input type="date" id="dailyDate" required>
+          </div>
+          <div class="form-group">
+            <label>Email</label>
+            <input type="email" id="dailyEmail" placeholder="user@email.com">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Arrived <span class="required">*</span></label>
+            <input type="time" id="dailyStartTime" required>
+          </div>
+          <div class="form-group">
+            <label>Left <span class="required">*</span></label>
+            <input type="time" id="dailyEndTime" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Site Photos</label>
+          <input type="file" id="dailyPhotoInput" accept="image/*" multiple>
+          <div id="dailyPhotoPreview" style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;"></div>
+          <input type="hidden" id="dailyPhotos" value="">
+        </div>
+
+        <div class="form-group">
+          <label>Issues / Follow‑up</label>
+          <textarea id="dailyIssues" placeholder="Any issues..."></textarea>
+        </div>
+
+        <button type="submit" class="btn">Submit Daily Report</button>
+        <div id="dailyMessage" class="message"></div>
+      </form>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: SERIAL ENTRY                                       -->
+    <!-- ========================================================= -->
+    <section id="tab-serial" class="tab-content">
+      <form id="serialForm">
+        <div class="form-group">
+          <label>Transaction Type <span class="required">*</span></label>
+          <select id="serialTransactionType" required>
+            <option value="">Select...</option>
+            <option value="Goods Received">Goods Received</option>
+            <option value="Delivery Note">Delivery Note</option>
+          </select>
+        </div>
+
+        <!-- Goods Received: Supplier only, no "+" add button, plus optional Project -->
+        <div id="serialSupplierSection" class="form-row" style="display:none;">
+          <div class="form-group">
+            <label>Supplier <span class="required">*</span></label>
+            <div style="position:relative;">
+              <input type="text" id="serialSupplierSearch" placeholder="Search supplier..." class="search-input">
+              <select id="serialSupplier" style="display:none;"></select>
+              <div id="serialSupplierList" class="dropdown-list"></div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Project <span class="hint">(optional)</span></label>
+            <div style="display:flex; gap:4px;">
+              <div style="flex:1; position:relative;">
+                <input type="text" id="serialGRProjectSearch" placeholder="Search project..." class="search-input">
+                <select id="serialGRProject" style="display:none;"></select>
+                <div id="serialGRProjectList" class="dropdown-list"></div>
+              </div>
+              <button type="button" class="btn-add-small" data-target-search="serialGRProjectSearch" data-target-hidden="serialGRProject" onclick="openAddModal('project', this)">+</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Delivery Note: Customer + Project (same cascading behavior as before) -->
+        <div id="serialCustomerSection" class="form-row" style="display:none;">
+          <div class="form-group">
+            <label>Customer <span class="required">*</span></label>
+            <div style="display:flex; gap:4px;">
+              <div style="flex:1; position:relative;">
+                <input type="text" id="serialCustomerSearch" placeholder="Search customer..." class="search-input">
+                <select id="serialCustomer" style="display:none;"></select>
+                <div id="serialCustomerList" class="dropdown-list"></div>
+              </div>
+              <button type="button" class="btn-add-small" data-target-search="serialCustomerSearch" data-target-hidden="serialCustomer" onclick="openAddModal('customer', this)">+</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Project <span class="required">*</span></label>
+            <div style="display:flex; gap:4px;">
+              <div style="flex:1; position:relative;">
+                <input type="text" id="serialProjectSearch" placeholder="Search project..." class="search-input">
+                <select id="serialProject" style="display:none;"></select>
+                <div id="serialProjectList" class="dropdown-list"></div>
+              </div>
+              <button type="button" class="btn-add-small" data-target-search="serialProjectSearch" data-target-hidden="serialProject" onclick="openAddModal('project', this)">+</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Project ID <span class="hint">(CUST-REF, e.g. BTEA-2601164B)</span></label>
+          <select id="serialProjectId" class="fa-projectid-select"><option value="">— none —</option></select>
+        </div>
+
+        <div class="form-group">
+          <label>Date <span class="required">*</span></label>
+          <input type="date" id="serialDate" required>
+        </div>
+
+        <!-- Repeatable item blocks: Serial (type or scan), Part Number, Brand, Item -->
+        <div class="form-group">
+          <label>Items <span class="required">*</span></label>
+          <div id="serialItemsContainer"></div>
+          <button type="button" class="add-material-btn" onclick="addSerialItemBlock()">+ Add Item</button>
+        </div>
+
+        <!-- Single responsible person (not multi-select) -->
+        <div class="form-group">
+          <label>Person <span class="required">*</span></label>
+          <div style="position:relative;">
+            <input type="text" id="serialPersonSearch" placeholder="Search person..." class="search-input">
+            <select id="serialPerson" style="display:none;"></select>
+            <div id="serialPersonList" class="dropdown-list"></div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Notes</label>
+          <textarea id="serialNotes" placeholder="Additional notes..."></textarea>
+        </div>
+
+        <button type="submit" class="btn">Submit</button>
+        <div id="serialMessage" class="message"></div>
+      </form>
+      <hr>
+      <h3>🔍 Lookup Serial</h3>
+      <div style="display:flex; gap:8px; align-items:end;">
+        <input type="text" id="lookupSerial" placeholder="Enter serial number, or scan" style="flex:1;">
+        <button type="button" class="btn-add-small" onclick="document.getElementById('lookupScanInput').click()" title="Scan barcode/QR/label">📷</button>
+        <input type="file" id="lookupScanInput" accept="image/*" capture="environment" style="display:none;">
+        <button class="btn btn-success" onclick="lookupSerial()">Search</button>
+      </div>
+      <div id="lookupScanStatus" class="message"></div>
+      <div id="lookupResult" class="message"></div>
+
+      <!-- Ask AI about this serial -->
+      <div id="serialAskAIBlock" style="display:none; margin-top:14px;">
+        <label>Ask AI about this serial</label>
+        <div style="display:flex; gap:8px; align-items:end;">
+          <input type="text" id="serialAskAIQuestion" placeholder="e.g. When was this delivered, and to which customer?" style="flex:1;">
+          <button type="button" class="btn" onclick="askAboutSerial()">Ask</button>
+        </div>
+        <div id="serialAskAIAnswer" class="message"></div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: PETROL                                              -->
+    <!-- ========================================================= -->
+    <!-- ========================================================= -->
+    <!-- TAB: PROJECT TASKS (Technician Scope Checklist)            -->
+    <!-- ========================================================= -->
+    <section id="tab-tasks" class="tab-content">
+      <h3>✅ My Scope of Work</h3>
+      <p>Pick the customer and project, then drill down: System → Task → Subtask. Mark progress and leave a note as you go — it saves straight to the sheet.</p>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Customer <span class="required">*</span></label>
+          <div style="position:relative;">
+            <input type="text" id="tasksCustomerSearch" placeholder="Search customer..." class="search-input">
+            <select id="tasksCustomer" style="display:none;"></select>
+            <div id="tasksCustomerList" class="dropdown-list"></div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Project <span class="required">*</span></label>
+          <div style="position:relative;">
+            <input type="text" id="tasksProjectSearch" placeholder="Search project..." class="search-input">
+            <select id="tasksProject" style="display:none;"></select>
+            <div id="tasksProjectList" class="dropdown-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="taskBreadcrumb" class="task-breadcrumb" style="display:none;"></div>
+      <div id="taskTreeMessage" class="message"></div>
+      <div id="taskTreeContainer"></div>
+    </section>
+
+    <section id="tab-petrol" class="tab-content">
+      <form id="petrolForm">
+        <div class="form-group">
+          <label>Crew Member <span class="required">*</span></label>
+          <div style="display:flex; gap:4px;">
+            <div style="flex:1; position:relative;">
+              <input type="text" id="petrolCrewSearch" placeholder="Search crew..." class="search-input">
+              <select id="petrolCrew" style="display:none;"></select>
+              <div id="petrolCrewList" class="dropdown-list"></div>
+            </div>
+            <button type="button" class="btn-add-small" data-target-search="petrolCrewSearch" data-target-hidden="petrolCrew" onclick="openAddModal('crew', this)">+</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Car <span class="required">*</span></label>
+          <select id="petrolCarSel" class="fuel-big-select"><option value="">— choose car —</option></select>
+          <input type="text" id="petrolOtherPlate" class="fuel-other-plate" placeholder="Plate number of the other car" style="display:none">
+        </div>
+
+        <div class="form-group">
+          <label>Paid in</label>
+          <div class="cur-toggle" data-target="petrolCurrency">
+            <button type="button" data-cur="BHD" class="on">BHD<small>Bahrain</small></button>
+            <button type="button" data-cur="SAR">SAR<small>Saudi</small></button>
+          </div>
+          <input type="hidden" id="petrolCurrency" value="BHD">
+        </div>
+
+        <div class="form-group">
+          <label>Fuel</label>
+          <select id="petrolFuelType" class="fuel-big-select">
+            <option value="91">91 · Jayyed</option>
+            <option value="95">95 · Mumtaz</option>
+            <option value="98">98 · Super</option>
+            <option value="Diesel">Diesel</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Project ID <span class="hint">(CUST-REF, e.g. BTEA-2601164B)</span></label>
+          <select id="petrolProjectId" class="fa-projectid-select"><option value="">— none —</option></select>
+        </div>
+
+        <div class="form-group">
+          <label>Date <span class="required">*</span></label>
+          <input type="date" id="petrolDate" required>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Odometer (km)</label>
+            <input type="number" id="petrolOdometer" min="0" inputmode="numeric">
+          </div>
+          <div class="form-group">
+            <label>Liters</label>
+            <input type="number" id="petrolLiters" min="0" step="0.001">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Cost/Litre (<span class="petrolCurLbl">BHD</span>)</label>
+            <input type="number" id="petrolCostPerLitre" min="0" step="0.001">
+          </div>
+          <div class="form-group">
+            <label>Total Amount (<span class="petrolCurLbl">BHD</span>) <span class="required">*</span></label>
+            <input type="number" id="petrolAmount" min="0" step="0.001" required>
+          </div>
+        </div>
+        <div id="petrolOdoHint" class="fuel-hint"></div>
+        <div id="petrolPriceHint" class="fuel-hint"></div>
+        <div id="petrolBhdHint" class="fuel-hint"></div>
+
+        <div class="form-group">
+          <label>Payment Method</label>
+          <select id="petrolPaymentMethod">
+            <option value="Cash">Cash</option>
+            <option value="Ila Credit Card">Ila Credit Card</option>
+            <option value="Bank Transfer">Bank Transfer</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Receipt</label>
+          <input type="file" id="petrolReceiptInput" accept="image/*">
+          <div id="petrolReceiptPreview"></div>
+          <input type="hidden" id="petrolReceipt" value="">
+          <div id="petrolExtractStatus" class="message" style="display:none;"></div>
+        </div>
+
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="petrolEmail" placeholder="user@email.com">
+        </div>
+
+        <button type="submit" class="btn">Submit Petrol Entry</button>
+        <div id="petrolMessage" class="message"></div>
+      </form>
+
+      <!-- Admin: mileage per company car (fuel.js) -->
+      <div id="fuelMileagePanel" class="fuel-mileage" style="display:none"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 4: PETTY CASH                                         -->
+    <!-- ========================================================= -->
+    <section id="tab-petty" class="tab-content">
+      <form id="pettyForm">
+        <div class="form-group">
+          <label>Date <span class="required">*</span></label>
+          <input type="date" id="pettyDate" required>
+        </div>
+
+        <div class="form-group">
+          <label>Category <span class="required">*</span></label>
+          <select id="pettyCategory">
+            <option value="">Select...</option>
+            <option value="Materials/Tools">Materials/Tools</option>
+            <option value="Consumables">Consumables</option>
+            <option value="Transport/Taxi">Transport/Taxi</option>
+            <option value="Parking/Tolls">Parking/Tolls</option>
+            <option value="Food/Water - Team">Food/Water - Team</option>
+            <option value="Communication">Communication</option>
+            <option value="Car Maintenance">Car Maintenance</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+
+        <div class="form-group" id="pettyCarGroup" style="display:none;">
+          <label>Car <span class="required">*</span></label>
+          <div style="display:flex; gap:4px;">
+            <div style="flex:1; position:relative;">
+              <input type="text" id="pettyCarSearch" placeholder="Search car..." class="search-input">
+              <select id="pettyCar" style="display:none;"></select>
+              <div id="pettyCarList" class="dropdown-list"></div>
+            </div>
+            <button type="button" class="btn-add-small" data-target-search="pettyCarSearch" data-target-hidden="pettyCar" onclick="openAddModal('car', this)">+</button>
+          </div>
+        </div>
+
+        <div class="form-group" id="pettyOdometerGroup" style="display:none;">
+          <label>Odometer (km)</label>
+          <input type="number" id="pettyOdometer" min="0">
+        </div>
+
+        <div class="form-group">
+          <label>Description <span class="required">*</span></label>
+          <textarea id="pettyDescription" required placeholder="Describe expense..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>Related Project</label>
+          <div style="display:flex; gap:4px;">
+            <div style="flex:1; position:relative;">
+              <input type="text" id="pettyProjectSearch" placeholder="Search project..." class="search-input">
+              <select id="pettyProject" style="display:none;"></select>
+              <div id="pettyProjectList" class="dropdown-list"></div>
+            </div>
+            <button type="button" class="btn-add-small" data-target-search="pettyProjectSearch" data-target-hidden="pettyProject" onclick="openAddModal('project', this)">+</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Project ID <span class="hint">(CUST-REF, e.g. BTEA-2601164B)</span></label>
+          <select id="pettyProjectId" class="fa-projectid-select"><option value="">— none —</option></select>
+        </div>
+
+        <div class="form-group">
+          <label>Paid in</label>
+          <div class="cur-toggle" data-target="pettyCurrency">
+            <button type="button" data-cur="BHD" class="on">BHD<small>Bahrain</small></button>
+            <button type="button" data-cur="SAR">SAR<small>Saudi</small></button>
+          </div>
+          <input type="hidden" id="pettyCurrency" value="BHD">
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Amount excl. VAT (<span class="pettyCurLbl">BHD</span>)</label>
+            <input type="number" id="pettyAmountExVAT" min="0" step="0.001">
+          </div>
+          <div class="form-group">
+            <label>VAT (<span class="pettyCurLbl">BHD</span>)</label>
+            <input type="number" id="pettyVAT" min="0" step="0.001">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Total incl. VAT (<span class="pettyCurLbl">BHD</span>) <span class="required">*</span></label>
+          <input type="number" id="pettyTotalAmount" min="0" step="0.001" required>
+          <div id="pettyBhdHint" class="fuel-hint"></div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Paid By</label>
+            <div style="display:flex; gap:4px;">
+              <div style="flex:1; position:relative;">
+                <input type="text" id="pettyPaidBySearch" placeholder="Search crew..." class="search-input">
+                <select id="pettyPaidBy" style="display:none;"></select>
+                <div id="pettyPaidByList" class="dropdown-list"></div>
+              </div>
+              <button type="button" class="btn-add-small" data-target-search="pettyPaidBySearch" data-target-hidden="pettyPaidBy" onclick="openAddModal('crew', this)">+</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Payment Method</label>
+            <select id="pettyPaymentMethod">
+              <option value="Cash">Cash</option>
+              <option value="Ila Credit Card">Ila Credit Card</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Supplier</label>
+          <div style="display:flex; gap:4px;">
+            <div style="flex:1; position:relative;">
+              <input type="text" id="pettySupplierSearch" placeholder="Search supplier..." class="search-input">
+              <select id="pettySupplier" style="display:none;"></select>
+              <div id="pettySupplierList" class="dropdown-list"></div>
+            </div>
+            <button type="button" class="btn-add-small" data-target-search="pettySupplierSearch" data-target-hidden="pettySupplier" onclick="openAddModal('supplier', this)">+</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Supplier VAT Number</label>
+          <input type="text" id="pettySupplierVAT" placeholder="Auto-fills from supplier or receipt - editable">
+        </div>
+
+        <div class="form-group">
+          <label>Receipt</label>
+          <input type="file" id="pettyReceiptInput" accept="image/*">
+          <div id="pettyReceiptPreview"></div>
+          <input type="hidden" id="pettyReceipt" value="">
+          <div id="pettyExtractStatus" class="message" style="display:none;"></div>
+        </div>
+
+        <div class="form-group">
+          <label>Additional Notes</label>
+          <textarea id="pettyNotes" placeholder="Additional notes..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="pettyEmail" placeholder="user@email.com">
+        </div>
+
+        <button type="submit" class="btn">Submit Petty Cash</button>
+        <div id="pettyMessage" class="message"></div>
+      </form>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 5: EXPORT                                             -->
+    <!-- ========================================================= -->
+    <section id="tab-export" class="tab-content">
+      <h3>📤 Generate Billable Time CSV</h3>
+      <p>Export active daily reports to Manager.io Billable Time format.</p>
+      <button class="btn btn-success" onclick="generateBillableTime()">Generate CSV</button>
+      <div id="exportMessage" class="message"></div>
+      <div id="exportResult" style="display:none; margin-top:16px; background:#e6f4ea; padding:16px; border-radius:8px;">
+        <p><strong>✅ CSV Generated</strong></p>
+        <p>Records: <span id="exportCount">0</span></p>
+        <a id="exportFileLink" href="#" target="_blank">📥 Download CSV</a>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 6: ADMIN                                              -->
+    <!-- ========================================================= -->
+    <section id="tab-admin" class="tab-content">
+      <div id="faAdminPanel"></div>
+      <h3>⚙️ Admin – Manage Dropdowns</h3>
+      <p>Use the + buttons on each field to add new items. They will be added to the database and refresh automatically.</p>
+      <p><button class="btn" onclick="loadDropdowns()">🔄 Refresh All Dropdowns</button></p>
+
+      <hr>
+
+      <h3>🤖 Ask Manager.io</h3>
+      <p>Optionally narrow down which entries to ask about, then type your question. Answers are based only on the matching Daily Reports / Petrol / Petty Cash entries.</p>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>From Date</label>
+          <input type="date" id="chatDateFrom">
+        </div>
+        <div class="form-group">
+          <label>To Date</label>
+          <input type="date" id="chatDateTo">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Category</label>
+        <select id="chatCategory">
+          <option value="">Any</option>
+          <option value="Materials/Tools">Materials/Tools</option>
+          <option value="Consumables">Consumables</option>
+          <option value="Transport/Taxi">Transport/Taxi</option>
+          <option value="Parking/Tolls">Parking/Tolls</option>
+          <option value="Food/Water - Team">Food/Water - Team</option>
+          <option value="Communication">Communication</option>
+          <option value="Car Maintenance">Car Maintenance</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Project</label>
+        <div style="position:relative;">
+          <input type="text" id="chatProjectSearch" placeholder="Any project..." class="search-input">
+          <select id="chatProject" style="display:none;"></select>
+          <div id="chatProjectList" class="dropdown-list"></div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Supplier</label>
+        <div style="position:relative;">
+          <input type="text" id="chatSupplierSearch" placeholder="Any supplier..." class="search-input">
+          <select id="chatSupplier" style="display:none;"></select>
+          <div id="chatSupplierList" class="dropdown-list"></div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Customer</label>
+        <div style="position:relative;">
+          <input type="text" id="chatCustomerSearch" placeholder="Any customer..." class="search-input">
+          <select id="chatCustomer" style="display:none;"></select>
+          <div id="chatCustomerList" class="dropdown-list"></div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Car</label>
+        <div style="position:relative;">
+          <input type="text" id="chatCarSearch" placeholder="Any car..." class="search-input">
+          <select id="chatCar" style="display:none;"></select>
+          <div id="chatCarList" class="dropdown-list"></div>
+        </div>
+      </div>
+
+      <p><button type="button" class="btn" style="background:rgba(118,118,128,0.18); color:#1d1d1f; box-shadow:none;" onclick="clearChatFilters()">Clear Filters</button></p>
+
+      <div id="chatThread" style="max-height:400px; overflow-y:auto; margin:16px 0; display:flex; flex-direction:column; gap:10px;"></div>
+
+      <div style="display:flex; gap:8px;">
+        <input type="text" id="chatQuestionInput" placeholder="Ask a question about these entries..." style="flex:1;" onkeydown="if(event.key==='Enter'){event.preventDefault(); askManagerChat();}">
+        <button type="button" class="btn" onclick="askManagerChat()">Ask</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- ADD MODAL                                                 -->
+  <!-- ========================================================= -->
+  <div id="addModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.4); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); z-index:1000; align-items:center; justify-content:center;">
+    <div style="background:rgba(255,255,255,0.85); backdrop-filter:blur(30px) saturate(180%); -webkit-backdrop-filter:blur(30px) saturate(180%); padding:28px; border-radius:20px; max-width:400px; width:90%; max-height:80vh; overflow-y:auto; box-shadow:0 24px 70px rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.4);">
+      <h3 id="modalTitle">Add New</h3>
+      <form id="addForm">
+        <div id="modalFields"></div>
+        <div style="display:flex; gap:8px; margin-top:16px;">
+          <button type="submit" class="btn" style="flex:1;">Add</button>
+          <button type="button" class="btn" style="background:rgba(118,118,128,0.18); color:#1d1d1f; box-shadow:none;" onclick="closeAddModal()">Cancel</button>
+        </div>
+        <div id="addModalMessage" class="message"></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Cache-busting query param: bump this whenever script.js changes so
+       browsers that cached an old copy pick up the new version immediately
+       instead of silently running stale code. -->
+  <script src="i18n.js?v=1"></script>
+  <script src="fieldapp.js?v=3"></script>
+  <script src="fuel.js?v=1"></script>
+  <script src="script.js?v=12"></script>
+</body>
+</html>

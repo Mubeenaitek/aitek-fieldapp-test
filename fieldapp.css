@@ -1,0 +1,215 @@
+/* =========================================================
+   AITEK Field App v2 - Job Card styles
+   Big tap targets, icon above a short label, works at 360px wide.
+   ========================================================= */
+
+body[data-lang="ml"] { font-family: "Noto Sans Malayalam", "Manjari", "Kartika", system-ui, sans-serif; }
+body[data-lang="bn"] { font-family: "Noto Sans Bengali", "Hind Siliguri", "Vrinda", system-ui, sans-serif; }
+
+/* Logged out: only the header and the login box are shown */
+body.fa-logged-out #tabNav,
+body.fa-logged-out main,
+body.fa-logged-out .fa-statusbar { display: none !important; }
+
+/* TEST backend: impossible to miss */
+body.fa-env-test header { box-shadow: 0 0 0 4px #ff9500, 0 12px 40px rgba(0,0,0,0.10); }
+.fa-env-badge {
+  display: inline-block; background: #ff9500; color: #fff; font-weight: 700;
+  padding: 2px 10px; border-radius: 999px; font-size: 13px;
+}
+
+/* ---------- Status bar (user + send queue) ---------- */
+.fa-statusbar { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.fa-chip {
+  border: none; border-radius: 999px; padding: 8px 14px; font-size: 15px; font-weight: 600;
+  background: rgba(118,118,128,0.14); color: #1d1d1f; cursor: pointer; font-family: inherit;
+}
+.fa-chip-ok   { background: #e3f6e8; color: #136c2e; }
+.fa-chip-wait { background: #fff4d6; color: #8a5a00; }
+.fa-chip-bad  { background: #fde2e1; color: #b3261e; }
+
+/* ---------- Login ---------- */
+.fa-login {
+  background: rgba(255,255,255,0.8); border-radius: 18px; padding: 20px 16px;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.10); text-align: center;
+}
+.fa-login h2 { font-size: 20px; margin-bottom: 16px; line-height: 1.4; }
+.fa-names { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.fa-name-btn {
+  display: flex; align-items: center; gap: 14px; padding: 18px; border-radius: 16px; border: none;
+  background: #0b5cad; color: #fff; font-size: 22px; font-weight: 700; cursor: pointer; font-family: inherit;
+}
+.fa-name-av { font-size: 30px; }
+.fa-pin-who { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+.fa-pin-dots { display: flex; justify-content: center; gap: 16px; margin: 14px 0; }
+.fa-pin-dots i { width: 22px; height: 22px; border-radius: 50%; border: 3px solid #0b5cad; display: block; }
+.fa-pin-dots i.on { background: #0b5cad; }
+.fa-pin-dots.shake { animation: fa-shake 0.4s; }
+@keyframes fa-shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+.fa-pinpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 320px; margin: 0 auto; }
+.fa-key {
+  height: 64px; font-size: 28px; font-weight: 700; border-radius: 16px; border: none;
+  background: rgba(118,118,128,0.14); cursor: pointer; font-family: inherit;
+}
+.fa-key:active { background: rgba(11,92,173,0.25); }
+.fa-login-msg { min-height: 24px; font-size: 17px; font-weight: 600; color: #b3261e; margin: 6px 0; }
+.fa-link { margin-top: 16px; background: none; border: none; color: #0b5cad; font-size: 16px; cursor: pointer; font-family: inherit; }
+
+/* ---------- Today ---------- */
+.fa-today-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+.fa-today-top h2 { font-size: 19px; }
+.fa-today-top input[type="date"] { width: auto; padding: 6px 8px; font-size: 15px; }
+
+.fa-big, .fa-mid {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  border: none; border-radius: 16px; cursor: pointer; font-family: inherit; font-weight: 700;
+  line-height: 1.15; text-align: center; color: #fff; -webkit-tap-highlight-color: transparent;
+}
+.fa-big { min-height: 72px; font-size: 28px; padding: 8px 10px; }
+.fa-big span, .fa-mid span { font-size: 16px; }
+.fa-mid { min-height: 66px; font-size: 24px; padding: 6px 4px; background: #3a3a3c; }
+.fa-big:active, .fa-mid:active { transform: scale(0.97); filter: brightness(0.92); }
+.fa-big:disabled { opacity: 0.4; }
+.fa-wide { width: 100%; margin-top: 10px; }
+
+.fa-absent { background: #fff; color: #b3261e; border: 3px solid #b3261e; min-height: 56px; font-size: 22px; padding: 4px 14px; }
+.fa-absent span { font-size: 15px; }
+.fa-other { background: #fff; color: #0b5cad; border: 3px dashed #0b5cad; }
+.fa-absent-banner { background: #fde2e1; color: #b3261e; padding: 14px; border-radius: 14px; font-weight: 700; font-size: 18px; margin-bottom: 12px; text-align: center; }
+.fa-empty { text-align: center; font-size: 18px; color: #6e6e73; padding: 28px 10px; line-height: 1.6; font-size: 40px; }
+.fa-empty { font-size: 18px; }
+
+.fa-card {
+  background: rgba(255,255,255,0.92); border-radius: 18px; padding: 14px; margin-bottom: 14px;
+  box-shadow: 0 6px 24px rgba(0,0,0,0.08);
+}
+.fa-card-head { margin-bottom: 8px; }
+.fa-pid { font-size: 22px; font-weight: 800; letter-spacing: 0.5px; color: #0b5cad; }
+.fa-pname { font-size: 15px; color: #3a3a3c; }
+.fa-state { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 15px; font-weight: 600; margin-bottom: 8px; min-height: 4px; }
+
+.fa-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fa-row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 12px; }
+.fa-start  { background: #1e8e3e; }
+.fa-finish { background: #0b5cad; }
+.fa-dim    { opacity: 0.45; }
+.fa-warn   { background: #e37400; }
+
+.fa-tasks { list-style: none; margin: 12px 0 0; padding: 0; }
+.fa-task {
+  display: flex; align-items: center; gap: 8px; padding: 10px; border-radius: 14px;
+  background: rgba(118,118,128,0.08); margin-bottom: 8px;
+}
+.fa-task.is-done { background: #e3f6e8; }
+.fa-task.is-problem { background: #fde2e1; }
+.fa-task-text { flex: 1; font-size: 17px; line-height: 1.35; word-break: break-word; }
+.fa-task-text b { display: inline-block; min-width: 24px; height: 24px; border-radius: 12px; background: #0b5cad; color: #fff;
+  text-align: center; font-size: 14px; line-height: 24px; margin-right: 4px; }
+.fa-task-text small { display: block; font-size: 14px; font-weight: 600; margin-top: 2px; }
+.fa-task-btns { display: flex; gap: 6px; }
+.fa-ok, .fa-bad { width: 54px; height: 54px; border-radius: 14px; border: none; font-size: 26px; cursor: pointer; }
+.fa-ok  { background: #c8ecd2; }
+.fa-bad { background: #f9cdcb; }
+.fa-log { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; font-size: 14px; }
+.fa-log span { background: rgba(118,118,128,0.12); border-radius: 999px; padding: 4px 10px; }
+.fa-log a { text-decoration: none; }
+
+/* ---------- Modals ---------- */
+.fa-modal-wrap {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 2000;
+  display: flex; align-items: center; justify-content: center; padding: 12px;
+}
+.fa-modal {
+  background: #fff; border-radius: 20px; padding: 18px 14px; width: 100%; max-width: 420px;
+  max-height: 92vh; overflow-y: auto; text-align: center; box-shadow: 0 24px 70px rgba(0,0,0,0.35);
+}
+.fa-modal h3 { font-size: 20px; margin-bottom: 12px; }
+.fa-modal-icon { font-size: 54px; }
+.fa-modal-text { font-size: 20px; font-weight: 700; margin: 8px 0 16px; line-height: 1.4; }
+.fa-modal-btns { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 10px; margin-top: 14px; }
+.fa-yes, .fa-rec-send, .fa-ch-send { background: #1e8e3e; }
+.fa-no, .fa-rec-cancel, .fa-ch-cancel, .fa-pp-cancel, .fa-q-close { background: #6e6e73; }
+.fa-rec-redo, .fa-q-send { background: #0b5cad; }
+.fa-rec-skip { background: #8e8e93; }
+.fa-ch-photo, .fa-ch-voice { background: #0b5cad; }
+.fa-ch-thumb { max-width: 100%; max-height: 180px; border-radius: 12px; margin: 8px auto 0; }
+.fa-ch-voice-ok { font-size: 22px; margin-top: 6px; }
+
+.fa-rec-btn {
+  width: 120px; height: 120px; border-radius: 50%; border: none; font-size: 54px; cursor: pointer;
+  background: #e8eefc; margin: 6px auto; display: block;
+}
+.fa-rec-btn.on { background: #d93025; animation: fa-pulse 1.2s infinite; }
+@keyframes fa-pulse { 50% { box-shadow: 0 0 0 16px rgba(217,48,37,0.18); } }
+.fa-rec-label { font-size: 17px; font-weight: 600; min-height: 22px; }
+.fa-rec-timer { font-size: 22px; font-variant-numeric: tabular-nums; margin: 6px 0; }
+.fa-rec-audio { width: 100%; margin-top: 8px; }
+.fa-rec-msg { color: #b3261e; font-weight: 600; margin-top: 8px; min-height: 20px; }
+
+.fa-proj-list { display: grid; gap: 8px; text-align: left; }
+.fa-proj-btn { display: flex; flex-direction: column; padding: 12px; border-radius: 14px; border: 2px solid #0b5cad;
+  background: #fff; cursor: pointer; font-family: inherit; text-align: left; }
+.fa-proj-btn b { font-size: 18px; color: #0b5cad; }
+.fa-proj-btn span { font-size: 14px; color: #3a3a3c; }
+
+.fa-q-row { display: flex; align-items: center; gap: 8px; padding: 10px; border-bottom: 1px solid #eee; text-align: left; }
+.fa-q-icon { font-size: 22px; }
+.fa-q-text { flex: 1; font-size: 15px; }
+.fa-q-retry, .fa-q-del { width: 46px; height: 46px; border-radius: 12px; border: none; font-size: 22px; background: rgba(118,118,128,0.14); }
+.fa-muted { color: #8e8e93; }
+
+/* ---------- Toasts ---------- */
+#faToasts { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 3000; display: grid; gap: 8px; width: min(92vw, 420px); }
+.fa-toast { background: #1d1d1f; color: #fff; padding: 14px 16px; border-radius: 14px; font-size: 17px; font-weight: 600; text-align: center; box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+.fa-toast.ok { background: #1e8e3e; }
+.fa-toast.warn { background: #8a5a00; }
+
+/* ---------- Admin ---------- */
+.fa-admin-job { margin: 8px 0; font-size: 15px; }
+.fa-admin-job ol { margin: 4px 0 0 4px; list-style: none; }
+.hint { color: #6e6e73; font-size: 13px; font-weight: 400; }
+
+@media (max-width: 380px) {
+  body { padding-left: 8px; padding-right: 8px; }
+  .fa-card { padding: 12px 10px; }
+  .fa-big span, .fa-mid span { font-size: 15px; }
+}
+
+/* Technicians have 4 tabs: show them all in one row, no sideways scroll */
+body:not(.fa-admin):not(.fa-logged-out) .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; overflow: visible; }
+body:not(.fa-admin) .tabs .tab-btn { padding: 8px 2px; font-size: 13px; white-space: normal; line-height: 1.2; min-width: 0; }
+
+/* ---------- Fuel: currency toggle, car dropdown, hints, mileage ---------- */
+.cur-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cur-toggle button {
+  display: flex; flex-direction: column; align-items: center; padding: 10px; border-radius: 14px;
+  border: 2px solid #c7c7cc; background: #fff; font-size: 20px; font-weight: 800; cursor: pointer; font-family: inherit;
+}
+.cur-toggle button small { font-size: 12px; font-weight: 600; color: #6e6e73; }
+.cur-toggle button.on { border-color: #0b5cad; background: #e8f0fb; color: #0b5cad; }
+.fuel-big-select { font-size: 17px; padding: 12px; min-height: 50px; }
+.fuel-other-plate { margin-top: 8px; font-size: 18px; }
+.fuel-hint { font-size: 14px; color: #3a3a3c; margin: -4px 0 8px; min-height: 0; line-height: 1.4; }
+.fuel-hint:empty { display: none; }
+.fuel-hint.warn { color: #8a5a00; background: #fff4d6; padding: 8px 10px; border-radius: 10px; }
+.fuel-mini-btn { margin-top: 6px; border: none; background: #0b5cad; color: #fff; border-radius: 10px; padding: 6px 10px;
+  font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; }
+
+.fuel-mileage { background: rgba(255,255,255,0.9); border-radius: 18px; padding: 14px; margin: 20px 0 16px; box-shadow: 0 6px 24px rgba(0,0,0,0.08); }
+.fuel-m-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.fuel-m-head h3 { font-size: 18px; margin: 0; }
+.fuel-m-head select { width: auto; padding: 6px 8px; font-size: 14px; }
+.fuel-car { border-top: 1px solid #e5e5ea; padding-top: 12px; margin-top: 12px; }
+.fuel-car-head { font-size: 17px; }
+.fuel-car-head b { color: #0b5cad; font-size: 19px; }
+.fuel-table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 14px; }
+.fuel-table th, .fuel-table td { text-align: left; padding: 5px 6px; border-bottom: 1px solid #eee; }
+.fuel-table th { color: #6e6e73; font-weight: 600; font-size: 12px; }
+.fuel-entries tr.flag td { background: #fff4d6; }
+.fuel-delta { font-size: 12px; font-weight: 700; color: #6e6e73; }
+.fuel-delta.up { color: #1e8e3e; }
+.fuel-delta.down { color: #b3261e; }
+.fuel-warn, .fuel-warn-list > div { background: #fff4d6; color: #8a5a00; border-radius: 10px; padding: 8px 10px; margin: 6px 0; font-size: 14px; }
+.fuel-ok { color: #1e8e3e; font-weight: 600; font-size: 14px; margin: 6px 0; }
+.fuel-car details summary { cursor: pointer; color: #0b5cad; font-size: 14px; margin-top: 4px; }
+.fuel-price-inputs { grid-template-columns: repeat(2, 1fr); }
