@@ -9,7 +9,8 @@
 // =====================================================================
 
 const CAR_TYPES = [
-  { key: 'service', icon: '🛠️' }, { key: 'tyres', icon: '🛞' }, { key: 'repair', icon: '🔩' },
+  { key: 'service', icon: '🛠️' }, { key: 'tyres', icon: '🛞' }, { key: 'battery', icon: '🔋' },
+  { key: 'repair', icon: '🔩' },
   { key: 'wash', icon: '🧽' }, { key: 'registration', icon: '📄' }
 ];
 let carMode = 'fuel';
@@ -30,7 +31,7 @@ function carNewState(keep) {
   const remembered = localStorage.getItem(faStoreKey('fa_car_plate_' + (faSession ? faSession.name : ''))) || '';
   return {
     plate: (keep && keep.plate) || remembered || '', odo: '', type: '', total: '', currency: 'BHD', vatOn: true,
-    method: 'cash', photo: null, voice: null
+    method: 'cash', photo: null, voice: null, garage: ''
   };
 }
 
@@ -111,7 +112,7 @@ function carStrip(admin) {
     card(carFmt(m.maint), '🔧 Maint. BHD (month)', p.maint !== undefined ? '◀ ' + carFmt(p.maint) : '') +
     kmpl +
     card(carFmt(m.costPerKm), 'BHD per km', c.avg.costPerKm ? 'avg ' + carFmt(c.avg.costPerKm) : '') + '</div>' +
-    '<div class="car-note">' + (c.lastOdo ? '📍 ' + carKm(c.lastOdo) + ' km · ' : '') + (svc ? '🛠️ ' + carKm(svc.kmSince) + ' km since service' : 'No service on record') +
+    '<div class="car-note">' + (c.lastOdo ? '📍 ' + carKm(c.lastOdo) + ' km · ' : '') + (svc ? '🛠️ ' + carKm(svc.kmSince) + ' / ' + carKm(c.serviceKm) + ' km since service' : 'No service on record') +
     (c.serviceDue ? ' · <b class="car-due">service due</b>' : '') + '</div>';
 }
 
@@ -141,13 +142,14 @@ function carMaintForm(st, admin) {
   h += '<div class="pt-step"><div class="pt-q"><b>4</b> ' + faE(faT('paid_with')) + '</div><div class="pt-methods">' +
     PETTY_METHODS.map(m => '<button type="button" class="pt-method' + (st.method === m.key ? ' on' : '') + '" data-cmethod="' + m.key + '">' +
       '<span class="pt-ico">' + m.icon + '</span><span>' + faE(faT('pay_' + m.key)) + '</span></button>').join('') + '</div></div>';
-  // 5. Receipt + voice
-  h += '<div class="pt-step"><div class="pt-q"><b>5</b> ' + faE(faT('receipt')) + ' · ' + faE(faT('voice')) + '</div><div class="pt-media">' +
+  // 5. Receipt (required) + voice + garage / who did the work
+  h += '<div class="pt-step"><div class="pt-q"><b>5</b> ' + faE(faT('receipt')) + ' <span class="car-req">*</span> · ' + faE(faT('voice')) + '</div><div class="pt-media">' +
     '<button type="button" class="pt-media-btn' + (st.photo ? ' on' : '') + '" id="carPhotoBtn">' +
     (st.photo ? '<img src="data:image/jpeg;base64,' + st.photo.base64 + '" alt="">' : '<span class="pt-ico">📷</span>') +
     '<span>' + faE(faT('receipt')) + (st.photo ? ' ✅' : '') + '</span></button>' +
     '<button type="button" class="pt-media-btn' + (st.voice ? ' on' : '') + '" id="carVoiceBtn"><span class="pt-ico">🎤</span>' +
-    '<span>' + faE(faT('voice')) + (st.voice ? ' ✅' : '') + '</span></button></div></div>';
+    '<span>' + faE(faT('voice')) + (st.voice ? ' ✅' : '') + '</span></button></div>' +
+    '<input type="text" id="carGarage" class="pt-note" maxlength="120" placeholder="🏪 ' + faE(faT('garage_ph')) + '" value="' + faE(st.garage) + '"></div>';
   h += '<div id="carMsg" class="pt-msg" style="display:none"></div>' +
     '<button type="button" class="fa-big fa-wide fa-start pt-save" id="carSave">✅<span>' + faE(faT('petty_save')) + '</span></button></form>';
   // Recent work on this car
@@ -156,7 +158,8 @@ function carMaintForm(st, admin) {
       const t = CAR_TYPES.find(x => faT('mt_' + x.key) && r.type && r.type.toLowerCase().indexOf(x.key.slice(0, 4)) === 0);
       return '<div class="car-rec"><span>' + (t ? t.icon : '🔧') + ' ' + faE(t ? faT('mt_' + t.key) : r.type) + '</span><span>' +
         faE(String(r.date).split('-').reverse().join('/')) + (r.odo ? ' · ' + carKm(r.odo) + ' km' : '') + '</span>' +
-        (r.total !== undefined ? '<b>' + carFmt(r.total) + '</b>' : '') + '</div>';
+        (r.total !== undefined ? '<b>' + carFmt(r.total) + '</b>' : '') + '</div>' +
+        (r.garage ? '<div class="car-garage">🏪 ' + faE(r.garage) + '</div>' : '');
     }).join('') + '</div>';
   }
   return h;
@@ -198,6 +201,8 @@ function carBind() {
   on('[data-cmethod]', b => { st.method = b.dataset.cmethod; carRender(); });
   const odo = document.getElementById('carOdo');
   if (odo) odo.oninput = () => { st.odo = odo.value; };
+  const ga = document.getElementById('carGarage');
+  if (ga) ga.oninput = () => { st.garage = ga.value; };
   const tot = document.getElementById('carTotal');
   if (tot) { tot.oninput = () => { st.total = tot.value; }; tot.onchange = () => carRender(); }
   const ph = document.getElementById('carPhotoBtn');
@@ -219,10 +224,11 @@ async function carSave() {
   if (!(parseFloat(st.odo) > 0)) return carMsg(faT('need_odo'));
   if (!st.type) return carMsg(faT('need_type'));
   if (!(parseFloat(st.total) > 0)) return carMsg(faT('need_amount'));
+  if (!st.photo) return carMsg(faT('need_receipt'));
   const payload = {
     type: 'CAR', category: 'car', car: st.plate, odometer: parseFloat(st.odo), maintType: st.type,
     total: parseFloat(st.total), currency: st.currency, vatRate: st.vatOn ? PETTY_VAT[st.currency] : 0,
-    method: st.method, files: [st.photo, st.voice].filter(Boolean)
+    method: st.method, garage: st.garage, files: [st.photo, st.voice].filter(Boolean)
   };
   carState = carNewState(st);
   await faEnqueue(payload, 'fa_petty_save');

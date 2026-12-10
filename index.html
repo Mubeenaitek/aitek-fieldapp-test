@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#0b5cad">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="fieldapp.css?v=10">
+  <link rel="stylesheet" href="fieldapp.css?v=11">
   <!-- ZXing: client-side barcode/QR decoding fallback for browsers without
        the native BarcodeDetector API (notably iOS Safari). Only used to
        read a barcode/QR straight off a photo before falling back to the
@@ -408,6 +408,20 @@
             <input type="number" id="petrolAmount" min="0" step="0.001" required>
           </div>
         </div>
+        <!-- Fuel VAT: only when the receipt shows VAT (default: no VAT) -->
+        <div class="form-row">
+          <div class="form-group">
+            <label>VAT on the receipt?</label>
+            <select id="petrolVatOn">
+              <option value="0" selected>🚫 No VAT on receipt</option>
+              <option value="1">🧾 Yes – receipt shows VAT</option>
+            </select>
+          </div>
+          <div class="form-group" id="petrolVatAmountGroup" style="display:none">
+            <label>VAT amount (<span class="petrolCurLbl">BHD</span>)</label>
+            <input type="number" id="petrolVatAmount" min="0" step="0.001" placeholder="auto: 10% / 15%">
+          </div>
+        </div>
         <div id="petrolOdoHint" class="fuel-hint"></div>
         <div id="petrolPriceHint" class="fuel-hint"></div>
         <div id="petrolBhdHint" class="fuel-hint"></div>
@@ -720,11 +734,11 @@
   <!-- Cache-busting query param: bump this whenever script.js changes so
        browsers that cached an old copy pick up the new version immediately
        instead of silently running stale code. -->
-  <script src="i18n.js?v=10"></script>
+  <script src="i18n.js?v=11"></script>
   <script src="fieldapp.js?v=10"></script>
   <script src="fuel.js?v=1"></script>
   <script src="petty.js?v=5"></script>
-  <script src="car.js?v=1"></script>
-  <script src="script.js?v=14"></script>
+  <script src="car.js?v=2"></script>
+  <script src="script.js?v=15"></script>
 </body>
 </html>

@@ -338,3 +338,5 @@ body:not(.fa-admin) .tabs .tab-btn { padding: 8px 2px; font-size: 13px; white-sp
 .car-admin summary { font-weight: 700; cursor: pointer; }
 .car-table td:not(:first-child), .car-table th { text-align: right; }
 .car-t-head th { text-align: left !important; background: #f2f6fb; padding-top: 8px; }
+.car-req { color: #c5221f; }
+.car-garage { font-size: 12px; color: #6e6e73; margin: -4px 0 4px; }

@@ -1589,6 +1589,8 @@ async function submitPetrol(e) {
     receiptPhoto: document.getElementById('petrolReceipt').value,
     email: document.getElementById('petrolEmail').value,
     projectId: document.getElementById('petrolProjectId').value,
+    vatOn: document.getElementById('petrolVatOn').value === '1',
+    vatAmount: document.getElementById('petrolVatAmount').value,
     requestId: formRequestId(e.target)
   };
 
@@ -1623,6 +1625,9 @@ async function submitPetrol(e) {
       // Cost/Litre is refilled from this month's price by fuelResetPetrolCar().
       document.getElementById('petrolAmount').value = '';
       document.getElementById('petrolPaymentMethod').value = 'Cash';
+      document.getElementById('petrolVatOn').value = '0';
+      document.getElementById('petrolVatAmount').value = '';
+      document.getElementById('petrolVatAmountGroup').style.display = 'none';
       document.getElementById('petrolReceipt').value = '';
       document.getElementById('petrolReceiptPreview').innerHTML = '';
       clearMessage('petrolExtractStatus');
@@ -2143,6 +2148,9 @@ document.addEventListener('DOMContentLoaded', function() {
   document.getElementById('dailyForm').addEventListener('submit', submitDailyReport);
   document.getElementById('serialForm').addEventListener('submit', submitSerialForm);
   document.getElementById('petrolForm').addEventListener('submit', submitPetrol);
+  document.getElementById('petrolVatOn').addEventListener('change', (ev) => {
+    document.getElementById('petrolVatAmountGroup').style.display = ev.target.value === '1' ? '' : 'none';
+  });
   document.getElementById('pettyForm').addEventListener('submit', submitPettyCash);
   document.getElementById('addForm').addEventListener('submit', handleAddFormSubmit);
 
