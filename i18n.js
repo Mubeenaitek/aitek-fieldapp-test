@@ -106,6 +106,7 @@ const FA_I18N = {
     tab_today: '🏠 Today',
     tab_petrol: '🚗 Car',
     tab_petty: '💰 Petty',
+    note_opt: '📝 Note (optional)', note_hint: 'Write if you want – or use 🎤', note_btn: 'Note', note_task: 'Note for task {n}', note_saved: 'Note saved',
     tab_serial: '🔢 Serial'
   },
 
@@ -210,6 +211,7 @@ const FA_I18N = {
     tab_today: '🏠 ഇന്ന്',
     tab_petrol: '🚗 കാർ',
     tab_petty: '💰 ചെലവ്',
+    note_opt: '📝 കുറിപ്പ് (വേണമെങ്കിൽ)', note_hint: 'വേണമെങ്കിൽ എഴുതുക – അല്ലെങ്കിൽ 🎤', note_btn: 'കുറിപ്പ്', note_task: 'ജോലി {n} – കുറിപ്പ്', note_saved: 'കുറിപ്പ് സേവ് ചെയ്തു',
     tab_serial: '🔢 സീരിയൽ'
   },
 
@@ -314,6 +316,7 @@ const FA_I18N = {
     tab_today: '🏠 আজ',
     tab_petrol: '🚗 গাড়ি',
     tab_petty: '💰 খরচ',
+    note_opt: '📝 নোট (ঐচ্ছিক)', note_hint: 'চাইলে লিখুন – অথবা 🎤', note_btn: 'নোট', note_task: 'কাজ {n} – নোট', note_saved: 'নোট সেভ হয়েছে',
     tab_serial: '🔢 সিরিয়াল'
   }
 };

@@ -980,15 +980,17 @@ function faRenderToday() {
             '<button class="fa-undo" data-act="UNDO" data-task="' + t.taskNo + '">↩️<span>' + faE(faT('undo')) + '</span></button>'
           : '<button class="fa-ok" data-act="DONE" data-task="' + t.taskNo + '" aria-label="' + faE(faT('done')) + '">✅</button>' +
             '<button class="fa-bad" data-act="PROBLEM" data-task="' + t.taskNo + '" aria-label="' + faE(faT('problem')) + '">❌</button>';
+        const tnote = '<button class="fa-tnote" data-act="TNOTE" data-task="' + t.taskNo + '" aria-label="' + faE(faT('note_task', { n: t.taskNo })) + '">📝</button>';
         return '<li class="fa-task' + (state === 'DONE' ? ' is-done' : state === 'PROBLEM' ? ' is-problem' : '') + '">' +
           '<div class="fa-task-text"><b>' + t.taskNo + '</b> ' + faE(faTaskText(t)) + mark + '</div>' +
-          '<div class="fa-task-btns">' + btns + '</div></li>';
+          '<div class="fa-task-btns">' + btns + tnote + '</div></li>';
       }).join('') + '</ol>';
     }
     html += '<div class="fa-row3">' +
       '<button class="fa-mid" data-act="VOICE">🎤<span>' + faE(faT('voice')) + '</span></button>' +
       '<button class="fa-mid" data-act="PHOTO">📷<span>' + faE(faT('photo')) + '</span></button>' +
       '<button class="fa-mid fa-warn" data-act="CHANGE">⚠️<span>' + faE(faT('change')) + '</span></button>' +
+      '<button class="fa-mid fa-note" data-act="NOTE">📝<span>' + faE(faT('note_btn')) + '</span></button>' +
       '</div>' + (typeof wkOpen === 'function' && faIsTech() ? '<button class="fa-big fa-wide wk-btn" data-wk="1">👷<span>' + faE(faT('wk_btn')) +
         (typeof wkCountFor === 'function' && wkCountFor(c.projectId) ? ' (' + wkCountFor(c.projectId) + ')' : '') + '</span></button>' : '') + faScopeCardHtml(c.projectId);
     const notes = evs.filter(e => e.type === 'NOTE' || e.type === 'CHANGE');
@@ -1045,6 +1047,12 @@ async function faAction(card, act, taskNo) {
     if (!(await faConfirm('↩️', faT('undo_q')))) return;
     return faSend(Object.assign(base, { type: 'UNDO', taskNo: Number(taskNo) }));
   }
+  // 📝 Note: never needs Start (writing a note must not start the work clock).
+  if (act === 'NOTE' || act === 'TNOTE') {
+    const text = await faNoteModal(act === 'TNOTE' ? faT('note_task', { n: taskNo }) : faT('note_opt'));
+    if (text) return faSend(Object.assign(base, { type: 'NOTE', notes: text }, act === 'TNOTE' ? { taskNo: Number(taskNo) } : {}));
+    return;
+  }
   // ✅ ❌ 🎤 📷 ⚠️ before ▶️ Start: ask for Start first (one tap), then carry on.
   if (!card.started) {
     if (!(await faStartFirst())) return;
@@ -1069,6 +1077,24 @@ async function faAction(card, act, taskNo) {
   if (act === 'CHANGE') return faChangeFlow(base);
 }
 
+// Optional note: a text box (or the 🎤 button for voice). Never required.
+function faNoteBoxHtml(id, value) {
+  return '<div class="form-group fa-notebox"><label for="' + id + '">' + faE(faT('note_opt')) + '</label>' +
+    '<textarea id="' + id + '" rows="2" maxlength="500" placeholder="' + faE(faT('note_hint')) + '">' + faE(value || '') + '</textarea></div>';
+}
+
+function faNoteModal(title) {
+  return new Promise(resolve => {
+    const m = faOpenModal('<h3>📝 ' + faE(title) + '</h3>' + faNoteBoxHtml('faNoteText', '') +
+      '<div class="fa-modal-btns"><button class="fa-big fa-yes">✅<span>' + faE(faT('send')) + '</span></button>' +
+      '<button class="fa-big fa-no">✖️<span>' + faE(faT('cancel')) + '</span></button></div>');
+    const ta = m.querySelector('#faNoteText');
+    ta.focus();
+    m.querySelector('.fa-yes').onclick = () => { const v = ta.value.trim(); if (!v) { ta.focus(); return; } faCloseModal(m); resolve(v); };
+    m.querySelector('.fa-no').onclick = () => { faCloseModal(m); resolve(null); };
+  });
+}
+
 async function faSend(payload) {
   const gps = await faGps(4000);
   return faEnqueue(Object.assign(payload, gps));
@@ -1081,7 +1107,7 @@ function faChangeFlow(base) {
     '<button class="fa-big fa-wide fa-ch-photo">📷<span>' + faE(faT('change_photo')) + '</span></button>' +
     '<img class="fa-ch-thumb" style="display:none" alt="">' +
     '<button class="fa-big fa-wide fa-ch-voice">🎤<span>' + faE(faT('change_voice')) + '</span></button>' +
-    '<div class="fa-ch-voice-ok" style="display:none">🎤 ✅</div>' +
+    '<div class="fa-ch-voice-ok" style="display:none">🎤 ✅</div>' + faNoteBoxHtml('faChNote', '') +
     '<div class="fa-modal-btns"><button class="fa-big fa-ch-send" disabled>✅<span>' + faE(faT('send')) + '</span></button>' +
     '<button class="fa-big fa-ch-cancel">✖️<span>' + faE(faT('cancel')) + '</span></button></div>' +
     '<div class="fa-rec-msg">' + faE(faT('need_one')) + '</div>');
@@ -1105,7 +1131,8 @@ function faChangeFlow(base) {
   m.querySelector('.fa-ch-cancel').onclick = () => faCloseModal(m);
   sendBtn.onclick = () => {
     faCloseModal(m);
-    faSend(Object.assign(base, { type: 'CHANGE', files: [photo, voice].filter(Boolean) }));
+    const note = (m.querySelector('#faChNote').value || '').trim();
+    faSend(Object.assign(base, { type: 'CHANGE', files: [photo, voice].filter(Boolean) }, note ? { notes: note } : {}));
   };
 }
 

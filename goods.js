@@ -154,6 +154,7 @@ function goodsFormHtml() {
     h += goodsStep(++n, faT('dn_sign'), '<div class="g-sigwrap"><canvas id="gSig" class="g-sig"></canvas>' +
       '<button type="button" class="btn-secondary g-sig-clear" id="gSigClear">🧽 ' + faE(faT('dn_clear')) + '</button></div>');
   }
+  if (st.mode !== 'stock') h += faNoteBoxHtml('gNote', st.note);
   h += '<div class="pt-msg" id="gMsg">' + faE(goodsMsgText) + '</div>' +
     '<button type="button" class="fa-big fa-wide pt-save" id="gSave">💾<span>' + faE(faT('g_save')) + '</span></button>';
   return h;
@@ -293,6 +294,8 @@ function goodsBind(el) {
   if (add) add.onclick = () => { st.lines.push(goodsLine()); goodsRender(); };
   const save = el.querySelector('#gSave');
   if (save) save.onclick = goodsSave;
+  const gn = el.querySelector('#gNote');
+  if (gn) gn.oninput = () => { st.note = gn.value; };
   el.querySelectorAll('.g-dcost-save').forEach(b => b.onclick = async () => {
     const d = goodsAdminData.recent[+b.dataset.d];
     const costs = {};
@@ -323,6 +326,7 @@ async function goodsSave() {
     type: type, from: type === 'GRN' ? '' : st.from, to: type === 'RETURN' ? '' : st.to, supplier: st.supplier.trim(),
     projectId: type === 'GRN' ? st.projectId : '',
     lines: lines.map(l => ({ code: l.code, name: l.name, unit: l.unit, qty: goodsQ(l.qty), serials: l.serials, unitCost: faIsAdmin() ? l.unitCost : '' })),
+    note: (st.note || '').trim(),
     files: [st.photo].filter(Boolean)
   };
   goodsState = goodsNew(st.mode);
@@ -402,6 +406,7 @@ async function goodsDnSave() {
     type: 'DN', projectId: st.projectId, from: st.from, customerName: st.customerName.trim(), designation: st.designation.trim(), mobile: st.mobile.trim(),
     signature: st.signature, lat: gps.lat === undefined ? '' : gps.lat, lng: gps.lng === undefined ? '' : gps.lng, accuracy: gps.accuracy === undefined ? '' : gps.accuracy,
     lines: lines.map(l => ({ code: l.code, name: l.name, unit: l.unit, qty: goodsQ(l.qty), serials: l.serials })),
+    note: (st.note || '').trim(),
     files: [st.photo].filter(Boolean)
   };
   // Next note: same project and same "from", new customer details.

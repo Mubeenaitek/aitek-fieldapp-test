@@ -185,15 +185,14 @@ function pettyRender() {
 
   // Admin extras
   if (admin) {
-    h += '<details class="pt-more"' + (st.supplier || st.paidBy ? ' open' : '') + '><summary>More (admin): date, paid by, supplier, notes</summary>' +
+    h += '<details class="pt-more"' + (st.supplier || st.paidBy ? ' open' : '') + '><summary>More (admin): date, paid by, supplier</summary>' +
       '<div class="form-row"><div class="form-group"><label>Date</label><input type="date" id="ptDate" value="' + faE(st.date) + '"></div>' +
       '<div class="form-group"><label>Paid by</label><select id="ptPaidBy">' + pettyPeopleOptions(st.paidBy) + '</select></div></div>' +
       '<div class="form-row"><div class="form-group"><label>Supplier</label><input type="text" id="ptSupplier" value="' + faE(st.supplier) + '"></div>' +
-      '<div class="form-group"><label>Supplier VAT no.</label><input type="text" id="ptSupplierVAT" value="' + faE(st.supplierVAT) + '"></div></div>' +
-      '<div class="form-group"><label>Notes</label><input type="text" id="ptNotes" value="' + faE(st.notes) + '"></div></details>';
+      '<div class="form-group"><label>Supplier VAT no.</label><input type="text" id="ptSupplierVAT" value="' + faE(st.supplierVAT) + '"></div></div></details>';
   }
 
-  h += '<div id="ptMsg" class="pt-msg"></div>' +
+  h += faNoteBoxHtml('ptNotes', st.notes) + '<div id="ptMsg" class="pt-msg"></div>' +
     '<button type="button" class="fa-big fa-wide fa-start pt-save" id="ptSave">✅<span>' + faE(faT('petty_save')) + '</span></button></form>';
 
   h += pettyRecentHtml();
@@ -290,6 +289,8 @@ function pettyBind() {
   const bindInput = (id, key) => { const i = document.getElementById(id); if (i) i.onchange = () => { st[key] = i.value; if (key === 'vatAmount') pettyRender(); }; };
   [['ptDate', 'date'], ['ptPaidBy', 'paidBy'], ['ptSupplier', 'supplier'], ['ptSupplierVAT', 'supplierVAT'], ['ptNotes', 'notes'],
     ['ptNote', 'note'], ['ptVatAmount', 'vatAmount']].forEach(a => bindInput(a[0], a[1]));
+  const pn = document.getElementById('ptNotes');
+  if (pn) pn.oninput = () => { st.notes = pn.value; };
   const fl = document.getElementById('ptFloatBtn');
   if (fl) fl.onclick = pettyRecordFloat;
   const cl = document.getElementById('ptClassicLink');

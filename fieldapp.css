@@ -95,7 +95,7 @@ body.fa-env-test header { box-shadow: 0 0 0 4px #ff9500, 0 12px 40px rgba(0,0,0,
 .fa-state { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 15px; font-weight: 600; margin-bottom: 8px; min-height: 4px; }
 
 .fa-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.fa-row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 12px; }
+.fa-row3 { display: grid; grid-template-columns: 1fr 1fr; /* 🎤 📷 / ⚠️ 📝 */ gap: 8px; margin-top: 12px; }
 .fa-start  { background: #1e8e3e; }
 .fa-finish { background: #0b5cad; }
 .fa-dim    { opacity: 0.45; }
@@ -605,3 +605,6 @@ body:not(.fa-admin) .tabs .tab-btn { padding: 8px 2px; font-size: 13px; white-sp
 .fa-lang-switch { display: inline-flex; gap: 2px; background: rgba(0,0,0,.06); border-radius: 999px; padding: 2px; margin-right: 6px; vertical-align: middle; }
 .fa-lang-btn { border: none; background: transparent; border-radius: 999px; padding: 4px 8px; font-size: 13px; font-weight: 600; color: #444; cursor: pointer; min-width: 40px; }
 .fa-lang-btn.active { background: #0b5cad; color: #fff; }
+/* Optional note box */
+.fa-notebox textarea { width: 100%; font-size: 16px; border-radius: 10px; padding: 8px 10px; border: 1px solid #d2d2d7; resize: vertical; }
+.fa-tnote { border: none; background: #eef3fb; border-radius: 10px; font-size: 20px; padding: 6px 10px; margin-left: 4px; cursor: pointer; }

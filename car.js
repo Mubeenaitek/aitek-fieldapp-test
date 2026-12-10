@@ -31,7 +31,7 @@ function carNewState(keep) {
   const remembered = localStorage.getItem(faStoreKey('fa_car_plate_' + (faSession ? faSession.name : ''))) || '';
   return {
     plate: (keep && keep.plate) || remembered || '', odo: '', type: '', total: '', currency: 'BHD', vatOn: true,
-    method: 'cash', photo: null, voice: null, garage: ''
+    method: 'cash', photo: null, voice: null, garage: '', notes: ''
   };
 }
 
@@ -150,7 +150,7 @@ function carMaintForm(st, admin) {
     '<button type="button" class="pt-media-btn' + (st.voice ? ' on' : '') + '" id="carVoiceBtn"><span class="pt-ico">🎤</span>' +
     '<span>' + faE(faT('voice')) + (st.voice ? ' ✅' : '') + '</span></button></div>' +
     '<input type="text" id="carGarage" class="pt-note" maxlength="120" placeholder="🏪 ' + faE(faT('garage_ph')) + '" value="' + faE(st.garage) + '"></div>';
-  h += '<div id="carMsg" class="pt-msg" style="display:none"></div>' +
+  h += faNoteBoxHtml('carNotes', st.notes) + '<div id="carMsg" class="pt-msg" style="display:none"></div>' +
     '<button type="button" class="fa-big fa-wide fa-start pt-save" id="carSave">✅<span>' + faE(faT('petty_save')) + '</span></button></form>';
   // Recent work on this car
   if (c && c.recent && c.recent.length) {
@@ -203,6 +203,8 @@ function carBind() {
   if (odo) odo.oninput = () => { st.odo = odo.value; };
   const ga = document.getElementById('carGarage');
   if (ga) ga.oninput = () => { st.garage = ga.value; };
+  const cn = document.getElementById('carNotes');
+  if (cn) cn.oninput = () => { st.notes = cn.value; };
   const tot = document.getElementById('carTotal');
   if (tot) { tot.oninput = () => { st.total = tot.value; }; tot.onchange = () => carRender(); }
   const ph = document.getElementById('carPhotoBtn');
@@ -228,7 +230,7 @@ async function carSave() {
   const payload = {
     type: 'CAR', category: 'car', car: st.plate, odometer: parseFloat(st.odo), maintType: st.type,
     total: parseFloat(st.total), currency: st.currency, vatRate: st.vatOn ? PETTY_VAT[st.currency] : 0,
-    method: st.method, garage: st.garage, files: [st.photo, st.voice].filter(Boolean)
+    method: st.method, garage: st.garage, notes: (st.notes || '').trim(), files: [st.photo, st.voice].filter(Boolean)
   };
   carState = carNewState(st);
   await faEnqueue(payload, 'fa_petty_save');
