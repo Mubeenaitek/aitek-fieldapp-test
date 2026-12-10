@@ -251,7 +251,7 @@ body:not(.fa-admin) .tabs .tab-btn { padding: 8px 2px; font-size: 13px; white-sp
 .pt-q { font-size: 17px; font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
 .pt-q b { display: inline-block; min-width: 26px; height: 26px; border-radius: 13px; background: #0b5cad; color: #fff;
   text-align: center; font-size: 14px; line-height: 26px; }
-.pt-cats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.pt-cats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .pt-cat, .pt-method, .pt-media-btn {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 76px;
   border-radius: 14px; border: 2px solid transparent; background: rgba(118,118,128,0.10); cursor: pointer;
@@ -305,3 +305,14 @@ body:not(.fa-admin) .tabs .tab-btn { padding: 8px 2px; font-size: 13px; white-sp
   .pt-ins-v { font-size: 15px; }
   .pt-cat { min-height: 70px; font-size: 12px; }
 }
+/* Petty categories: month chips (mobile bill), optional project, note */
+.pt-cat { min-height: 84px; font-size: 14px; }
+.pt-q { flex-wrap: wrap; }
+.pt-opt { flex-basis: 100%; margin-left: 34px; font-size: 13px; font-weight: 600; color: #6e6e73; }
+.pt-months { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pt-months button { min-height: 60px; border: 2px solid #c7c7cc; background: #fff; border-radius: 14px; font-size: 16px; font-weight: 700;
+  cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.pt-months button small { font-size: 12px; font-weight: 600; opacity: 0.8; }
+.pt-months button.on { border-color: #0b5cad; background: #0b5cad; color: #fff; }
+.pt-noproj { display: block; margin: 6px 0 0 auto; font-size: 14px; }
+.pt-note { width: 100%; margin-top: 8px; font-size: 17px !important; padding: 12px !important; border-radius: 12px !important; box-sizing: border-box; }

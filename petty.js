@@ -10,12 +10,21 @@
 // ======================================================
 'use strict';
 
+// project: required | optional (tools: company asset) | none (mobile bill,
+// per person per month). Same rules as PETTY.RULES in apps-script/Petty.js.
 const PETTY_CATS = [
-  { key: 'food', icon: '🍽️' }, { key: 'tools', icon: '🔧' }, { key: 'materials', icon: '🧱' }, { key: 'parking', icon: '🅿️' },
-  { key: 'taxi', icon: '🚕' }, { key: 'printing', icon: '🖨️' }, { key: 'car', icon: '🚗' }, { key: 'other', icon: '❓' }
+  { key: 'materials', icon: '🧱', project: 'required' }, { key: 'tools', icon: '🔧', project: 'optional' },
+  { key: 'taxi', icon: '🚕', project: 'required' }, { key: 'food', icon: '🍽️', project: 'required' },
+  { key: 'communication', icon: '📱', project: 'none' }, { key: 'other', icon: '❓', project: 'optional' }
 ];
+const pettyRule = (cat) => (PETTY_CATS.find(c => c.key === cat) || { project: 'required' }).project;
+// Mobile bill month: this month or the one before.
+const pettyMonths = () => {
+  const t = bahrainToday().slice(0, 7), y = +t.slice(0, 4), m = +t.slice(5, 7);
+  return [t, m === 1 ? (y - 1) + '-12' : y + '-' + String(m - 1).padStart(2, '0')];
+};
 const PETTY_METHODS = [{ key: 'cash', icon: '💵' }, { key: 'card', icon: '💳' }, { key: 'transfer', icon: '🏦' }];
-const PETTY_GROUP_ICON = { food: '🍽️', taxi: '🚕', parking: '🅿️', printing: '🖨️', car: '🚗', materials: '🧱', other: '❓' };
+const PETTY_GROUP_ICON = { materials: '🧱', tools: '🔧', taxi: '🚕', food: '🍽️', communication: '📱', car: '🚗', other: '❓' };
 
 let pettyState = null;    // the form being filled
 let pettySum = null;      // fa_petty insights
@@ -34,13 +43,14 @@ const pettyCacheKey = () => faStoreKey('fa_petty_' + (faSession ? faSession.name
 
 function pettyNewState(keep) {
   const todayJob = typeof faTodayData !== 'undefined' && faTodayData && faTodayData.jobs && faTodayData.jobs[0];
-  const projectId = (keep && keep.projectId) || (todayJob && todayJob.projectId) || localStorage.getItem(faStoreKey('fa_petty_pid')) || '';
+  const projectId = (keep && keep.projectId) || (todayJob && todayJob.projectId) || localStorage.getItem(faStoreKey('fa_petty_pid_' + (faSession ? faSession.name : ''))) || '';
   return {
     cat: '', total: '', currency: pettyCurrencyFor(projectId), vatOn: true, vatAmount: '', photo: null, voice: null, reading: '',
     method: (keep && keep.method) || 'cash',
     projectId: projectId,
     // admin extras
-    date: bahrainToday(), paidBy: '', supplier: '', supplierVAT: '', notes: '', car: '', odometer: ''
+    note: '', billMonth: bahrainToday().slice(0, 7),
+    date: bahrainToday(), paidBy: '', supplier: '', supplierVAT: '', notes: ''
   };
 }
 
@@ -129,11 +139,22 @@ function pettyRender() {
     PETTY_CATS.map(c => '<button type="button" class="pt-cat' + (st.cat === c.key ? ' on' : '') + '" data-cat="' + c.key + '">' +
       '<span class="pt-ico">' + c.icon + '</span><span>' + faE(faT('cat_' + c.key)) + '</span></button>').join('') + '</div></div>';
 
-  // 2. Project (required)
-  h += '<div class="pt-step"><div class="pt-q"><b>2</b> ' + faE(faT('petty_project')) + '</div>' +
-    '<button type="button" class="pt-project' + (st.projectId ? ' on' : '') + '" id="ptProjectBtn">' +
-    (st.projectId ? '<b>' + pettyFlag(st.projectId) + ' ' + faE(st.projectId) + '</b><span>' + faE(pettyProjectLabel(st.projectId)) + '</span>'
-      : '<span>📁 ' + faE(faT('choose_project')) + '</span>') + '</button></div>';
+  // 2. Project: required / optional (company tool, other) / none = which
+  //    month the mobile bill is for.
+  const rule = pettyRule(st.cat);
+  if (rule === 'none') {
+    h += '<div class="pt-step"><div class="pt-q"><b>2</b> ' + faE(faT('bill_month')) + '</div><div class="pt-months">' +
+      pettyMonths().map((m, i) => '<button type="button" data-month="' + m + '" class="' + (st.billMonth === m ? 'on' : '') + '">🗓️ ' +
+        faE(faT(i ? 'last_month' : 'this_month')) + '<small>' + m.split('-').reverse().join('/') + '</small></button>').join('') + '</div></div>';
+  } else {
+    h += '<div class="pt-step"><div class="pt-q"><b>2</b> ' + faE(faT('petty_project')) +
+      (rule === 'optional' ? ' <small class="pt-opt">' + faE(faT(st.cat === 'tools' ? 'proj_optional_tool' : 'proj_optional')) + '</small>' : '') + '</div>' +
+      '<button type="button" class="pt-project' + (st.projectId ? ' on' : '') + '" id="ptProjectBtn">' +
+      (st.projectId ? '<b>' + pettyFlag(st.projectId) + ' ' + faE(st.projectId) + '</b><span>' + faE(pettyProjectLabel(st.projectId)) + '</span>'
+        : '<span>📁 ' + faE(faT('choose_project')) + '</span>') + '</button>' +
+      (rule === 'optional' && st.projectId ? '<button type="button" class="fa-link pt-noproj" id="ptNoProject">✖️ ' + faE(faT('no_project')) + '</button>' : '') +
+      '</div>';
+  }
 
   // 3. Amount + VAT
   h += '<div class="pt-step"><div class="pt-q"><b>3</b> ' + faE(faT('petty_amount')) + '</div>' +
@@ -152,23 +173,23 @@ function pettyRender() {
     PETTY_METHODS.map(m => '<button type="button" class="pt-method' + (st.method === m.key ? ' on' : '') + '" data-method="' + m.key + '">' +
       '<span class="pt-ico">' + m.icon + '</span><span>' + faE(faT('pay_' + m.key)) + '</span></button>').join('') + '</div></div>';
 
-  // 5. Receipt + voice
+  // 5. Receipt + voice (Other: voice OR a short note is needed)
   h += '<div class="pt-step"><div class="pt-q"><b>5</b> ' + faE(faT('receipt')) + ' · ' + faE(faT('voice_what')) + '</div><div class="pt-media">' +
     '<button type="button" class="pt-media-btn' + (st.photo ? ' on' : '') + '" id="ptPhotoBtn">' +
     (st.photo ? '<img src="data:image/jpeg;base64,' + st.photo.base64 + '" alt="">' : '<span class="pt-ico">📷</span>') +
     '<span>' + faE(faT('receipt')) + (st.photo ? ' ✅' : '') + '</span></button>' +
     '<button type="button" class="pt-media-btn' + (st.voice ? ' on' : '') + '" id="ptVoiceBtn"><span class="pt-ico">🎤</span>' +
-    '<span>' + faE(faT('voice')) + (st.voice ? ' ✅' : '') + '</span></button></div></div>';
+    '<span>' + faE(faT('voice')) + (st.voice ? ' ✅' : '') + '</span></button></div>' +
+    (st.cat === 'other' ? '<input type="text" id="ptNote" class="pt-note" maxlength="300" placeholder="✏️ ' + faE(faT('note_ph')) + '" value="' + faE(st.note) + '">' : '') +
+    '</div>';
 
   // Admin extras
   if (admin) {
-    h += '<details class="pt-more"' + (st.supplier || st.paidBy || st.cat === 'car' ? ' open' : '') + '><summary>More (admin): date, paid by, supplier, notes' + (st.cat === 'car' ? ', car' : '') + '</summary>' +
+    h += '<details class="pt-more"' + (st.supplier || st.paidBy ? ' open' : '') + '><summary>More (admin): date, paid by, supplier, notes</summary>' +
       '<div class="form-row"><div class="form-group"><label>Date</label><input type="date" id="ptDate" value="' + faE(st.date) + '"></div>' +
       '<div class="form-group"><label>Paid by</label><select id="ptPaidBy">' + pettyPeopleOptions(st.paidBy) + '</select></div></div>' +
       '<div class="form-row"><div class="form-group"><label>Supplier</label><input type="text" id="ptSupplier" value="' + faE(st.supplier) + '"></div>' +
       '<div class="form-group"><label>Supplier VAT no.</label><input type="text" id="ptSupplierVAT" value="' + faE(st.supplierVAT) + '"></div></div>' +
-      (st.cat === 'car' ? '<div class="form-row"><div class="form-group"><label>Car</label><select id="ptCar">' + pettyCarOptions(st.car) + '</select></div>' +
-        '<div class="form-group"><label>Odometer (km)</label><input type="number" id="ptOdo" inputmode="numeric" value="' + faE(st.odometer) + '"></div></div>' : '') +
       '<div class="form-group"><label>Notes</label><input type="text" id="ptNotes" value="' + faE(st.notes) + '"></div></details>';
   }
 
@@ -190,12 +211,6 @@ function pettyPeopleOptions(cur) {
   return '<option value="">' + faE(faSession ? faSession.name : '') + ' (me)</option>' +
     Array.from(names).filter(n => n && (!faSession || n !== faSession.name)).sort()
       .map(n => '<option' + (n === cur ? ' selected' : '') + '>' + faE(n) + '</option>').join('');
-}
-
-function pettyCarOptions(cur) {
-  const cars = typeof fuelCarsList !== 'undefined' ? fuelCarsList : [];
-  return '<option value="">—</option>' + cars.map(c => '<option value="' + faE(c.plateNo) + '"' + (c.plateNo === cur ? ' selected' : '') + '>' +
-    faE(c.plateNo + (c.makeModel ? ' · ' + c.makeModel : '')) + '</option>').join('');
 }
 
 function pettyRecentHtml() {
@@ -225,7 +240,7 @@ function pettyAdminHtml() {
   const flagText = f => ({ NO_RECEIPT: '🧾 No receipt', DUPLICATE: '👯 Possible duplicate', HIGH: '📈 Unusually high' }[f] || f);
   let h = '<div class="pt-admin"><h3>📊 Petty cash – ' + faE(s.month) + '</h3>';
   h += table('👤 Per person (this month)', s.byPerson, [['Person', r => faE(r.name)], ['Entries', r => r.count], ['BHD', r => pettyFmt(r.total)]]);
-  h += table('📁 Per project (this month)', s.byProject, [['Project', r => faE(r.name)], ['Entries', r => r.count], ['BHD', r => pettyFmt(r.total)]]);
+  h += table('📁 Per project (this month)', s.byProject, [['Project', r => r.name === '(none)' ? '<i>No project (tools, mobile bills)</i>' : faE(r.name)], ['Entries', r => r.count], ['BHD', r => pettyFmt(r.total)]]);
   h += '<div class="pt-panel"><h4>💵 Cash in hand</h4><table class="pt-table"><tr><th>Person</th><th>Cash spent (month)</th><th>In hand</th></tr>' +
     (s.cash || []).map(c => '<tr><td>' + faE(c.name) + '</td><td>' + pettyFmt(c.cashSpentMonth) + '</td><td>' +
       (c.cashInHand === null ? '<span class="hint">no cash-given record</span>' : '<b' + (c.cashInHand < 0 ? ' class="pt-neg"' : '') + '>' + pettyFmt(c.cashInHand) + '</b>') +
@@ -246,14 +261,26 @@ function pettyAdminHtml() {
 function pettyBind() {
   const el = pettyEl(), st = pettyState;
   const on = (sel, fn) => el.querySelectorAll(sel).forEach(b => b.onclick = () => fn(b));
-  on('[data-cat]', b => { st.cat = b.dataset.cat; if (st.cat === 'taxi' || st.cat === 'parking') st.vatOn = false; pettyRender(); });
+  on('[data-cat]', b => {
+    st.cat = b.dataset.cat;
+    if (st.cat === 'taxi') st.vatOn = false;
+    // Mobile bill: Bahrain, no project. Others: the project's currency.
+    st.currency = pettyRule(st.cat) === 'none' ? 'BHD' : pettyCurrencyFor(st.projectId);
+    pettyRender();
+  });
   on('[data-cur]', b => { st.currency = b.dataset.cur; pettyRender(); });
   on('[data-vat]', b => { st.vatOn = b.dataset.vat === '1'; st.vatAmount = ''; pettyRender(); });
   on('[data-method]', b => { st.method = b.dataset.method; pettyRender(); });
+  on('[data-month]', b => { st.billMonth = b.dataset.month; pettyRender(); });
+  const np = document.getElementById('ptNoProject');
+  if (np) np.onclick = () => { st.projectId = ''; pettyRender(); };
+  const note = document.getElementById('ptNote');
+  if (note) note.oninput = () => { st.note = note.value; };
   const total = document.getElementById('ptTotal');
   total.oninput = () => { st.total = total.value; st.reading = ''; pettyUpdateVatLine(); };
   total.onchange = () => pettyRender();
-  document.getElementById('ptProjectBtn').onclick = pettyPickProject;
+  const pb = document.getElementById('ptProjectBtn');
+  if (pb) pb.onclick = pettyPickProject;
   document.getElementById('ptPhotoBtn').onclick = pettyTakePhoto;
   document.getElementById('ptVoiceBtn').onclick = async () => {
     const v = await faRecordVoice('voice_what', false);
@@ -262,7 +289,7 @@ function pettyBind() {
   document.getElementById('ptSave').onclick = pettySave;
   const bindInput = (id, key) => { const i = document.getElementById(id); if (i) i.onchange = () => { st[key] = i.value; if (key === 'vatAmount') pettyRender(); }; };
   [['ptDate', 'date'], ['ptPaidBy', 'paidBy'], ['ptSupplier', 'supplier'], ['ptSupplierVAT', 'supplierVAT'], ['ptNotes', 'notes'],
-    ['ptCar', 'car'], ['ptOdo', 'odometer'], ['ptVatAmount', 'vatAmount']].forEach(a => bindInput(a[0], a[1]));
+    ['ptNote', 'note'], ['ptVatAmount', 'vatAmount']].forEach(a => bindInput(a[0], a[1]));
   const fl = document.getElementById('ptFloatBtn');
   if (fl) fl.onclick = pettyRecordFloat;
   const cl = document.getElementById('ptClassicLink');
@@ -288,7 +315,7 @@ function pettyPickProject() {
   m.querySelectorAll('.fa-proj-btn').forEach(b => b.onclick = () => {
     pettyState.projectId = ordered[+b.dataset.i].projectId;
     pettyState.currency = pettyCurrencyFor(pettyState.projectId);
-    localStorage.setItem(faStoreKey('fa_petty_pid'), pettyState.projectId);
+    localStorage.setItem(faStoreKey('fa_petty_pid_' + (faSession ? faSession.name : '')), pettyState.projectId);
     faCloseModal(m);
     pettyRender();
   });
@@ -329,17 +356,20 @@ function pettyMsg(text) {
 async function pettySave() {
   const st = pettyState;
   if (!st.cat) return pettyMsg(faT('need_cat'));
-  if (!st.projectId) return pettyMsg(faT('need_project'));
+  const rule = pettyRule(st.cat);
+  if (rule === 'required' && !st.projectId) return pettyMsg(faT('need_project'));
+  if (st.cat === 'other' && !st.voice && !String(st.note || '').trim()) return pettyMsg(faT('need_voice_or_note'));
   if (!(parseFloat(st.total) > 0)) return pettyMsg(faT('need_amount'));
   pettyMsg('');
   const admin = faIsAdmin();
   const payload = {
-    type: 'PETTY', category: st.cat, projectId: st.projectId, total: parseFloat(st.total), currency: st.currency,
+    type: 'PETTY', category: st.cat, projectId: rule === 'none' ? '' : st.projectId,
+    billMonth: rule === 'none' ? st.billMonth : '', note: st.cat === 'other' ? st.note : '', total: parseFloat(st.total), currency: st.currency,
     vatRate: pettyRate(st), method: st.method, files: [st.photo, st.voice].filter(Boolean)
   };
   if (admin) Object.assign(payload, {
     vatAmount: st.vatAmount, date: st.date, paidBy: st.paidBy, supplier: st.supplier, supplierVAT: st.supplierVAT,
-    notes: st.notes, car: st.car, odometer: st.odometer
+    notes: st.notes
   });
   pettyState = pettyNewState(st);
   await faEnqueue(payload, 'fa_petty_save');
