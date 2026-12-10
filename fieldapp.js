@@ -646,6 +646,55 @@ async function faRefreshToday() {
     if (faTodayData && faTodayData.date !== date) faTodayData = { date, jobs: [], events: [], projects: faTodayData.projects || [] };
   }
   faRenderToday();
+  if (!faEveryone()) faLoadMyMonth();
+}
+
+// ------------------------------------------------------
+// My Month: own numbers only (fa_my_month), shown under the job cards.
+// ------------------------------------------------------
+let faMonthData = null;
+const faHm = (min) => Math.floor((min || 0) / 60) + 'h ' + ('0' + Math.round((min || 0) % 60)).slice(-2) + 'm';
+
+async function faLoadMyMonth() {
+  const key = faStoreKey('fa_month_' + (faSession ? faSession.name : ''));
+  if (navigator.onLine) {
+    try { const r = await callAPI('fa_my_month'); if (r && r.success) { faMonthData = r; localStorage.setItem(key, JSON.stringify(r)); } } catch (e) { /* cache */ }
+  }
+  if (!faMonthData) { try { faMonthData = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { faMonthData = null; } }
+  faRenderMyMonth();
+}
+
+// Day-by-day colour bar (shared with the admin table).
+function faMonthBar(m, small) {
+  return '<div class="fa-mbar' + (small ? ' small' : '') + '">' + m.days.map(d => '<i class="' + (d.level || (d.absent ? 'absent' : 'off')) +
+    (d.friday ? ' fri' : '') + (d.holiday ? ' hol' : '') + '" title="' + d.date + (d.worked ? ' · ' + faHm(d.min) : d.absent ? ' · absent' : '') + '"></i>').join('') +
+    // rest of the month (future days) as empty cells so the bar is the full month
+    '<i class="future"></i>'.repeat(Math.max(0, new Date(+m.month.slice(0, 4), +m.month.slice(5, 7), 0).getDate() - m.days.length)) + '</div>';
+}
+
+function faRenderMyMonth() {
+  const list = document.getElementById('faTodayList');
+  if (!list || faEveryone()) return;
+  let el = document.getElementById('faMyMonth');
+  if (!el) { el = document.createElement('div'); el.id = 'faMyMonth'; el.className = 'fa-month'; list.appendChild(el); }
+  const m = faMonthData;
+  if (!m || !m.days) { el.innerHTML = ''; return; }
+  const t = m.totals;
+  const diff = m.prev ? t.minutes - m.prev.minutes : 0;
+  const stat = (v, l) => '<div class="fa-mstat"><b>' + v + '</b><span>' + faE(l) + '</span></div>';
+  const chip = (ico, n, l) => '<span class="fa-mchip">' + ico + ' ' + n + ' <small>' + faE(l) + '</small></span>';
+  const first = (faSession && faSession.name) || '';
+  el.innerHTML = '<div class="fa-month-head">📅 ' + faE(faT('my_month')) + ' <small>' + faE(m.month.split('-').reverse().join('/')) + '</small></div>' +
+    '<div class="fa-mstats">' + stat(t.daysWorked, faT('days_worked')) + stat(faHm(t.minutes), faT('total_hours')) +
+      stat(faHm(t.avgMin), faT('avg_day')) + stat(faHm(t.overMin), faT('over_8')) + '</div>' +
+    '<div class="fa-mchips">' + chip('🌅', t.earlyDays, faT('early_days')) + chip('🌙', t.lateDays, faT('late_days')) +
+      chip('🕌', t.fridayDays, faT('friday_days')) + chip('🎉', t.holidayDays, faT('holiday_days')) + '</div>' +
+    faMonthBar(m) +
+    '<div class="fa-mlegend"><span><i class="light"></i>' + faE(faT('lv_light')) + '</span><span><i class="normal"></i>' + faE(faT('lv_normal')) +
+      '</span><span><i class="heavy"></i>' + faE(faT('lv_heavy')) + '</span></div>' +
+    (m.prev && (m.prev.minutes || t.minutes) ? '<div class="fa-mvs">' + (diff >= 0 ? '▲ ' : '▼ ') + faHm(Math.abs(diff)) + ' ' + faE(faT('vs_last')) + '</div>' : '') +
+    (t.paidMin !== undefined ? '<div class="fa-mpay">💵 ' + faE(faT('paid_hours')) + ': <b>' + faHm(t.paidMin) + '</b></div>' : '') +
+    '<div class="fa-mthanks">' + faE(faT(t.daysWorked ? 'thanks' : 'thanks_none', { name: first })) + '</div>';
 }
 
 function faTaskText(t) {
@@ -802,6 +851,7 @@ function faRenderToday() {
     html += '</div>';
   });
   list.innerHTML = html;
+  if (faMonthData) faRenderMyMonth();
   list.querySelectorAll('.fa-card').forEach(el => {
     const card = cards[+el.dataset.ci];
     el.querySelectorAll('[data-act]').forEach(b => b.onclick = () => faAction(card, b.dataset.act, b.dataset.task));
@@ -985,6 +1035,25 @@ function faRenderAdminToday() {
 // ------------------------------------------------------
 // Admin panel: backend switch, new project, assign job, PINs
 // ------------------------------------------------------
+// Admin: everyone's month in one table (hours only; pay hours for hourly-paid).
+async function faLoadMonthAll(month) {
+  const el = document.getElementById('faMonthAll');
+  if (!el) return;
+  let r;
+  try { r = await callAPI('fa_admin_month', { body: { month } }); } catch (e) { r = { success: false, error: e.message }; }
+  if (!r || !r.success) { el.innerHTML = '<p class="hint">❌ ' + faE((r && r.error) || 'not available') + '</p>'; return; }
+  const vs = p => { const d = p.totals.minutes - p.prev.minutes; return (d >= 0 ? '▲ ' : '▼ ') + faHm(Math.abs(d)); };
+  el.innerHTML = '<table class="fuel-table fa-month-table"><tr><th>Person</th><th>Days</th><th>Hours</th><th>Per day</th><th>&gt; 8 h</th>' +
+    '<th>🌅 &lt; 7:00</th><th>🌙 &gt; 18:00</th><th>🕌 Fri</th><th>🎉 Hol.</th><th>🚫 Absent</th><th>⚠️ No Finish</th><th>💵 Paid h</th><th>vs last month' +
+    (r.people[0] && r.people[0].prev.sameDays ? ' (same days)' : '') + '</th></tr>' +
+    r.people.map(p => { const t = p.totals; return '<tr><td><b>' + faE(p.name) + '</b>' + faMonthBar(p, true) + '</td><td>' + t.daysWorked + '</td><td>' + faHm(t.minutes) +
+      '</td><td>' + faHm(t.avgMin) + '</td><td>' + faHm(t.overMin) + '</td><td>' + t.earlyDays + '</td><td>' + t.lateDays + '</td><td>' + t.fridayDays +
+      '</td><td>' + t.holidayDays + '</td><td>' + t.absentDays + '</td><td>' + (t.noFinishDays ? '<b class="car-due">' + t.noFinishDays + '</b>' : 0) +
+      '</td><td>' + (t.paidMin !== undefined ? faHm(t.paidMin) : '–') + '</td><td>' + vs(p) + '</td></tr>'; }).join('') + '</table>' +
+    '<p class="hint">Colours: light &lt; 6 h, normal 6–9 h, heavy &gt; 9 h. Holidays come from the Holidays tab. 💵 Paid h only for people with PayBasis = hourly in Users; ' +
+    'technicians see it on their own card only when Script Property SHOW_PAY_HOURS = on (now: off unless set).</p>';
+}
+
 async function faRenderAdminPanel() {
   const el = document.getElementById('faAdminPanel');
   if (!el) return;
@@ -1017,6 +1086,10 @@ async function faRenderAdminPanel() {
     '<div class="form-row"><div class="form-group"><label>Malayalam (optional, same lines)</label><textarea id="faJobMl" rows="4"></textarea></div>' +
     '<div class="form-group"><label>Bengali (optional, same lines)</label><textarea id="faJobBn" rows="4"></textarea></div></div>' +
     '<button type="button" class="btn" id="faJobBtn">Assign</button><div id="faJobMsg" class="message"></div>' +
+    '<hr>' +
+    '<h3>📅 Month – everyone</h3>' +
+    '<div class="form-row"><div class="form-group"><input type="month" id="faMonthSel" value="' + bahrainToday().slice(0, 7) + '"></div></div>' +
+    '<div id="faMonthAll" class="fa-month-all"><p class="hint">Loading…</p></div>' +
     '<hr>' +
     '<h3>📅 AITEK Jobs calendar</h3>' +
     '<p class="hint">Shares the calendar (read-only) with each person\'s CalendarEmail in the Users tab. Run again after adding an email.</p>' +
@@ -1080,6 +1153,8 @@ async function faRenderAdminPanel() {
     } catch (err) { showMessage('faJobMsg', '❌ ' + err.message, 'error'); }
     e.target.disabled = false;
   };
+  document.getElementById('faMonthSel').onchange = (e) => faLoadMonthAll(e.target.value);
+  faLoadMonthAll(document.getElementById('faMonthSel').value);
   document.getElementById('faCalBtn').onclick = async (e) => {
     e.target.disabled = true;
     showMessage('faCalMsg', '⏳ Sharing…', 'info');
