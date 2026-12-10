@@ -39,7 +39,6 @@
     <button class="tab-btn" data-tab="dash">📊 Dashboard</button>
     <button class="tab-btn active" data-tab="today">🏠 Today</button>
     <button class="tab-btn" data-tab="daily">📝 Daily</button>
-    <button class="tab-btn" data-tab="serial">🔢 Serial</button>
     <button class="tab-btn" data-tab="tasks">✅ Tasks</button>
     <button class="tab-btn" data-tab="petrol">🚗 Car</button>
     <button class="tab-btn" data-tab="petty">💰 Petty</button>
@@ -194,7 +193,50 @@
     <!-- ========================================================= -->
     <!-- TAB 2: SERIAL ENTRY                                       -->
     <!-- ========================================================= -->
-    <section id="tab-serial" class="tab-content">
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: PETROL                                              -->
+    <!-- ========================================================= -->
+    <!-- ========================================================= -->
+    <!-- TAB: PROJECT TASKS (Technician Scope Checklist)            -->
+    <!-- ========================================================= -->
+    <section id="tab-tasks" class="tab-content">
+      <!-- Tasks (tasks.js): progress per project / system, blocked first -->
+      <div id="tasksApp"></div>
+      <details class="dl-old"><summary>✏️ Update scope tasks (System → Task → Subtask)</summary>
+      <h3>✅ My Scope of Work</h3>
+      <p>Pick the customer and project, then drill down: System → Task → Subtask. Mark progress and leave a note as you go — it saves straight to the sheet.</p>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Customer <span class="required">*</span></label>
+          <div style="position:relative;">
+            <input type="text" id="tasksCustomerSearch" placeholder="Search customer..." class="search-input">
+            <select id="tasksCustomer" style="display:none;"></select>
+            <div id="tasksCustomerList" class="dropdown-list"></div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Project <span class="required">*</span></label>
+          <div style="position:relative;">
+            <input type="text" id="tasksProjectSearch" placeholder="Search project..." class="search-input">
+            <select id="tasksProject" style="display:none;"></select>
+            <div id="tasksProjectList" class="dropdown-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="taskBreadcrumb" class="task-breadcrumb" style="display:none;"></div>
+      <div id="taskTreeMessage" class="message"></div>
+      <div id="taskTreeContainer"></div>
+      </details>
+    </section>
+
+    <section id="tab-goods" class="tab-content">
+      <!-- Goods (goods.js): receive (GRN), move, return to supplier, stock -->
+      <div id="goodsApp"></div>
+      <!-- Old serial-number form (was the Serial tab): kept, folded -->
+      <details class="dl-old" id="serialOld"><summary>🔢 Old serial number form + lookup (still saves to Serial_Entries)</summary>
       <form id="serialForm">
         <div class="form-group">
           <label>Transaction Type <span class="required">*</span></label>
@@ -309,49 +351,7 @@
         </div>
         <div id="serialAskAIAnswer" class="message"></div>
       </div>
-    </section>
-
-    <!-- ========================================================= -->
-    <!-- TAB 3: PETROL                                              -->
-    <!-- ========================================================= -->
-    <!-- ========================================================= -->
-    <!-- TAB: PROJECT TASKS (Technician Scope Checklist)            -->
-    <!-- ========================================================= -->
-    <section id="tab-tasks" class="tab-content">
-      <!-- Tasks (tasks.js): progress per project / system, blocked first -->
-      <div id="tasksApp"></div>
-      <details class="dl-old"><summary>✏️ Update scope tasks (System → Task → Subtask)</summary>
-      <h3>✅ My Scope of Work</h3>
-      <p>Pick the customer and project, then drill down: System → Task → Subtask. Mark progress and leave a note as you go — it saves straight to the sheet.</p>
-
-      <div class="form-row">
-        <div class="form-group">
-          <label>Customer <span class="required">*</span></label>
-          <div style="position:relative;">
-            <input type="text" id="tasksCustomerSearch" placeholder="Search customer..." class="search-input">
-            <select id="tasksCustomer" style="display:none;"></select>
-            <div id="tasksCustomerList" class="dropdown-list"></div>
-          </div>
-        </div>
-        <div class="form-group">
-          <label>Project <span class="required">*</span></label>
-          <div style="position:relative;">
-            <input type="text" id="tasksProjectSearch" placeholder="Search project..." class="search-input">
-            <select id="tasksProject" style="display:none;"></select>
-            <div id="tasksProjectList" class="dropdown-list"></div>
-          </div>
-        </div>
-      </div>
-
-      <div id="taskBreadcrumb" class="task-breadcrumb" style="display:none;"></div>
-      <div id="taskTreeMessage" class="message"></div>
-      <div id="taskTreeContainer"></div>
       </details>
-    </section>
-
-    <section id="tab-goods" class="tab-content">
-      <!-- Goods (goods.js): receive (GRN), move, return to supplier, stock -->
-      <div id="goodsApp"></div>
     </section>
 
     <section id="tab-petrol" class="tab-content">
@@ -757,7 +757,7 @@
        browsers that cached an old copy pick up the new version immediately
        instead of silently running stale code. -->
   <script src="i18n.js?v=19"></script>
-  <script src="fieldapp.js?v=21"></script>
+  <script src="fieldapp.js?v=22"></script>
   <script src="fuel.js?v=1"></script>
   <script src="petty.js?v=6"></script>
   <script src="car.js?v=2"></script>

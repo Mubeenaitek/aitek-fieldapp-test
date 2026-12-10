@@ -575,7 +575,7 @@ function faLogout() {
 // ------------------------------------------------------
 // App shell
 // ------------------------------------------------------
-const FA_TECH_TABS = ['today', 'petrol', 'petty', 'goods', 'serial'];
+const FA_TECH_TABS = ['today', 'petrol', 'petty', 'goods']; // the old Serial form is folded inside Goods
 
 function faStartApp() {
   document.body.classList.remove('fa-logged-out');
