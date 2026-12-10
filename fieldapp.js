@@ -460,44 +460,98 @@ function faShowNames(message) {
   box.querySelectorAll('.fa-name-btn').forEach(b => b.onclick = () => faShowPin(faUsers[+b.dataset.i]));
 }
 
+// PIN pad: tap the keys, or type on a desktop keyboard (digits, Backspace,
+// Esc = back). After a wrong PIN the small dots show the tries left; at 0
+// the server locks that user for 5 minutes and the pad shows a countdown.
+let faPinKeyHandler = null;
 function faShowPin(user, message) {
   faLangPreview = user.lang;
   const box = document.getElementById('faLogin');
-  let pin = '';
+  let pin = '', busy = false, locked = false, lockTimer = null;
   box.innerHTML = '<div class="fa-pin-who">👤 ' + faE(user.name) + '</div>' +
     '<h2>🔒 ' + faE(faT('pin')) + '</h2>' +
     '<div class="fa-pin-dots"><i></i><i></i><i></i><i></i></div>' +
+    '<div class="fa-tries" aria-live="polite" hidden></div>' +
     '<div class="fa-login-msg">' + faE(message || '') + '</div>' +
     '<div class="fa-pinpad">' + ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⬅️', '0', '⌫']
       .map(k => '<button class="fa-key" data-k="' + k + '">' + k + '</button>').join('') + '</div>' +
     '<button class="fa-link fa-switch">🔄 ' + faE(faT('switch_user')) + '</button>';
   const dots = box.querySelectorAll('.fa-pin-dots i');
   const msg = box.querySelector('.fa-login-msg');
+  const tries = box.querySelector('.fa-tries');
+  const keys = box.querySelectorAll('.fa-key');
   const paint = () => dots.forEach((d, i) => d.classList.toggle('on', i < pin.length));
-  box.querySelector('.fa-switch').onclick = () => { localStorage.removeItem(faStoreKey('fa_name')); faShowNames(); };
-  box.querySelectorAll('.fa-key').forEach(b => b.onclick = async () => {
-    const k = b.dataset.k;
-    if (k === '⬅️') { localStorage.removeItem(faStoreKey('fa_name')); return faShowNames(); }
+  const showTries = (left) => {
+    tries.hidden = false;
+    tries.innerHTML = '<span>' + faE(faT('tries_left')) + '</span> ' +
+      [0, 1, 2, 3, 4].map(i => '<b class="' + (i < left ? 'on' : '') + '"></b>').join('');
+  };
+  const lockFor = (sec) => {
+    clearInterval(lockTimer);
+    const until = Date.now() + sec * 1000;
+    locked = true;
+    keys.forEach(k => { if (k.dataset.k !== '⬅️') k.disabled = true; });
+    showTries(0);
+    const tick = () => {
+      const left = Math.ceil((until - Date.now()) / 1000);
+      if (!document.body.contains(msg)) return clearInterval(lockTimer);
+      if (left <= 0) {
+        clearInterval(lockTimer);
+        locked = false;
+        keys.forEach(k => { k.disabled = false; });
+        tries.hidden = true;
+        msg.textContent = '';
+        return;
+      }
+      msg.textContent = '⏳ ' + faT('locked') + ' ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+    };
+    tick();
+    lockTimer = setInterval(tick, 1000);
+  };
+  const back = () => { clearInterval(lockTimer); localStorage.removeItem(faStoreKey('fa_name')); faShowNames(); };
+  const press = async (k) => {
+    if (k === '⬅️') return back();
+    if (busy || locked) return;
     if (k === '⌫') { pin = pin.slice(0, -1); return paint(); }
-    if (pin.length >= 4) return;
+    if (!/^\d$/.test(k) || pin.length >= 4) return;
     pin += k; paint();
     if (pin.length < 4) return;
+    busy = true;
     msg.textContent = '⏳';
     let r;
-    try { r = await callAPI('fa_login', { body: { name: user.name, pin } }); }
-    catch (e) { r = { success: false, code: 'NET' }; }
+    try {
+      r = await callAPI('fa_login', { body: { name: user.name, pin, deviceId: faDeviceId(),
+        device: String(navigator.userAgent || '').slice(0, 300), clientTime: new Date().toISOString() } });
+    } catch (e) { r = { success: false, code: 'NET' }; }
+    busy = false;
     if (r.success) {
       faSession = { token: r.token, name: r.name, role: r.role, lang: r.lang };
       faSaveSession();
       localStorage.setItem(faStoreKey('fa_name'), r.name);
       faStartApp();
-    } else {
-      pin = ''; paint();
-      msg.textContent = '❌ ' + faT({ LOCKED: 'locked', NO_PIN: 'no_pin', NET: 'need_internet_login' }[r.code] || 'wrong_pin');
-      box.querySelector('.fa-pin-dots').classList.add('shake');
-      setTimeout(() => { const d = box.querySelector('.fa-pin-dots'); if (d) d.classList.remove('shake'); }, 500);
+      return;
     }
-  });
+    pin = ''; paint();
+    box.querySelector('.fa-pin-dots').classList.add('shake');
+    setTimeout(() => { const d = box.querySelector('.fa-pin-dots'); if (d) d.classList.remove('shake'); }, 500);
+    if (r.code === 'LOCKED') return lockFor(r.waitSec || 300);
+    msg.textContent = '❌ ' + faT({ NO_PIN: 'no_pin', NET: 'need_internet_login' }[r.code] || 'wrong_pin');
+    if (typeof r.triesLeft === 'number') showTries(r.triesLeft);
+  };
+  box.querySelector('.fa-switch').onclick = back;
+  keys.forEach(b => b.onclick = () => press(b.dataset.k));
+  // Desktop keyboard (and number pad) while this PIN screen is showing.
+  if (faPinKeyHandler) document.removeEventListener('keydown', faPinKeyHandler);
+  faPinKeyHandler = (e) => {
+    if (!document.body.contains(msg) || box.style.display === 'none') {
+      document.removeEventListener('keydown', faPinKeyHandler); faPinKeyHandler = null; return;
+    }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (/^\d$/.test(e.key)) { e.preventDefault(); press(e.key); }
+    else if (e.key === 'Backspace') { e.preventDefault(); press('⌫'); }
+    else if (e.key === 'Escape') { e.preventDefault(); press('⬅️'); }
+  };
+  document.addEventListener('keydown', faPinKeyHandler);
 }
 
 function faOnAuthLost() {

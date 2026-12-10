@@ -45,6 +45,12 @@ body.fa-env-test header { box-shadow: 0 0 0 4px #ff9500, 0 12px 40px rgba(0,0,0,
 .fa-pin-dots i { width: 22px; height: 22px; border-radius: 50%; border: 3px solid #0b5cad; display: block; }
 .fa-pin-dots i.on { background: #0b5cad; }
 .fa-pin-dots.shake { animation: fa-shake 0.4s; }
+/* tries left after a wrong PIN: 5 small dots, filled = tries remaining */
+.fa-tries { display: flex; justify-content: center; align-items: center; gap: 6px; margin: -4px 0 8px; font-size: 14px; color: #6e6e73; }
+.fa-tries span { margin-right: 4px; }
+.fa-tries b { width: 11px; height: 11px; border-radius: 50%; border: 2px solid #c5221f; display: inline-block; }
+.fa-tries b.on { background: #c5221f; }
+.fa-key:disabled { opacity: 0.35; }
 @keyframes fa-shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
 .fa-pinpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 320px; margin: 0 auto; }
 .fa-key {
