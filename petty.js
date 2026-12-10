@@ -21,16 +21,24 @@ let pettyState = null;    // the form being filled
 let pettySum = null;      // fa_petty insights
 let pettyLoading = false;
 
+// VAT follows the receipt currency: BHD = Bahrain 10%, SAR = Saudi 15%.
+const PETTY_VAT = { BHD: 0.10, SAR: 0.15 };
+const pettyRate = (st) => (st.vatOn ? PETTY_VAT[st.currency] || 0.10 : 0);
+const pettyProject = (pid) => (window._faProjects || []).find(x => x.projectId === pid) || null;
+const pettyFlag = (pid) => { const p = pettyProject(pid); return p && p.country === 'SA' ? '🇸🇦' : '🇧🇭'; };
+// A Saudi project starts in SAR, a Bahrain project in BHD.
+const pettyCurrencyFor = (pid) => { const p = pettyProject(pid); return p && p.country === 'SA' ? 'SAR' : 'BHD'; };
 const pettyFmt = (n) => (n === null || n === undefined || isNaN(n) ? '—' : Number(n).toFixed(3));
 const pettyEl = () => document.getElementById('pettyApp');
 const pettyCacheKey = () => faStoreKey('fa_petty_' + (faSession ? faSession.name : ''));
 
 function pettyNewState(keep) {
   const todayJob = typeof faTodayData !== 'undefined' && faTodayData && faTodayData.jobs && faTodayData.jobs[0];
+  const projectId = (keep && keep.projectId) || (todayJob && todayJob.projectId) || localStorage.getItem(faStoreKey('fa_petty_pid')) || '';
   return {
-    cat: '', total: '', currency: 'BHD', vatRate: 0.1, vatAmount: '', photo: null, voice: null, reading: '',
+    cat: '', total: '', currency: pettyCurrencyFor(projectId), vatOn: true, vatAmount: '', photo: null, voice: null, reading: '',
     method: (keep && keep.method) || 'cash',
-    projectId: (keep && keep.projectId) || (todayJob && todayJob.projectId) || localStorage.getItem(faStoreKey('fa_petty_pid')) || '',
+    projectId: projectId,
     // admin extras
     date: bahrainToday(), paidBy: '', supplier: '', supplierVAT: '', notes: '', car: '', odometer: ''
   };
@@ -85,7 +93,8 @@ function pettyInsights() {
     return '<div class="pt-strip">' +
       card(pettyFmt(s.spend.today), 'Today (all)') +
       card(pettyFmt(s.spend.month), 'This month (all)') +
-      card(pettyFmt(s.vatClaimable), 'VAT claimable this month', 'with receipt') +
+      card('🇧🇭 ' + pettyFmt(s.vat ? s.vat.BH.bhd : s.vatClaimable), 'VAT claimable this month',
+        (s.vat ? '🇸🇦 ' + Number(s.vat.SA.sar).toFixed(2) + ' SAR<br>' : '') + 'with receipt') +
       card((w ? '⚠️ ' : '✅ ') + w, 'Warnings (60 days)', '', w ? 'pt-ins-warn' : '') + '</div>';
   }
   const cash = s.cashInHand;
@@ -108,7 +117,8 @@ function pettyRender() {
   const st = pettyState;
   const admin = faIsAdmin();
   const total = parseFloat(st.total) || 0;
-  const vat = admin && st.vatAmount !== '' ? Math.min(parseFloat(st.vatAmount) || 0, total) : total - total / (1 + st.vatRate);
+  const rate = pettyRate(st);
+  const vat = admin && st.vatAmount !== '' ? Math.min(parseFloat(st.vatAmount) || 0, total) : total - total / (1 + rate);
   const ex = total - vat;
 
   let h = pettyInsights();
@@ -122,7 +132,7 @@ function pettyRender() {
   // 2. Project (required)
   h += '<div class="pt-step"><div class="pt-q"><b>2</b> ' + faE(faT('petty_project')) + '</div>' +
     '<button type="button" class="pt-project' + (st.projectId ? ' on' : '') + '" id="ptProjectBtn">' +
-    (st.projectId ? '<b>' + faE(st.projectId) + '</b><span>' + faE(pettyProjectLabel(st.projectId)) + '</span>'
+    (st.projectId ? '<b>' + pettyFlag(st.projectId) + ' ' + faE(st.projectId) + '</b><span>' + faE(pettyProjectLabel(st.projectId)) + '</span>'
       : '<span>📁 ' + faE(faT('choose_project')) + '</span>') + '</button></div>';
 
   // 3. Amount + VAT
@@ -130,8 +140,9 @@ function pettyRender() {
     '<div class="pt-amount-row"><input type="number" id="ptTotal" class="pt-amount" inputmode="decimal" min="0" step="0.001" placeholder="0.000" value="' + faE(st.total) + '">' +
     '<div class="pt-cur">' + ['BHD', 'SAR'].map(c => '<button type="button" data-cur="' + c + '" class="' + (st.currency === c ? 'on' : '') + '">' + c + '</button>').join('') + '</div></div>' +
     (st.reading ? '<div class="pt-reading">' + faE(st.reading) + '</div>' : '') +
-    '<div class="pt-vat"><button type="button" data-vat="0.1" class="' + (st.vatRate > 0 ? 'on' : '') + '">🧾 ' + faE(faT('vat_10')) + '</button>' +
-    '<button type="button" data-vat="0" class="' + (st.vatRate === 0 ? 'on' : '') + '">🚫 ' + faE(faT('no_vat')) + '</button></div>' +
+    '<div class="pt-vat"><button type="button" data-vat="1" class="' + (st.vatOn ? 'on' : '') + '">🧾 ' +
+      faE(faT('vat_on', { p: Math.round(PETTY_VAT[st.currency] * 100), c: st.currency === 'SAR' ? '🇸🇦' : '🇧🇭' })) + '</button>' +
+    '<button type="button" data-vat="0" class="' + (!st.vatOn ? 'on' : '') + '">🚫 ' + faE(faT('no_vat')) + '</button></div>' +
     (total > 0 ? '<div class="pt-vat-line">' + faE(faT('excl_vat')) + ' ' + pettyFmt(ex) + ' · VAT ' + pettyFmt(vat) + ' ' + faE(st.currency) + '</div>' : '') +
     (admin ? '<label class="pt-admin-vat">VAT amount (edit if the receipt differs) <input type="number" id="ptVatAmount" min="0" step="0.001" value="' + faE(st.vatAmount) + '" placeholder="' + pettyFmt(vat) + '"></label>' : '') +
     '</div>';
@@ -235,9 +246,9 @@ function pettyAdminHtml() {
 function pettyBind() {
   const el = pettyEl(), st = pettyState;
   const on = (sel, fn) => el.querySelectorAll(sel).forEach(b => b.onclick = () => fn(b));
-  on('[data-cat]', b => { st.cat = b.dataset.cat; if (st.cat === 'taxi' || st.cat === 'parking') st.vatRate = 0; pettyRender(); });
+  on('[data-cat]', b => { st.cat = b.dataset.cat; if (st.cat === 'taxi' || st.cat === 'parking') st.vatOn = false; pettyRender(); });
   on('[data-cur]', b => { st.currency = b.dataset.cur; pettyRender(); });
-  on('[data-vat]', b => { st.vatRate = parseFloat(b.dataset.vat); st.vatAmount = ''; pettyRender(); });
+  on('[data-vat]', b => { st.vatOn = b.dataset.vat === '1'; st.vatAmount = ''; pettyRender(); });
   on('[data-method]', b => { st.method = b.dataset.method; pettyRender(); });
   const total = document.getElementById('ptTotal');
   total.oninput = () => { st.total = total.value; st.reading = ''; pettyUpdateVatLine(); };
@@ -262,7 +273,7 @@ function pettyBind() {
 function pettyUpdateVatLine() {
   const st = pettyState, line = pettyEl().querySelector('.pt-vat-line');
   const t = parseFloat(st.total) || 0;
-  const vat = t - t / (1 + st.vatRate);
+  const vat = t - t / (1 + pettyRate(st));
   if (line) line.textContent = faT('excl_vat') + ' ' + pettyFmt(t - vat) + ' · VAT ' + pettyFmt(vat) + ' ' + st.currency;
 }
 
@@ -271,11 +282,12 @@ function pettyPickProject() {
   const todayIds = ((typeof faTodayData !== 'undefined' && faTodayData && faTodayData.jobs) || []).map(j => j.projectId);
   const ordered = projects.filter(p => todayIds.indexOf(p.projectId) !== -1).concat(projects.filter(p => todayIds.indexOf(p.projectId) === -1));
   const m = faOpenModal('<h3>📁 ' + faE(faT('choose_project')) + '</h3><div class="fa-proj-list">' +
-    ordered.map((p, i) => '<button class="fa-proj-btn" data-i="' + i + '"><b>' + (todayIds.indexOf(p.projectId) !== -1 ? '⭐ ' : '') + faE(p.projectId) + '</b><span>' +
+    ordered.map((p, i) => '<button class="fa-proj-btn" data-i="' + i + '"><b>' + (todayIds.indexOf(p.projectId) !== -1 ? '⭐ ' : '') + (p.country === 'SA' ? '🇸🇦 ' : '') + faE(p.projectId) + '</b><span>' +
       faE(faShortName(p.projectId, p.name)) + '</span></button>').join('') + '</div>' +
     '<button class="fa-big fa-wide fa-pp-cancel">✖️<span>' + faE(faT('cancel')) + '</span></button>');
   m.querySelectorAll('.fa-proj-btn').forEach(b => b.onclick = () => {
     pettyState.projectId = ordered[+b.dataset.i].projectId;
+    pettyState.currency = pettyCurrencyFor(pettyState.projectId);
     localStorage.setItem(faStoreKey('fa_petty_pid'), pettyState.projectId);
     faCloseModal(m);
     pettyRender();
@@ -299,7 +311,7 @@ async function pettyTakePhoto() {
     if (st.photo !== p) return; // another photo was taken meanwhile
     st.reading = '';
     if (d.totalAmount && !(parseFloat(st.total) > 0)) { st.total = String(d.totalAmount); st.reading = '✅ ' + faT('read_ok'); }
-    if (d.totalAmount && (d.vatAmount === 0 || d.vatAmount === '0')) st.vatRate = 0;
+    if (d.totalAmount && (d.vatAmount === 0 || d.vatAmount === '0')) st.vatOn = false;
     if (faIsAdmin()) {
       if (d.supplier && !st.supplier) st.supplier = d.supplier;
       if (d.supplierVATNumber && !st.supplierVAT) st.supplierVAT = d.supplierVATNumber;
@@ -323,7 +335,7 @@ async function pettySave() {
   const admin = faIsAdmin();
   const payload = {
     type: 'PETTY', category: st.cat, projectId: st.projectId, total: parseFloat(st.total), currency: st.currency,
-    vatRate: st.vatRate, method: st.method, files: [st.photo, st.voice].filter(Boolean)
+    vatRate: pettyRate(st), method: st.method, files: [st.photo, st.voice].filter(Boolean)
   };
   if (admin) Object.assign(payload, {
     vatAmount: st.vatAmount, date: st.date, paidBy: st.paidBy, supplier: st.supplier, supplierVAT: st.supplierVAT,
