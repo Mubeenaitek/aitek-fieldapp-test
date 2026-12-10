@@ -225,6 +225,7 @@ async function faProcessQueue() {
   if (savedNow) faToast('✅ ' + faT('saved'), 'ok');
   if (changed && typeof pettyOnQueueChange === 'function') pettyOnQueueChange();
   if (changed && typeof goodsOnQueueChange === 'function') goodsOnQueueChange();
+  if (changed && typeof wkOnQueueChange === 'function' && faQueueCache.some(r => /^fa_worker/.test(r.action))) wkOnQueueChange();
 }
 
 function faRenderQueueChip() {
@@ -865,6 +866,8 @@ function faRenderToday() {
   const list = document.getElementById('faTodayList');
   if (!list || !faSession) return;
   if (faEveryone()) return faRenderAdminToday();
+  // Outside workers list (for the 👷 count on each card): load once.
+  if (typeof wkLoad === 'function' && !window._wkLoading && faIsTech()) { window._wkLoading = true; wkLoad().then(() => faRenderToday()); }
 
   const events = faEventsToday();
   const date = faTodayData ? faTodayData.date : bahrainToday();
@@ -950,7 +953,8 @@ function faRenderToday() {
       '<button class="fa-mid" data-act="VOICE">🎤<span>' + faE(faT('voice')) + '</span></button>' +
       '<button class="fa-mid" data-act="PHOTO">📷<span>' + faE(faT('photo')) + '</span></button>' +
       '<button class="fa-mid fa-warn" data-act="CHANGE">⚠️<span>' + faE(faT('change')) + '</span></button>' +
-      '</div>' + faScopeCardHtml(c.projectId);
+      '</div>' + (typeof wkOpen === 'function' && faIsTech() ? '<button class="fa-big fa-wide wk-btn" data-wk="1">👷<span>' + faE(faT('wk_btn')) +
+        (typeof wkCountFor === 'function' && wkCountFor(c.projectId) ? ' (' + wkCountFor(c.projectId) + ')' : '') + '</span></button>' : '') + faScopeCardHtml(c.projectId);
     const notes = evs.filter(e => e.type === 'NOTE' || e.type === 'CHANGE');
     if (notes.length) {
       html += '<div class="fa-log">' + notes.map(e => '<span>' + faTypeIcon(e.type, e.kinds) + ' ' + faE(e.time) + ' ' +
@@ -964,6 +968,8 @@ function faRenderToday() {
     const card = cards[+el.dataset.ci];
     el.querySelectorAll('[data-act]').forEach(b => b.onclick = () => faAction(card, b.dataset.act, b.dataset.task));
     el.querySelectorAll('[data-reason]').forEach(b => b.onclick = () => faDelayReason(card, b.dataset.reason));
+    const wb = el.querySelector('[data-wk]');
+    if (wb) wb.onclick = () => wkOpen(card.projectId);
   });
 }
 
@@ -1333,6 +1339,7 @@ async function faRenderAdminPanel() {
     '<button type="button" class="btn" id="faJobBtn">Assign</button><div id="faJobMsg" class="message"></div>' +
     '<hr>' +
     faScopeAdminHtml() + '<hr>' +
+    (typeof wkAdminHtml === 'function' ? wkAdminHtml() + '<hr>' : '') +
     '<h3>📅 Month – everyone</h3>' +
     '<div class="form-row"><div class="form-group"><input type="month" id="faMonthSel" value="' + bahrainToday().slice(0, 7) + '"></div></div>' +
     '<div id="faMonthAll" class="fa-month-all"><p class="hint">Loading…</p></div>' +
@@ -1401,6 +1408,7 @@ async function faRenderAdminPanel() {
   };
   faCascadeInit(document.getElementById('faJobProject'));
   faScopeAdminInit();
+  if (typeof wkAdminInit === 'function') wkAdminInit();
   document.getElementById('faMonthSel').onchange = (e) => faLoadMonthAll(e.target.value);
   faLoadMonthAll(document.getElementById('faMonthSel').value);
   document.getElementById('faCalBtn').onclick = async (e) => {
