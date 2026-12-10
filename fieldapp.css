@@ -560,3 +560,15 @@ body:not(.fa-admin) .tabs .tab-btn { padding: 8px 2px; font-size: 13px; white-sp
 .tk-sys .tk-bar { height: 18px; margin: 4px 0; }
 .tk-sys .tk-bar span { line-height: 18px; font-size: 12px; }
 .tk-b.late { background: #f2f2f7; border-left: 5px solid #8a8a8e; }
+/* Export (export.js) - admin */
+#exportApp { max-width: 1000px; margin: 0 auto; }
+.ex-head { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+.ex-head label { display: flex; gap: 6px; align-items: center; font-weight: 600; }
+.ex-head input[type=date] { font-size: 16px; padding: 8px; border-radius: 10px; border: 1px solid #c7c7cc; }
+.ex-table input[type=checkbox], #exAll { width: 20px; height: 20px; }
+.ex-table tr.ex-bad td { background: #fde8e7; }
+.ex-table tr.ex-done td { color: #8a8a8e; }
+.ex-warn { border: 2px solid #f4b4b0; }
+.ex-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0 14px; }
+.ex-file { padding: 4px 0; }
+.ex-file small { color: #6e6e73; }

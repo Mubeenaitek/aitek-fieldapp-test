@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#0b5cad">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="fieldapp.css?v=26">
+  <link rel="stylesheet" href="fieldapp.css?v=27">
   <!-- ZXing: client-side barcode/QR decoding fallback for browsers without
        the native BarcodeDetector API (notably iOS Safari). Only used to
        read a barcode/QR straight off a photo before falling back to the
@@ -630,6 +630,9 @@
     <!-- TAB 5: EXPORT                                             -->
     <!-- ========================================================= -->
     <section id="tab-export" class="tab-content">
+      <!-- Export (export.js): billable time from Start / Finish, preview + warnings first -->
+      <div id="exportApp"></div>
+      <details class="dl-old"><summary>📝 Old export from the daily report form (Daily_Reports)</summary>
       <h3>📤 Generate Billable Time CSV</h3>
       <p>Export active daily reports to Manager.io Billable Time format.</p>
       <button class="btn btn-success" onclick="generateBillableTime()">Generate CSV</button>
@@ -639,6 +642,7 @@
         <p>Records: <span id="exportCount">0</span></p>
         <a id="exportFileLink" href="#" target="_blank">📥 Download CSV</a>
       </div>
+      </details>
     </section>
 
     <!-- ========================================================= -->
@@ -749,7 +753,7 @@
        browsers that cached an old copy pick up the new version immediately
        instead of silently running stale code. -->
   <script src="i18n.js?v=19"></script>
-  <script src="fieldapp.js?v=19"></script>
+  <script src="fieldapp.js?v=20"></script>
   <script src="fuel.js?v=1"></script>
   <script src="petty.js?v=6"></script>
   <script src="car.js?v=2"></script>
@@ -757,6 +761,7 @@
   <script src="workers.js?v=2"></script>
   <script src="daily.js?v=1"></script>
   <script src="tasks.js?v=1"></script>
-  <script src="script.js?v=19"></script>
+  <script src="export.js?v=1"></script>
+  <script src="script.js?v=20"></script>
 </body>
 </html>
