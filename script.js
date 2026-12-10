@@ -2145,6 +2145,7 @@ document.addEventListener('DOMContentLoaded', function() {
       if (this.dataset.tab === 'petrol' && typeof carShow === 'function') carShow();     // car.js
       if (this.dataset.tab === 'petty' && typeof pettyShow === 'function') pettyShow(); // petty.js
       if (this.dataset.tab === 'goods' && typeof goodsShow === 'function') goodsShow(); // goods.js
+      if (this.dataset.tab === 'daily' && typeof dailyShow === 'function') dailyShow(); // daily.js
     });
   });
 

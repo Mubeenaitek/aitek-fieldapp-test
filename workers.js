@@ -39,6 +39,7 @@ async function wkOpen(pid) {
     m.querySelector('.fa-pp-cancel').onclick = () => faCloseModal(m); return; }
   // Working copy: workerId -> { on, in, out, was }
   const st = {};
+  let findQ = '', findMsg = '';
   wkData.workers.forEach(w => { st[w.id] = { on: false, in: '', out: '', was: false }; });
   wkData.attendance.filter(a => a.projectId === pid && a.timeIn).forEach(a => { st[a.workerId] = { on: true, in: a.timeIn, out: a.timeOut, was: true }; });
   const draw = () => {
@@ -46,6 +47,10 @@ async function wkOpen(pid) {
     wkData.workers.forEach(w => { (byCo[w.company] = byCo[w.company] || []).push(w); });
     const on = Object.values(st).filter(x => x.on).length;
     m.querySelector('.fa-modal').innerHTML = '<h3>👷 ' + faE(faT('wk_title')) + '</h3><p class="hint">' + faE(pid) + ' · ' + faE(bahrainToday()) + '</p>' +
+      // Older workers are not in the list: find them by full CPR or mobile.
+      '<div class="wk-find"><input class="g-input" id="wkFindQ" type="tel" inputmode="numeric" value="' + faE(findQ) + '" placeholder="🔎 ' + faE(faT('wk_find_ph')) + '" autocomplete="off">' +
+      '<button type="button" class="wk-find-btn" aria-label="' + faE(faT('wk_find')) + '">🔎</button></div>' +
+      (findMsg ? '<div class="wk-find-msg">' + faE(findMsg) + '</div>' : '') +
       (wkData.workers.length ? Object.keys(byCo).sort().map(co => '<div class="wk-co"><div class="wk-co-name">🏢 ' + faE(co) + '</div>' + byCo[co].map(w => {
         const s = st[w.id];
         return '<div class="wk-row' + (s.on ? ' on' : '') + '" data-id="' + faE(w.id) + '">' +
@@ -69,6 +74,28 @@ async function wkOpen(pid) {
     q('.wk-now').forEach(b => b.onclick = () => { st[b.dataset.id][b.dataset.k] = wkNow(); draw(); });
     q('.wk-allnow').forEach(b => b.onclick = () => { Object.values(st).forEach(s => { if (s.on && !s.out) s.out = wkNow(); }); draw(); });
     q('.wk-pass').forEach(b => b.onclick = () => wkShowCpr(b.dataset.id, pid));
+    const fq = m.querySelector('#wkFindQ');
+    fq.oninput = () => { findQ = fq.value; };
+    fq.onkeydown = (e) => { if (e.key === 'Enter') m.querySelector('.wk-find-btn').click(); };
+    m.querySelector('.wk-find-btn').onclick = async () => {
+      const digits = findQ.replace(/\D/g, '');
+      if (digits.length < 8) { findMsg = faT('wk_find_short'); draw(); return; }
+      if (!navigator.onLine) { findMsg = '📴 ' + faT('offline'); draw(); return; }
+      findMsg = '⏳'; draw();
+      try {
+        const r = await callAPI('fa_worker_find', { body: { q: digits, projectId: pid } });
+        if (!r || !r.success) throw new Error((r && r.error) || 'Error');
+        const w = r.found.find(x => x.active) || r.found[0];
+        if (!w) findMsg = faT('wk_find_none');
+        else if (!w.active) findMsg = faT('wk_find_inactive').replace('{name}', w.name);
+        else {
+          if (!wkData.workers.some(x => x.id === w.id)) wkData.workers.push({ id: w.id, name: w.name, company: w.company, role: w.role, thumb: w.thumb });
+          if (!st[w.id] || !st[w.id].on) st[w.id] = Object.assign(st[w.id] || { was: false, out: '' }, { on: true, in: (st[w.id] && st[w.id].in) || wkNow() });
+          findMsg = faT('wk_found').replace('{name}', w.name); findQ = '';
+        }
+      } catch (e) { findMsg = '❌ ' + e.message; }
+      draw();
+    };
     m.querySelector('.wk-add').onclick = () => wkAddWorker(pid, (w) => { st[w.id] = { on: true, in: wkNow(), out: '', was: false }; draw(); });
     m.querySelector('.fa-pp-cancel').onclick = () => faCloseModal(m);
     m.querySelector('.wk-save').onclick = async () => {

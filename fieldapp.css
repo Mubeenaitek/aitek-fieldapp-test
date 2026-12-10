@@ -501,3 +501,41 @@ body:not(.fa-admin) .tabs .tab-btn { padding: 8px 2px; font-size: 13px; white-sp
 /* Big buttons that had no colour of their own (Goods, Workers) */
 .fa-big.pt-save:not(.fa-start) { background: #1e7e34; color: #fff; }
 .fa-big.g-addline, .fa-big.wk-add, .fa-big.g-new-item, .fa-big.g-share { background: #e8f1fb; color: #0b3a75; }
+/* =========================================================
+   Daily (daily.js) - admin: the day per project
+   ========================================================= */
+#dailyApp { max-width: 900px; margin: 0 auto; }
+.dl-head { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+.dl-head input[type=date] { flex: 1; min-width: 150px; font-size: 17px; padding: 10px; border-radius: 12px; border: 1px solid #c7c7cc; }
+.dl-nav { min-width: 52px; min-height: 48px; font-size: 20px; border: none; border-radius: 12px; background: #e8f1fb; color: #0b3a75; cursor: pointer; }
+.dl-nav:disabled { opacity: 0.35; }
+.dl-card { background: #fff; border-radius: 16px; padding: 14px; margin-bottom: 14px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+.dl-card h4 { margin: 14px 0 6px; font-size: 15px; color: #3a3a3c; }
+.dl-card-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: center; }
+.dl-pid { font-size: 17px; color: #0b5cad; }
+.dl-pname { color: #6e6e73; }
+.dl-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.dl-chips span { background: #f2f2f7; border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 600; }
+.dl-chips .bad { background: #fde8e7; color: #c5221f; }
+.dl-chips .warn { background: #fff4e0; color: #8a5300; }
+.dl-tasks { list-style: none; padding: 0; margin: 0; }
+.dl-tasks li { padding: 6px 8px; border-radius: 8px; margin-bottom: 4px; background: #f7f7f9; }
+.dl-tasks li.ok { background: #e9f6ec; }
+.dl-tasks li.bad { background: #fde8e7; }
+.dl-tasks small, .dl-note small, .dl-remark small, .dl-mat small { color: #6e6e73; }
+.dl-note { border-left: 4px solid #c7c7cc; padding: 6px 10px; margin-bottom: 6px; background: #f7f7f9; border-radius: 0 8px 8px 0; }
+.dl-note.change { border-color: #f29900; }
+.dl-note.problem { border-color: #c5221f; }
+.dl-note-t { font-weight: 700; }
+.dl-note-text { margin-top: 4px; white-space: pre-wrap; }
+.dl-file { display: inline-block; font-size: 20px; margin-left: 4px; text-decoration: none; }
+.dl-mat { margin: 0; padding-left: 18px; }
+.dl-remark { background: #eef4ff; border-radius: 8px; padding: 6px 10px; margin-bottom: 6px; white-space: pre-wrap; }
+.dl-addrem { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; }
+.dl-addrem textarea { flex: 1; min-width: 200px; border-radius: 10px; border: 1px solid #c7c7cc; padding: 8px; font-family: inherit; }
+.dl-old { margin-top: 18px; }
+.dl-old summary { cursor: pointer; font-weight: 600; padding: 10px; background: #f2f2f7; border-radius: 12px; }
+.wk-find { display: flex; gap: 8px; margin: 6px 0; }
+.wk-find .g-input { flex: 1; margin: 0; }
+.wk-find-btn { min-width: 56px; min-height: 52px; font-size: 24px; border: none; border-radius: 12px; background: #0b5cad; color: #fff; cursor: pointer; }
+.wk-find-msg { background: #fff8e1; border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; font-weight: 600; }
