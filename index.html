@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#0b5cad">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="fieldapp.css?v=15">
+  <link rel="stylesheet" href="fieldapp.css?v=19">
   <!-- ZXing: client-side barcode/QR decoding fallback for browsers without
        the native BarcodeDetector API (notably iOS Safari). Only used to
        read a barcode/QR straight off a photo before falling back to the
@@ -42,6 +42,7 @@
     <button class="tab-btn" data-tab="tasks">✅ Tasks</button>
     <button class="tab-btn" data-tab="petrol">🚗 Car</button>
     <button class="tab-btn" data-tab="petty">💰 Petty</button>
+    <button class="tab-btn" data-tab="goods">📦 Goods</button>
     <button class="tab-btn" data-tab="export">📤 Export</button>
     <button class="tab-btn" data-tab="admin">⚙️ Admin</button>
   </nav>
@@ -334,6 +335,11 @@
       <div id="taskBreadcrumb" class="task-breadcrumb" style="display:none;"></div>
       <div id="taskTreeMessage" class="message"></div>
       <div id="taskTreeContainer"></div>
+    </section>
+
+    <section id="tab-goods" class="tab-content">
+      <!-- Goods (goods.js): receive (GRN), move, return to supplier, stock -->
+      <div id="goodsApp"></div>
     </section>
 
     <section id="tab-petrol" class="tab-content">
@@ -734,11 +740,12 @@
   <!-- Cache-busting query param: bump this whenever script.js changes so
        browsers that cached an old copy pick up the new version immediately
        instead of silently running stale code. -->
-  <script src="i18n.js?v=15"></script>
-  <script src="fieldapp.js?v=14"></script>
+  <script src="i18n.js?v=16"></script>
+  <script src="fieldapp.js?v=16"></script>
   <script src="fuel.js?v=1"></script>
   <script src="petty.js?v=6"></script>
   <script src="car.js?v=2"></script>
-  <script src="script.js?v=16"></script>
+  <script src="goods.js?v=4"></script>
+  <script src="script.js?v=17"></script>
 </body>
 </html>

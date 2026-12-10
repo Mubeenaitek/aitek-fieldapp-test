@@ -197,6 +197,7 @@ async function faProcessQueue() {
         r.savedAt = Date.now();
         r.fileUrls = res.fileUrls || [];
         r.warnings = res.warnings || [];
+        if (res.docNo) r.docNo = res.docNo; // goods: GRN-YYNNNN etc.
         delete r.payload.files; // the server has them now; free phone storage
         await FAQ.put(r);
         changed = true;
@@ -223,6 +224,7 @@ async function faProcessQueue() {
   }
   if (savedNow) faToast('✅ ' + faT('saved'), 'ok');
   if (changed && typeof pettyOnQueueChange === 'function') pettyOnQueueChange();
+  if (changed && typeof goodsOnQueueChange === 'function') goodsOnQueueChange();
 }
 
 function faRenderQueueChip() {
@@ -572,7 +574,7 @@ function faLogout() {
 // ------------------------------------------------------
 // App shell
 // ------------------------------------------------------
-const FA_TECH_TABS = ['today', 'petrol', 'petty', 'serial'];
+const FA_TECH_TABS = ['today', 'petrol', 'petty', 'goods', 'serial'];
 
 function faStartApp() {
   document.body.classList.remove('fa-logged-out');
@@ -608,6 +610,7 @@ function faSelectTab(tab) {
   document.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('active', c.id === 'tab-' + tab));
   if (tab === 'petty' && typeof pettyShow === 'function') pettyShow();
   if (tab === 'petrol' && typeof carShow === 'function') carShow();
+  if (tab === 'goods' && typeof goodsShow === 'function') goodsShow();
 }
 
 async function faLoadProjectsForForms() {
@@ -666,6 +669,16 @@ function faCascadeInit(sel) {
   cs.value = cust;
   faFillProjects(sel, cust, false);
   sel.value = cur;
+  faScopeApply(sel);
+}
+
+// Put a project into a (freshly drawn) picker, customer included.
+function faCascadeSet(sel, pid) {
+  if (!sel) return;
+  faCascadeInit(sel);
+  const p = faProjOf(pid), cs = sel.previousElementSibling;
+  if (p && cs && cs.classList.contains('fa-customer-select')) { cs.value = p.customer; faFillProjects(sel, p.customer, false); }
+  sel.value = pid || '';
   faScopeApply(sel);
 }
 

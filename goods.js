@@ -1,0 +1,307 @@
+// ======================================================
+// GOODS tab: receive (GRN), move (transfer), return to supplier, stock
+// ======================================================
+// Big buttons, icons, the person's language, almost no typing. Saves go
+// through the offline queue (fa_goods_save); the server gives the
+// document number (GRN-YYNNNN / TR-YYNNNN / RT-YYNNNN). Technicians never
+// see a cost; the admin sees stock value, cost per project and can type
+// the purchase cost of GRN lines.
+
+const GOODS_MODES = [
+  { k: 'grn', icon: '📥', type: 'GRN' }, { k: 'transfer', icon: '🔄', type: 'TRANSFER' },
+  { k: 'return', icon: '↩️', type: 'RETURN' }, { k: 'stock', icon: '📦' }
+];
+const GOODS_TYPE_ICON = { GRN: '📥', TRANSFER: '🔄', RETURN: '↩️', DN: '🧾' };
+let goodsState = null;
+let goodsInfoData = null;
+let goodsAdminData = null;
+let goodsMsgText = '';
+
+const goodsLine = () => ({ code: '', name: '', unit: '', qty: 1, serials: '', unitCost: '', showSer: false });
+const goodsNew = (mode) => ({ mode: mode || 'grn', from: (mode || 'grn') === 'grn' ? '' : goodsMe(),
+  // A GRN goes to me (technician) or the Store (admin) unless changed.
+  to: (mode || 'grn') === 'grn' ? (faIsAdmin() && !faIsTech() ? 'Store' : goodsMe()) : '', supplier: '', supplierOther: false, projectId: '', lines: [goodsLine()], photo: null });
+const goodsMe = () => 'Person:' + (faSession ? faSession.name : '');
+const goodsKey = (code, name) => String(code || '').trim() ? 'c:' + String(code).trim().toUpperCase() : 'n:' + String(name || '').trim().toLowerCase();
+const goodsQ = (n) => Math.round((Number(n) || 0) * 1000) / 1000;
+
+function goodsLocLabel(loc) {
+  const s = String(loc || '');
+  if (s === 'Store') return '🏬 ' + faT('g_store');
+  if (s === goodsMe()) return '🙋 ' + faT('g_me');
+  const m = s.match(/^(Car|Person|Site|Supplier):(.*)$/);
+  if (!m) return s;
+  return ({ Car: '🚗 ', Person: '👷 ', Site: '🏗️ ', Supplier: '🏭 ' })[m[1]] + m[2];
+}
+
+function goodsShow() {
+  if (!goodsState) goodsState = goodsNew();
+  goodsRender();
+  goodsLoad();
+}
+
+async function goodsLoad() {
+  const key = faStoreKey('fa_goods_' + (faSession ? faSession.name : ''));
+  if (navigator.onLine) {
+    try { const r = await callAPI('fa_goods_info'); if (r && r.success) { goodsInfoData = r; localStorage.setItem(key, JSON.stringify(r)); } } catch (e) { /* cache */ }
+    if (faIsAdmin()) { try { const a = await callAPI('fa_admin_goods'); if (a && a.success) goodsAdminData = a; } catch (e) { /* offline */ } }
+  }
+  if (!goodsInfoData) { try { goodsInfoData = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { goodsInfoData = null; } }
+  goodsRender();
+}
+
+// Called by the offline queue when something was saved / failed.
+function goodsOnQueueChange() {
+  if (document.getElementById('tab-goods') && document.getElementById('tab-goods').classList.contains('active')) goodsLoad();
+}
+
+function goodsHolders() {
+  const h = (goodsInfoData && goodsInfoData.holders) || ['Store', goodsMe()];
+  const me = goodsMe();
+  // Me first, then Store, cars, other people.
+  return [me].concat(h.filter(x => x !== me));
+}
+
+function goodsHave(loc) {
+  const st = (goodsInfoData && goodsInfoData.stock && goodsInfoData.stock[loc]) || [];
+  const out = {};
+  st.forEach(i => { out[goodsKey(i.code, i.name)] = i; });
+  return out;
+}
+
+function goodsChips(id, cur, list) {
+  return '<div class="g-chips" id="' + id + '">' + list.map(l => '<button type="button" class="g-chip' + (l === cur ? ' on' : '') + '" data-v="' + faE(l) + '">' +
+    faE(goodsLocLabel(l)) + '</button>').join('') + '</div>';
+}
+
+function goodsSuppliers() {
+  return ((typeof dropdownData !== 'undefined' && dropdownData && dropdownData.suppliers) || []).map(s => s.name).filter(Boolean).sort();
+}
+
+function goodsRender() {
+  const el = document.getElementById('goodsApp');
+  if (!el || !faSession) return;
+  const st = goodsState;
+  let h = '<div class="g-modes">' + GOODS_MODES.map(m => '<button type="button" class="g-mode' + (st.mode === m.k ? ' on' : '') + '" data-mode="' + m.k + '">' +
+    '<span class="g-mode-ico">' + m.icon + '</span><span>' + faE(faT('g_' + m.k)) + '</span></button>').join('') + '</div>';
+  if (st.mode === 'stock') h += goodsStockHtml();
+  else h += goodsFormHtml();
+  h += goodsRecentHtml();
+  if (faIsAdmin()) h += goodsAdminHtml();
+  el.innerHTML = h;
+  goodsBind(el);
+}
+
+function goodsStep(n, label, body) {
+  return '<div class="pt-step"><div class="pt-q"><b>' + n + '</b> ' + faE(label) + '</div>' + body + '</div>';
+}
+
+function goodsFormHtml() {
+  const st = goodsState;
+  const admin = faIsAdmin();
+  let h = '', n = 0;
+  const sups = goodsSuppliers();
+  const supHtml = () => '<select id="gSupplier" class="g-select"><option value="">— ' + faE(faT('g_choose')) + ' —</option>' +
+    sups.map(s => '<option' + (s === st.supplier && !st.supplierOther ? ' selected' : '') + '>' + faE(s) + '</option>').join('') +
+    '<option value="__other"' + (st.supplierOther ? ' selected' : '') + '>✏️ ' + faE(faT('g_other')) + '</option></select>' +
+    (st.supplierOther ? '<input id="gSupplierOther" class="g-input" value="' + faE(st.supplier) + '" placeholder="' + faE(faT('g_supplier_name')) + '">' : '');
+  const photoBtn = (req) => '<button type="button" class="fa-big fa-wide g-photo' + (st.photo ? ' on' : '') + '" id="gPhoto">' + (st.photo ? '✅📷' : '📷') +
+    '<span>' + faE(st.photo ? faT('g_photo_ok') : faT(req ? 'g_bill' : 'g_photo_opt')) + '</span></button>';
+  if (st.mode === 'grn') {
+    h += goodsStep(++n, faT('g_supplier'), supHtml());
+    h += goodsStep(++n, faT('g_bill'), photoBtn(true));
+    h += goodsStep(++n, faT('g_project'), '<select id="goodsProjectId" class="fa-projectid-select"><option value="">— ' + faE(faT('g_store_stock')) + ' —</option></select>');
+    h += goodsStep(++n, faT('g_to'), goodsChips('gTo', st.to, goodsHolders()));
+  } else if (st.mode === 'transfer') {
+    h += goodsStep(++n, faT('g_from'), goodsChips('gFrom', st.from, goodsHolders()));
+    h += goodsStep(++n, faT('g_to2'), goodsChips('gTo', st.to, goodsHolders().filter(x => x !== st.from)));
+  } else {
+    h += goodsStep(++n, faT('g_from'), goodsChips('gFrom', st.from, goodsHolders()));
+    h += goodsStep(++n, faT('g_supplier'), supHtml());
+    h += goodsStep(++n, faT('g_photo_opt'), photoBtn(false));
+  }
+  const have = st.from ? goodsHave(st.from) : {};
+  h += goodsStep(++n, faT('g_items'), st.lines.map((l, i) => {
+    const hv = l.name && st.from ? (have[goodsKey(l.code, l.name)] || {}).qty || 0 : null;
+    return '<div class="g-line" data-i="' + i + '">' +
+      '<button type="button" class="g-item' + (l.name ? ' on' : '') + '" data-pick="' + i + '">' + (l.name ? '<b>' + faE(l.name) + '</b>' + (l.code && l.code !== l.name ? '<small>' + faE(l.code) + '</small>' : '')
+        : '<span>📦 ' + faE(faT('g_pick_item')) + '</span>') + '</button>' +
+      '<div class="g-qty"><button type="button" class="g-minus" data-i="' + i + '">−</button><input type="number" inputmode="decimal" min="0" step="any" class="g-qin" data-i="' + i + '" value="' + faE(l.qty) + '">' +
+      '<button type="button" class="g-plus" data-i="' + i + '">+</button><span class="g-unit">' + faE(l.unit) + '</span>' +
+      (st.lines.length > 1 ? '<button type="button" class="g-del" data-i="' + i + '" aria-label="remove">✖️</button>' : '') + '</div>' +
+      (hv !== null ? '<div class="g-have' + (hv < l.qty ? ' low' : '') + '">' + faE(faT('g_there', { n: goodsQ(hv) })) + '</div>' : '') +
+      '<button type="button" class="fa-link g-ser-btn" data-i="' + i + '">🔢 ' + faE(faT('g_serials')) + (l.serials ? ' (' + l.serials.split(/[\s,;]+/).filter(Boolean).length + ')' : '') + '</button>' +
+      (l.showSer ? '<textarea class="g-ser" data-i="' + i + '" rows="2" placeholder="SN1, SN2 …">' + faE(l.serials) + '</textarea>' : '') +
+      (admin && st.mode === 'grn' ? '<input type="number" min="0" step="0.001" class="g-cost" data-i="' + i + '" placeholder="Unit cost BHD (admin, optional)" value="' + faE(l.unitCost) + '">' : '') +
+      '</div>';
+  }).join('') + '<button type="button" class="fa-big fa-wide g-addline" id="gAddLine">➕<span>' + faE(faT('g_add_item')) + '</span></button>');
+  h += '<div class="pt-msg" id="gMsg">' + faE(goodsMsgText) + '</div>' +
+    '<button type="button" class="fa-big fa-wide pt-save" id="gSave">💾<span>' + faE(faT('g_save')) + '</span></button>';
+  return h;
+}
+
+function goodsStockList(loc, open) {
+  const st = (goodsInfoData && goodsInfoData.stock && goodsInfoData.stock[loc]) || [];
+  return '<details class="g-stock"' + (open ? ' open' : '') + '><summary>' + faE(goodsLocLabel(loc)) + ' <small>(' + st.length + ')</small></summary>' +
+    (st.length ? '<table>' + st.map(i => '<tr class="' + (i.qty < 0 ? 'neg' : '') + '"><td>' + faE(i.name) + '</td><td><b>' + goodsQ(i.qty) + '</b> ' + faE(i.unit) + '</td></tr>').join('') + '</table>'
+      : '<p class="hint">' + faE(faT('g_nothing')) + '</p>') + '</details>';
+}
+
+function goodsStockHtml() {
+  if (!goodsInfoData) return '<p class="hint">⏳</p>';
+  return '<div class="g-stocks">' + goodsHolders().map((l, i) => goodsStockList(l, i === 0)).join('') + '</div>';
+}
+
+function goodsRecentHtml() {
+  const q = (typeof faQueueCache !== 'undefined' ? faQueueCache : []).filter(r => r.action === 'fa_goods_save' && r.user === (faSession && faSession.name))
+    .sort((a, b) => b.createdAt - a.createdAt).slice(0, 8);
+  if (!q.length) return '';
+  return '<div class="pt-recent"><h4>🕘 ' + faE(faT('recent')) + '</h4>' + q.map(r => {
+    const p = r.payload || {};
+    const where = p.type === 'GRN' ? goodsLocLabel('Supplier:' + p.supplier) + ' → ' + goodsLocLabel(p.to)
+      : p.type === 'RETURN' ? goodsLocLabel(p.from) + ' → ' + goodsLocLabel('Supplier:' + p.supplier) : goodsLocLabel(p.from) + ' → ' + goodsLocLabel(p.to);
+    return '<div class="pt-rec"><span class="pt-rec-st">' + (FA_STATUS_ICON[r.status] || '') + '</span><span class="pt-rec-ico">' + (GOODS_TYPE_ICON[p.type] || '📦') + '</span>' +
+      '<span class="pt-rec-main"><b>' + faE(r.docNo || '…') + '</b> <small>' + faE(where) + ' · ' + (p.lines || []).length + ' ' + faE(faT('g_items_n')) + '</small>' +
+      ((r.warnings || []).length ? '<span class="pt-rec-warn">⚠️ ' + r.warnings.map(w => faE(faT('gw_' + w))).join(' · ') + '</span>' : '') +
+      (r.status === 'failed' && r.error ? '<span class="pt-rec-warn">❌ ' + faE(r.error) + '</span>' : '') + '</span></div>';
+  }).join('') + '</div>';
+}
+
+// ---------------- Admin ----------------
+function goodsAdminHtml() {
+  const a = goodsAdminData;
+  if (!a) return '';
+  const bhd = (v) => v === null || v === undefined ? '–' : Number(v).toFixed(3);
+  let h = '<div class="g-admin"><h3>📦 Stock everywhere (admin)</h3>';
+  h += a.stock.length ? a.stock.map(s => '<details class="g-stock"><summary>' + faE(goodsLocLabel(s.location)) + ' <small>(' + s.items.length + ' items · BHD ' + bhd(s.value) +
+    (s.noCost ? ' · ' + s.noCost + ' without cost' : '') + ')</small></summary><table><tr><th>Item</th><th>Qty</th><th>Avg cost</th><th>Value</th></tr>' +
+    s.items.map(i => '<tr class="' + (i.qty < 0 ? 'neg' : '') + '"><td>' + faE(i.name) + (i.code && i.code !== i.name ? ' <small>' + faE(i.code) + '</small>' : '') + '</td><td>' + goodsQ(i.qty) + ' ' + faE(i.unit) +
+      '</td><td>' + bhd(i.avgCost) + '</td><td>' + (i.avgCost !== null && i.qty > 0 ? bhd(i.qty * i.avgCost) : '–') + '</td></tr>').join('') + '</table></details>').join('')
+    : '<p class="hint">No movements yet.</p>';
+  h += '<p class="hint">A minus quantity = more went out than was recorded coming in (opening stock not entered yet, or a missing GRN).</p>';
+  h += '<h3>🏗️ Material per project</h3>' + (a.projects.length ? '<div class="fa-scope-wrap"><table class="fuel-table"><tr><th>Project</th><th>Bought for it (BHD)</th><th>Delivered to site (BHD)</th><th>Scope delivered</th></tr>' +
+    a.projects.map(p => '<tr><td>' + faE(p.projectId) + '</td><td>' + bhd(p.bought) + (p.boughtNoCost ? ' <small>(' + p.boughtNoCost + ' line(s) without cost)</small>' : '') +
+      '</td><td>' + bhd(p.delivered) + (p.deliveredNoCost ? ' <small>(' + p.deliveredNoCost + ' line(s) without cost)</small>' : '') +
+      '</td><td>' + (p.scopePct === null ? '–' : p.scopePct + '% · ' + p.linesDone + '/' + p.scopeLines + ' lines') + '</td></tr>').join('') + '</table></div>' : '<p class="hint">No project material yet.</p>');
+  h += '<h3>🧾 Recent documents</h3>' + (a.recent.length ? a.recent.map((d, di) => {
+    const needCost = d.type === 'GRN' && d.lines.some(l => l.unitCost === null);
+    return '<details class="g-doc"><summary>' + (GOODS_TYPE_ICON[d.type] || '') + ' <b>' + faE(d.docNo) + '</b> · ' + faE(d.date) + ' · ' + faE(goodsLocLabel(d.from)) + ' → ' + faE(goodsLocLabel(d.to)) +
+      (d.projectId ? ' · ' + faE(d.projectId) : '') + ' · ' + faE(d.person) + (needCost ? ' · <span class="car-due">cost missing</span>' : '') + '</summary>' +
+      (d.fileUrl ? '<p><a href="' + faE(d.fileUrl) + '" target="_blank" rel="noopener">📎 Bill / photo</a></p>' : '') + (d.notes ? '<p class="hint">' + faE(d.notes) + '</p>' : '') +
+      '<table class="fuel-table"><tr><th>#</th><th>Item</th><th>Qty</th><th>Serials</th>' + (d.type === 'GRN' ? '<th>Unit cost BHD</th>' : '') + '</tr>' +
+      d.lines.map(l => '<tr><td>' + l.lineNo + '</td><td>' + faE(l.name) + '</td><td>' + goodsQ(l.qty) + ' ' + faE(l.unit) + '</td><td><small>' + faE(l.serials) + '</small></td>' +
+        (d.type === 'GRN' ? '<td><input type="number" min="0" step="0.001" class="g-dcost" data-line="' + l.lineNo + '" value="' + (l.unitCost === null ? '' : l.unitCost) + '"></td>' : '') + '</tr>').join('') + '</table>' +
+      (d.type === 'GRN' ? '<button type="button" class="btn-secondary g-dcost-save" data-d="' + di + '">💾 Save costs</button>' : '') + '</details>';
+  }).join('') : '<p class="hint">No documents yet.</p>');
+  return h + '</div>';
+}
+
+// ---------------- Item picker ----------------
+function goodsItemsFor() {
+  const st = goodsState;
+  const out = [], seen = {};
+  const add = (i, extra) => { const k = goodsKey(i.code, i.name); if (seen[k]) return; seen[k] = true; out.push(Object.assign({ code: i.code || '', name: i.name || i.code, unit: i.unit || '' }, extra || {})); };
+  // What is at "from" first (with how many), then the project's scope, then everything.
+  if (st.from) Object.values(goodsHave(st.from)).filter(i => i.qty > 0).forEach(i => add(i, { have: i.qty }));
+  const scope = st.projectId ? (window._faScope || {})[st.projectId] : null;
+  if (scope && scope.length) scope.forEach(i => add(i, { scope: true }));
+  else (window._inventoryData || []).forEach(i => add({ code: i.code, name: i.name, unit: i.unit || '' }));
+  return { items: out, scoped: !!(scope && scope.length) };
+}
+
+function goodsPickItem(i) {
+  const { items, scoped } = goodsItemsFor();
+  const m = faOpenModal('<h3>📦 ' + faE(faT('g_pick_item')) + '</h3>' +
+    (scoped ? '<p class="hint">📋 ' + faE(faT('g_scope_only')) + '</p>' : '') +
+    '<input class="g-input" id="gSearch" placeholder="🔎 ' + faE(faT('g_search')) + '">' +
+    '<div class="g-pick-list">' + items.map((it, n) => '<button type="button" class="g-pick" data-n="' + n + '"><b>' + faE(it.name) + '</b>' +
+      '<small>' + faE([it.code !== it.name ? it.code : '', it.have !== undefined ? faT('g_there', { n: goodsQ(it.have) }) : ''].filter(Boolean).join(' · ')) + '</small></button>').join('') + '</div>' +
+    '<button type="button" class="fa-big fa-wide g-new-item">✏️<span>' + faE(faT('g_not_listed')) + '</span></button>' +
+    '<button class="fa-big fa-wide fa-pp-cancel">✖️<span>' + faE(faT('cancel')) + '</span></button>');
+  const setLine = (it) => { Object.assign(goodsState.lines[i], { code: it.code, name: it.name, unit: it.unit }); faCloseModal(m); goodsRender(); };
+  m.querySelectorAll('.g-pick').forEach(b => b.onclick = () => setLine(items[+b.dataset.n]));
+  m.querySelector('#gSearch').oninput = (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    m.querySelectorAll('.g-pick').forEach(b => { const it = items[+b.dataset.n]; b.hidden = !!q && (it.name + ' ' + it.code).toLowerCase().indexOf(q) === -1; });
+  };
+  m.querySelector('.g-new-item').onclick = () => {
+    const name = (m.querySelector('#gSearch').value || '').trim();
+    if (!name) { m.querySelector('#gSearch').focus(); return; }
+    setLine({ code: '', name: name, unit: '' });
+  };
+  m.querySelector('.fa-pp-cancel').onclick = () => faCloseModal(m);
+}
+
+// ---------------- Events ----------------
+function goodsBind(el) {
+  const st = goodsState;
+  el.querySelectorAll('.g-mode').forEach(b => b.onclick = () => {
+    const mode = b.dataset.mode;
+    goodsMsgText = '';
+    if (mode === 'stock') { st.mode = 'stock'; goodsRender(); goodsLoad(); return; }
+    goodsState = goodsNew(mode);
+    goodsRender();
+  });
+  el.querySelectorAll('#gFrom .g-chip').forEach(b => b.onclick = () => { st.from = b.dataset.v; if (st.to === st.from) st.to = ''; goodsRender(); });
+  el.querySelectorAll('#gTo .g-chip').forEach(b => b.onclick = () => { st.to = b.dataset.v; goodsRender(); });
+  const sup = el.querySelector('#gSupplier');
+  if (sup) sup.onchange = () => { st.supplierOther = sup.value === '__other'; st.supplier = st.supplierOther ? '' : sup.value; goodsRender(); };
+  const supO = el.querySelector('#gSupplierOther');
+  if (supO) supO.oninput = () => { st.supplier = supO.value; };
+  const ph = el.querySelector('#gPhoto');
+  if (ph) ph.onclick = async () => { const p = await faPickPhoto(); if (p) { st.photo = p; goodsRender(); } };
+  const ps = el.querySelector('#goodsProjectId');
+  if (ps) {
+    if (typeof faCascadeSet === 'function') faCascadeSet(ps, st.projectId);
+    ps.addEventListener('change', () => { if (st.projectId !== ps.value) { st.projectId = ps.value; goodsRender(); } });
+  }
+  el.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => goodsPickItem(+b.dataset.pick));
+  el.querySelectorAll('.g-qin').forEach(inp => inp.onchange = () => { st.lines[+inp.dataset.i].qty = inp.value; goodsRender(); });
+  el.querySelectorAll('.g-minus').forEach(b => b.onclick = () => { const l = st.lines[+b.dataset.i]; l.qty = Math.max(0, goodsQ(l.qty) - 1); goodsRender(); });
+  el.querySelectorAll('.g-plus').forEach(b => b.onclick = () => { const l = st.lines[+b.dataset.i]; l.qty = goodsQ(l.qty) + 1; goodsRender(); });
+  el.querySelectorAll('.g-del').forEach(b => b.onclick = () => { st.lines.splice(+b.dataset.i, 1); goodsRender(); });
+  el.querySelectorAll('.g-ser-btn').forEach(b => b.onclick = () => { const l = st.lines[+b.dataset.i]; l.showSer = !l.showSer; goodsRender(); });
+  el.querySelectorAll('.g-ser').forEach(t => t.oninput = () => { st.lines[+t.dataset.i].serials = t.value; });
+  el.querySelectorAll('.g-cost').forEach(t => t.oninput = () => { st.lines[+t.dataset.i].unitCost = t.value; });
+  const add = el.querySelector('#gAddLine');
+  if (add) add.onclick = () => { st.lines.push(goodsLine()); goodsRender(); };
+  const save = el.querySelector('#gSave');
+  if (save) save.onclick = goodsSave;
+  el.querySelectorAll('.g-dcost-save').forEach(b => b.onclick = async () => {
+    const d = goodsAdminData.recent[+b.dataset.d];
+    const costs = {};
+    b.parentNode.querySelectorAll('.g-dcost').forEach(inp => { if (inp.value !== '') costs[inp.dataset.line] = inp.value; });
+    try {
+      const r = await callAPI('fa_admin_goodsCost', { body: { docNo: d.docNo, costs } });
+      faToast(r && r.success ? '✅ ' + r.updated + ' cost(s) saved' : '❌ ' + ((r && r.error) || 'Error'), r && r.success ? 'ok' : 'warn');
+      goodsLoad();
+    } catch (e) { faToast('📴 ' + faT('offline'), 'warn'); }
+  });
+}
+
+function goodsMsg(key) { goodsMsgText = key ? faT(key) : ''; const m = document.getElementById('gMsg'); if (m) m.textContent = goodsMsgText; return false; }
+
+async function goodsSave() {
+  const st = goodsState;
+  const type = (GOODS_MODES.find(m => m.k === st.mode) || {}).type;
+  if ((type === 'GRN' || type === 'RETURN') && !String(st.supplier || '').trim()) return goodsMsg('g_need_supplier');
+  if (type === 'GRN' && !st.photo) return goodsMsg('g_need_bill');
+  if (type !== 'GRN' && !st.from) return goodsMsg('g_need_from');
+  if (type !== 'RETURN' && !st.to) return goodsMsg('g_need_to');
+  const lines = st.lines.filter(l => l.name);
+  if (!lines.length) return goodsMsg('g_need_items');
+  if (lines.some(l => !(goodsQ(l.qty) > 0))) return goodsMsg('g_need_qty');
+  goodsMsg('');
+  const payload = {
+    type: type, from: type === 'GRN' ? '' : st.from, to: type === 'RETURN' ? '' : st.to, supplier: st.supplier.trim(),
+    projectId: type === 'GRN' ? st.projectId : '',
+    lines: lines.map(l => ({ code: l.code, name: l.name, unit: l.unit, qty: goodsQ(l.qty), serials: l.serials, unitCost: faIsAdmin() ? l.unitCost : '' })),
+    files: [st.photo].filter(Boolean)
+  };
+  goodsState = goodsNew(st.mode);
+  if (st.mode === 'grn') { goodsState.to = st.to; goodsState.supplier = st.supplier; goodsState.supplierOther = st.supplierOther; }
+  else goodsState.from = st.from;
+  await faEnqueue(payload, 'fa_goods_save');
+  goodsRender();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
