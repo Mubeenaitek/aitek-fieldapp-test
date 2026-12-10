@@ -624,3 +624,23 @@ body:not(.fa-admin) .tabs .tab-btn { padding: 8px 2px; font-size: 13px; white-sp
 .fa-lv-r.on { border-color: #1a56a8; background: #eef3fb; font-weight: 700; }
 .fa-mbar i.leave, .fa-mlegend i.leave { background: #8ab4f8; }
 .fa-lv-voice { background: #3a3a3c; color: #fff; }
+/* Petty cash <-> goods */
+.pg-line { background: #f7f7fa; border-radius: 12px; padding: 8px 10px; margin-bottom: 8px; }
+.pg-name { display: flex; align-items: center; gap: 6px; font-size: 15px; }
+.pg-name b { flex: 1; }
+.pg-del { border: none; background: none; font-size: 18px; cursor: pointer; }
+.pg-nums { display: grid; grid-template-columns: 1fr 1fr 1.2fr auto; gap: 6px; align-items: end; margin-top: 6px; }
+.pg-nums label { display: flex; flex-direction: column; font-size: 12px; color: #555; gap: 2px; }
+.pg-nums input { font-size: 16px; padding: 6px; border-radius: 8px; border: 1px solid #d2d2d7; width: 100%; box-sizing: border-box; }
+.pg-unit { font-size: 15px; padding: 6px 0; }
+.pg-total { font-weight: 700; padding: 6px 0; min-width: 52px; text-align: right; }
+.pg-add { background: #fff; color: #1a56a8; border: 2px dashed #1a56a8; }
+.pg-sum { margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: #f3f3f5; font-size: 14px; }
+.pg-sum.ok { background: #e6f4ea; }
+.pg-sum.bad { background: #fff4e5; color: #8a4b00; font-weight: 600; }
+.pg-to-q { margin-top: 10px; }
+.pg-to { display: flex; flex-wrap: wrap; gap: 6px; }
+.pg-dest { border: 2px solid #d2d2d7; background: #fff; border-radius: 20px; padding: 8px 12px; font-size: 14px; cursor: pointer; }
+.pg-dest.on { border-color: #1a56a8; background: #eef3fb; font-weight: 700; }
+.pg-new { font-size: 13px; }
+.g-newitem-row { display: flex; gap: 6px; margin-top: 4px; } .g-newitem-row .g-input { flex: 1; margin: 0; }

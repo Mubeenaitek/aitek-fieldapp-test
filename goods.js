@@ -12,7 +12,7 @@ const GOODS_MODES = [
   { k: 'grn', icon: '📥', type: 'GRN' }, { k: 'transfer', icon: '🔄', type: 'TRANSFER' },
   { k: 'return', icon: '↩️', type: 'RETURN' }, { k: 'stock', icon: '📦' }
 ];
-const GOODS_TYPE_ICON = { GRN: '📥', TRANSFER: '🔄', RETURN: '↩️', DN: '🧾' };
+const GOODS_TYPE_ICON = { GRN: '📥', TRANSFER: '🔄', RETURN: '↩️', DN: '🧾', PETTY_PURCHASE: '💵' };
 let goodsState = null;
 let goodsInfoData = null;
 let goodsAdminData = null;
@@ -204,6 +204,18 @@ function goodsAdminHtml() {
     a.projects.map(p => '<tr><td>' + faE(p.projectId) + '</td><td>' + bhd(p.bought) + (p.boughtNoCost ? ' <small>(' + p.boughtNoCost + ' line(s) without cost)</small>' : '') +
       '</td><td>' + bhd(p.delivered) + (p.deliveredNoCost ? ' <small>(' + p.deliveredNoCost + ' line(s) without cost)</small>' : '') +
       '</td><td>' + (p.scopePct === null ? '–' : p.scopePct + '% · ' + p.linesDone + '/' + p.scopeLines + ' lines') + '</td></tr>').join('') + '</table></div>' : '<p class="hint">No project material yet.</p>');
+  // Tools register (bought with petty cash): who holds each tool now.
+  h += '<h3>🔧 Tools register</h3>' + ((a.tools || []).length ? '<table class="fuel-table"><tr><th>Tool</th><th>Bought</th><th>Who has it now</th><th>Bought (petty)</th></tr>' +
+    a.tools.map(t => '<tr><td>' + faE(t.name) + (t.code && t.code !== t.name ? ' <small>' + faE(t.code) + '</small>' : '') + '</td><td>' + goodsQ(t.bought) + ' ' + faE(t.unit) + '</td><td>' +
+      (t.holders.length ? t.holders.map(x => faE(goodsLocLabel(x.location)) + ' × ' + goodsQ(x.qty)).join('<br>') : '<span class="car-due">not found</span>') + '</td><td><small>' +
+      t.purchases.map(p => faE(p.on) + ' ' + faE(p.by) + ' · ' + faE(p.pettyId) + ' / ' + faE(p.docNo) + (p.price !== null ? ' · BHD ' + bhd(p.price) : '')).join('<br>') + '</small></td></tr>').join('') + '</table>' +
+    '<p class="hint">To hand a tool to someone else, use 🔄 Move.</p>' : '<p class="hint">No tools bought with petty cash yet.</p>');
+  // New items typed by technicians: confirm (and give the item code) - never sent to Manager.io.
+  h += '<h3>🆕 New items to confirm' + ((a.newItems || []).length ? ' (' + a.newItems.length + ')' : '') + '</h3>' + ((a.newItems || []).length ? a.newItems.map(n =>
+    '<div class="db-row g-newitem"><b>' + faE(n.name) + '</b> · ' + faE(n.unit) + ' <small>' + faE(n.by) + ' ' + faE(n.at) + ' · ' + faE(n.pettyId) + ' / ' + faE(n.docNo) + '</small>' +
+    '<div class="g-newitem-row"><input type="text" class="g-input g-newcode" placeholder="Item code (optional)" data-name="' + faE(n.name) + '">' +
+    '<button type="button" class="btn-secondary g-newok" data-name="' + faE(n.name) + '">✅ Confirm</button></div></div>').join('') +
+    '<p class="hint">Add the item in Manager.io yourself if you want it there; the app never writes to Manager.io.</p>' : '<p class="hint">Nothing to confirm.</p>');
   h += '<h3>🧾 Recent documents</h3>' + (a.recent.length ? a.recent.map((d, di) => {
     const needCost = d.type === 'GRN' && d.lines.some(l => l.unitCost === null);
     return '<details class="g-doc"><summary>' + (GOODS_TYPE_ICON[d.type] || '') + ' <b>' + faE(d.docNo) + '</b> · ' + faE(d.date) + ' · ' + faE(goodsLocLabel(d.from)) + ' → ' + faE(goodsLocLabel(d.to)) +
@@ -296,6 +308,13 @@ function goodsBind(el) {
   if (save) save.onclick = goodsSave;
   const gn = el.querySelector('#gNote');
   if (gn) gn.oninput = () => { st.note = gn.value; };
+  el.querySelectorAll('.g-newok').forEach(b => b.onclick = async () => {
+    const inp = b.parentNode.querySelector('.g-newcode');
+    b.disabled = true;
+    const r = await callAPI('fa_admin_newItem', { body: { name: b.dataset.name, code: inp.value.trim() } }).catch(e => ({ error: e.message }));
+    faToast(r && r.success ? '✅ ' + b.dataset.name + ' confirmed' + (r.updated ? ' · ' + r.updated + ' line(s) coded' : '') : '❌ ' + ((r && r.error) || 'Error'), r && r.success ? 'ok' : 'err');
+    goodsLoad();
+  });
   el.querySelectorAll('.g-dcost-save').forEach(b => b.onclick = async () => {
     const d = goodsAdminData.recent[+b.dataset.d];
     const costs = {};

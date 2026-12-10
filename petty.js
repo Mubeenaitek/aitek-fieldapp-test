@@ -50,7 +50,8 @@ function pettyNewState(keep) {
     projectId: projectId,
     // admin extras
     note: '', billMonth: bahrainToday().slice(0, 7),
-    date: bahrainToday(), paidBy: '', supplier: '', supplierVAT: '', notes: ''
+    date: bahrainToday(), paidBy: '', supplier: '', supplierVAT: '', notes: '',
+    items: [], goesTo: '' // petty <-> goods (materials / tools)
   };
 }
 
@@ -167,6 +168,8 @@ function pettyRender() {
     (total > 0 ? '<div class="pt-vat-line">' + faE(faT('excl_vat')) + ' ' + pettyFmt(ex) + ' · VAT ' + pettyFmt(vat) + ' ' + faE(st.currency) + '</div>' : '') +
     (admin ? '<label class="pt-admin-vat">VAT amount (edit if the receipt differs) <input type="number" id="ptVatAmount" min="0" step="0.001" value="' + faE(st.vatAmount) + '" placeholder="' + pettyFmt(vat) + '"></label>' : '') +
     '</div>';
+
+  h += pgHtml(st);
 
   // 4. Paid with
   h += '<div class="pt-step"><div class="pt-q"><b>4</b> ' + faE(faT('paid_with')) + '</div><div class="pt-methods">' +
@@ -286,6 +289,7 @@ function pettyBind() {
     if (v) { st.voice = v; pettyRender(); }
   };
   document.getElementById('ptSave').onclick = pettySave;
+  pgBind(st);
   const bindInput = (id, key) => { const i = document.getElementById(id); if (i) i.onchange = () => { st[key] = i.value; if (key === 'vatAmount') pettyRender(); }; };
   [['ptDate', 'date'], ['ptPaidBy', 'paidBy'], ['ptSupplier', 'supplier'], ['ptSupplierVAT', 'supplierVAT'], ['ptNotes', 'notes'],
     ['ptNote', 'note'], ['ptVatAmount', 'vatAmount']].forEach(a => bindInput(a[0], a[1]));
@@ -370,13 +374,16 @@ async function pettySave() {
   if (rule === 'required' && !st.projectId) return pettyMsg(faT('need_project'));
   if (st.cat === 'other' && !st.voice && !String(st.note || '').trim()) return pettyMsg(faT('need_voice_or_note'));
   if (!(parseFloat(st.total) > 0)) return pettyMsg(faT('need_amount'));
+  const pgErr = pgCheck(st);
+  if (pgErr) return pettyMsg(pgErr);
   pettyMsg('');
   const admin = faIsAdmin();
   const payload = {
     type: 'PETTY', category: st.cat, projectId: rule === 'none' ? '' : st.projectId,
     billMonth: rule === 'none' ? st.billMonth : '', note: st.cat === 'other' ? st.note : '', total: parseFloat(st.total), currency: st.currency,
-    vatRate: pettyRate(st), method: st.method, files: [st.photo, st.voice].filter(Boolean)
+    vatRate: pettyRate(st), method: st.method, notes: (st.notes || '').trim(), files: [st.photo, st.voice].filter(Boolean)
   };
+  Object.assign(payload, pgPayload(st));
   if (admin) Object.assign(payload, {
     vatAmount: st.vatAmount, date: st.date, paidBy: st.paidBy, supplier: st.supplier, supplierVAT: st.supplierVAT,
     notes: st.notes
@@ -409,4 +416,124 @@ function pettyRecordFloat() {
       pettyLoad();
     } catch (e) { m.querySelector('#ptFlMsg').textContent = '📴 ' + faT('offline'); }
   };
+}
+
+// ------------------------------------------------------
+// Petty cash <-> goods: optional item lines (materials / tools) and where
+// the goods go. Saved as a Goods movement linked to the petty entry.
+// ------------------------------------------------------
+const PG_CATS = ['materials', 'tools'];
+const pgNum = (v) => { const n = parseFloat(v); return isNaN(n) ? null : n; };
+
+function pgSum(st) {
+  const lines = st.items || [];
+  if (!lines.length || lines.some(l => !(pgNum(l.qty) > 0) || pgNum(l.unitPrice) === null)) return null;
+  return lines.reduce((s, l) => s + pgNum(l.qty) * pgNum(l.unitPrice), 0);
+}
+
+// Same tolerance as the server: the total or the amount without VAT, +-0.05 or 2 %.
+function pgMatches(st, sum) {
+  const total = parseFloat(st.total) || 0;
+  if (!(total > 0) || sum === null) return null;
+  const ex = total / (1 + pettyRate(st));
+  const tol = Math.max(0.05, total * 0.02);
+  return Math.abs(sum - total) <= tol || Math.abs(sum - ex) <= tol;
+}
+
+function pgHolders(st) {
+  const me = 'Person:' + (faSession ? faSession.name : '');
+  const h = (typeof goodsInfoData !== 'undefined' && goodsInfoData && goodsInfoData.holders) || ['Store', me];
+  const out = [];
+  if (st.projectId) out.push('Site:' + st.projectId);
+  [me, 'Store'].concat(h).forEach(x => { if (out.indexOf(x) === -1) out.push(x); });
+  return out;
+}
+
+function pgHtml(st) {
+  if (PG_CATS.indexOf(st.cat) === -1) return '';
+  st.items = st.items || [];
+  const sum = pgSum(st), ok = pgMatches(st, sum);
+  let h = '<div class="pt-step pg-step"><div class="pt-q">📦 ' + faE(faT('pg_items_opt')) + '</div>';
+  h += st.items.map((l, i) => '<div class="pg-line"><div class="pg-name"><b>' + faE(l.name) + '</b>' + (l.code && l.code !== l.name ? ' <small>' + faE(l.code) + '</small>' : '') +
+      (l.isNew ? ' <span class="pg-new">🆕</span>' : '') + '<button type="button" class="pg-del" data-pgdel="' + i + '" aria-label="delete">🗑️</button></div>' +
+    '<div class="pg-nums"><label>' + faE(faT('pg_qty')) + '<input type="number" inputmode="decimal" min="0" step="any" data-pgq="' + i + '" value="' + faE(l.qty) + '"></label>' +
+    '<label>' + faE(faT('pg_unit')) + (l.isNew ? '<input type="text" maxlength="20" data-pgu="' + i + '" value="' + faE(l.unit) + '">' : '<span class="pg-unit">' + faE(l.unit || '–') + '</span>') + '</label>' +
+    '<label>' + faE(faT('pg_price')) + '<input type="number" inputmode="decimal" min="0" step="0.001" data-pgp="' + i + '" value="' + faE(l.unitPrice) + '"></label>' +
+    '<span class="pg-total" data-pgt="' + i + '">' + (pgNum(l.qty) > 0 && pgNum(l.unitPrice) !== null ? pettyFmt(pgNum(l.qty) * pgNum(l.unitPrice)) : '–') + '</span></div></div>').join('');
+  h += '<button type="button" class="fa-big fa-wide pg-add" id="pgAdd">➕<span>' + faE(faT(st.items.length ? 'g_add_item' : 'g_pick_item')) + '</span></button>';
+  if (st.items.length) {
+    h += '<div class="pg-sum ' + (ok === false ? 'bad' : ok ? 'ok' : '') + '" id="pgSum">' + pgSumText(st) + '</div>';
+    h += '<div class="pt-q pg-to-q">' + faE(faT('g_to')) + '</div><div class="pg-to">' + pgHolders(st).map(loc => '<button type="button" class="pg-dest' + (st.goesTo === loc ? ' on' : '') +
+      '" data-pgto="' + faE(loc) + '">' + faE(typeof goodsLocLabel === 'function' ? goodsLocLabel(loc) : loc) + '</button>').join('') + '</div>';
+  }
+  return h + '</div>';
+}
+
+function pgSumText(st) {
+  const sum = pgSum(st), ok = pgMatches(st, sum);
+  if (sum === null) return '';
+  return faE(faT('pg_sum')) + ' ' + pettyFmt(sum) + ' · ' + faE(faT('pg_receipt')) + ' ' + pettyFmt(parseFloat(st.total) || 0) + ' ' + faE(st.currency) +
+    (ok === false ? '<br>⚠️ ' + faE(faT('w_LINES_DIFF')) : ok ? ' ✅' : '');
+}
+
+function pgBind(st) {
+  const el = pettyEl();
+  if (!el) return;
+  const add = document.getElementById('pgAdd');
+  if (add) add.onclick = () => pgPickItem(st);
+  const live = () => {
+    (st.items || []).forEach((l, i) => { const t = el.querySelector('[data-pgt="' + i + '"]'); if (t) t.textContent = pgNum(l.qty) > 0 && pgNum(l.unitPrice) !== null ? pettyFmt(pgNum(l.qty) * pgNum(l.unitPrice)) : '–'; });
+    const s = document.getElementById('pgSum');
+    if (s) { const ok = pgMatches(st, pgSum(st)); s.className = 'pg-sum ' + (ok === false ? 'bad' : ok ? 'ok' : ''); s.innerHTML = pgSumText(st); }
+  };
+  el.querySelectorAll('[data-pgq]').forEach(x => x.oninput = () => { st.items[+x.dataset.pgq].qty = x.value; live(); });
+  el.querySelectorAll('[data-pgp]').forEach(x => x.oninput = () => { st.items[+x.dataset.pgp].unitPrice = x.value; live(); });
+  el.querySelectorAll('[data-pgu]').forEach(x => x.oninput = () => { st.items[+x.dataset.pgu].unit = x.value; });
+  el.querySelectorAll('[data-pgdel]').forEach(b => b.onclick = () => { st.items.splice(+b.dataset.pgdel, 1); pettyRender(); });
+  el.querySelectorAll('[data-pgto]').forEach(b => b.onclick = () => { st.goesTo = b.dataset.pgto; pettyRender(); });
+  // People / cars for "Where does it go?" (from the Goods tab data).
+  if (st.items && st.items.length && typeof goodsInfoData !== 'undefined' && !goodsInfoData && !window._pgLoading && navigator.onLine) {
+    window._pgLoading = true;
+    callAPI('fa_goods_info').then(r => { if (r && r.success) { goodsInfoData = r; pettyRender(); } }).catch(() => {});
+  }
+}
+
+function pgPickItem(st) {
+  const items = (window._inventoryData || []).map(i => ({ code: i.code || '', name: i.name || i.code, unit: i.unit || '' }));
+  const m = faOpenModal('<h3>📦 ' + faE(faT('g_pick_item')) + '</h3>' +
+    '<input class="g-input" id="pgSearch" placeholder="🔎 ' + faE(faT('g_search')) + '">' +
+    '<div class="g-pick-list">' + items.map((it, n) => '<button type="button" class="g-pick" data-n="' + n + '"><b>' + faE(it.name) + '</b><small>' +
+      faE(it.code !== it.name ? it.code : '') + '</small></button>').join('') + '</div>' +
+    '<button type="button" class="fa-big fa-wide g-new-item">✏️<span>' + faE(faT('g_not_listed')) + '</span></button>' +
+    '<button class="fa-big fa-wide fa-pp-cancel">✖️<span>' + faE(faT('cancel')) + '</span></button>');
+  const take = (it, isNew) => {
+    st.items.push({ code: it.code, name: it.name, unit: it.unit, qty: '1', unitPrice: '', isNew: !!isNew });
+    if (!st.goesTo) st.goesTo = pgHolders(st)[0];
+    faCloseModal(m); pettyRender();
+  };
+  m.querySelectorAll('.g-pick').forEach(b => b.onclick = () => take(items[+b.dataset.n], false));
+  m.querySelector('#pgSearch').oninput = (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    m.querySelectorAll('.g-pick').forEach(b => { const it = items[+b.dataset.n]; b.hidden = !!q && (it.name + ' ' + it.code).toLowerCase().indexOf(q) === -1; });
+  };
+  m.querySelector('.g-new-item').onclick = () => {
+    const name = (m.querySelector('#pgSearch').value || '').trim();
+    if (!name) { m.querySelector('#pgSearch').focus(); return; }
+    take({ code: '', name: name, unit: '' }, true);
+  };
+  m.querySelector('.fa-pp-cancel').onclick = () => faCloseModal(m);
+}
+
+// Checks before saving; returns an error text or ''.
+function pgCheck(st) {
+  if (PG_CATS.indexOf(st.cat) === -1 || !(st.items || []).length) return '';
+  if (st.items.some(l => !(pgNum(l.qty) > 0))) return faT('g_need_qty');
+  if (st.items.some(l => l.isNew && !String(l.unit || '').trim())) return faT('pg_need_unit');
+  if (!st.goesTo) return faT('g_need_to');
+  return '';
+}
+
+function pgPayload(st) {
+  if (PG_CATS.indexOf(st.cat) === -1 || !(st.items || []).length) return {};
+  return { goesTo: st.goesTo, items: st.items.map(l => ({ code: l.code, name: l.name, unit: l.unit, qty: pgNum(l.qty), unitPrice: pgNum(l.unitPrice) === null ? '' : pgNum(l.unitPrice) })) };
 }
