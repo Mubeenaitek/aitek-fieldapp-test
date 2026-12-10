@@ -41,7 +41,7 @@ function dashRender() {
   const el = document.getElementById('dashApp');
   const r = dashData;
   const c = r.crew || {}, j = r.jobs || {}, u = r.unbilled || {}, w = r.waiting || {};
-  const attention = (r.changes.count || 0) + (r.fuel.count || 0) + (r.petty.noReceipt || 0) + (w.deliveryNotes || 0) + (w.cprExpiring || 0) + (w.blockedTasks || 0);
+  const attention = (r.changes.count || 0) + (r.changes.missing || 0) + (r.fuel.count || 0) + (r.petty.noReceipt || 0) + (w.deliveryNotes || 0) + (w.cprExpiring || 0) + (w.blockedTasks || 0);
   let h = '<div class="db-head"><h3>📊 ' + faE(r.date.split('-').reverse().join('-')) + '</h3><button type="button" class="btn-secondary db-refresh">🔄 Refresh</button></div>' +
     '<div class="pt-strip">' +
     '<div class="pt-ins"><div class="pt-ins-v">▶️ ' + (c.working || 0) + '</div><div class="pt-ins-l">working · ✅ ' + (c.finished || 0) + ' done</div></div>' +
@@ -67,11 +67,20 @@ function dashRender() {
     '<div class="db-row">✅ ready to export: ' + Number(u.readyHours || 0).toFixed(2) + ' h · BHD ' + Number(u.readyAmount || 0).toFixed(3) + '</div>' +
     (u.problems ? '<div class="db-row db-bad">⚠️ ' + u.problems + ' line(s) to fix first</div>' : '') + '<div class="db-row"><small>📤 ' + (u.exported || 0) + ' already exported</small></div>'));
 
-  // Site changes (SIR)
+  // Site Instruction Records waiting for the customer (Sir.js)
   const ch = r.changes;
-  h += dashBox('⚠️ Site changes – confirm with customer (' + (ch.count || 0) + ')', 'daily', dashNA(ch) || ((ch.list.length ? ch.list.map(x => '<div class="db-row"><b>' + faE(x.date) + '</b> ' + faE(x.time) + ' · ' + faE(x.projectId) + ' · ' + faE(x.person) +
-    (x.file ? ' <a href="' + faE(x.file) + '" target="_blank" rel="noopener">📎</a>' : '') + (x.notes ? '<br><small>' + faE(x.notes) + '</small>' : '') + '</div>').join('') : '<p class="hint">None in the last 30 days.</p>') +
-    (ch.sirAutomated === false ? '<p class="hint">SIR documents are not made automatically yet – these are the raw site changes of the last 30 days.</p>' : '')), ch.count ? 'db-warn' : '');
+  const sirSt = { AWAITING_APPROVAL: '📝 Draft e-mailed to you – check and send', SENT: '📤 Sent – waiting for customer' };
+  h += dashBox('⚠️ Site changes (SIR) – awaiting customer (' + (ch.count || 0) + ')', 'daily', dashNA(ch) || ((ch.list && ch.list.length ? ch.list.map(x => '<div class="db-row db-sir">' +
+      '<b>' + faE(x.sirNo) + '</b> · ' + faE(x.date) + ' ' + faE(x.time) + ' · ' + faE(x.projectId) + ' · ' + faE(x.person) +
+      (x.pdfUrl ? ' <a href="' + faE(x.pdfUrl) + '" target="_blank" rel="noopener">📄 PDF</a>' : '') +
+      '<br><small>' + faE(sirSt[x.status] || x.status) + (x.description ? ' – ' + faE(x.description.slice(0, 160)) : '') + '</small>' +
+      '<div class="db-sir-btns">' + (x.status === 'AWAITING_APPROVAL' ? '<button type="button" data-sir="' + faE(x.sirNo) + '" data-st="SENT">📤 I sent it</button>' : '') +
+      '<button type="button" data-sir="' + faE(x.sirNo) + '" data-st="CONFIRMED">✅ Customer confirmed</button>' +
+      '<button type="button" data-sir="' + faE(x.sirNo) + '" data-st="REJECTED">❌ Rejected</button>' +
+      '<button type="button" data-sir="' + faE(x.sirNo) + '" data-st="CANCELLED">🗑️ Not needed</button></div></div>').join('')
+    : '<p class="hint">✅ Nothing waiting.</p>') +
+    (ch.missing ? '<div class="db-row"><button type="button" class="db-link db-sir-catch">🛠️ ' + ch.missing + ' site change(s) without a SIR – make them now</button></div>' : '') +
+    '<p class="hint">Nothing is ever sent to the customer by the app: you get each SIR by e-mail with a draft text, and send it yourself.</p>'), (ch.count || ch.missing) ? 'db-warn' : '');
 
   // Fuel
   const f = r.fuel;
@@ -98,4 +107,41 @@ function dashRender() {
   el.innerHTML = h;
   el.querySelector('.db-refresh').onclick = () => dashLoad();
   el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => dashGo(b.dataset.go));
+  el.querySelectorAll('[data-sir]').forEach(b => b.onclick = () => dashSirStatus(b.dataset.sir, b.dataset.st));
+  const cu = el.querySelector('.db-sir-catch');
+  if (cu) cu.onclick = async () => {
+    cu.disabled = true; cu.textContent = '⏳ Making SIRs…';
+    const r = await callAPI('fa_admin_sirCatchUp', { body: {} }).catch(e => ({ error: e.message }));
+    faToast(r && r.success ? '✅ ' + r.made.length + ' SIR(s) made' + (r.left ? ', ' + r.left + ' left' : '') : '❌ ' + ((r && r.error) || 'Error'), r && r.success ? 'ok' : 'err');
+    dashLoad();
+  };
+}
+
+// Admin records what happened with the customer (nothing is sent by the app).
+async function dashSirStatus(sirNo, st) {
+  const label = { SENT: 'Mark ' + sirNo + ' as sent to the customer?', REJECTED: 'Mark ' + sirNo + ' as rejected by the customer?', CANCELLED: 'Mark ' + sirNo + ' as not needed?' }[st];
+  let customerRef = '', note = '';
+  if (st === 'CONFIRMED') {
+    customerRef = await dashAsk('✅', 'Who confirmed ' + sirNo + ', and how?', 'e.g. Ali Hassan – e-mail 12/12', true);
+    if (customerRef === null) return;
+  } else {
+    if (!(await faConfirm('⚠️', label))) return;
+    if (st !== 'SENT') { note = await dashAsk('🗒️', 'Reason (optional)', '', false); if (note === null) return; }
+  }
+  const r = await callAPI('fa_admin_sirStatus', { body: { sirNo: sirNo, status: st, customerRef: customerRef, note: note } }).catch(e => ({ error: e.message }));
+  faToast(r && r.success ? '✅ ' + sirNo + ' updated' : '❌ ' + ((r && r.error) || 'Error'), r && r.success ? 'ok' : 'err');
+  dashLoad();
+}
+
+// Small text question in the app's own pop-up. null = cancelled.
+function dashAsk(icon, text, ph, required) {
+  return new Promise(resolve => {
+    const m = faOpenModal('<div class="fa-modal-icon">' + icon + '</div><div class="fa-modal-text">' + faE(text) + '</div>' +
+      '<input type="text" class="db-ask" maxlength="200" placeholder="' + faE(ph) + '" style="width:100%;font-size:16px;padding:10px;margin:10px 0">' +
+      '<div class="fa-modal-btns"><button class="fa-big fa-yes">✅<span>OK</span></button><button class="fa-big fa-no">✖️<span>' + faE(faT('cancel')) + '</span></button></div>');
+    const inp = m.querySelector('.db-ask');
+    inp.focus();
+    m.querySelector('.fa-yes').onclick = () => { const v = inp.value.trim(); if (required && !v) { inp.focus(); return; } faCloseModal(m); resolve(v); };
+    m.querySelector('.fa-no').onclick = () => { faCloseModal(m); resolve(null); };
+  });
 }

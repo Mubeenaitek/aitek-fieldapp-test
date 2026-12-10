@@ -87,6 +87,7 @@ function dailyRender() {
     const notes = [].concat(p.changes.map(c => Object.assign({ type: 'CHANGE' }, c)), p.notes).sort((a, b) => a.time < b.time ? -1 : 1);
     if (notes.length) h += '<h4>🗒️ Notes, voice and site changes</h4><div class="dl-notes">' + notes.map(n => '<div class="dl-note ' + n.type.toLowerCase() + '">' +
       '<span class="dl-note-t">' + faE(n.time) + '</span> ' + ({ CHANGE: '⚠️ Site change', PROBLEM: '❌ Problem', NOTE: '🗒️ Note' })[n.type] + ' · ' + faE(n.person) + ' ' + dailyFilesHtml(n.files) +
+      (n.sir ? ' <a class="dl-sir" href="' + faE(n.sir.url) + '" target="_blank" rel="noopener">📄 ' + faE(n.sir.no) + '</a> <small>' + faE(({ AWAITING_APPROVAL: 'draft to you', SENT: 'sent', CONFIRMED: '✅ confirmed', REJECTED: '❌ rejected', CANCELLED: 'not needed' })[n.sir.status] || n.sir.status) + '</small>' : (n.type === 'CHANGE' ? ' <small>(no SIR yet)</small>' : '')) +
       (n.text ? '<div class="dl-note-text">' + faE(n.text) + '</div>' : (n.files.some(f => f.kind === 'voice') ? '<div class="hint">Translation will appear here once voice translation is switched on.</div>' : '')) + '</div>').join('') + '</div>';
     // Outside workers
     if (p.outside.length) h += '<h4>🧑‍🔧 Outside workers</h4><div class="fa-scope-wrap"><table class="fuel-table"><tr><th>Name</th><th>Company</th><th>In</th><th>Out</th><th>Hours</th></tr>' +

@@ -594,3 +594,8 @@ body:not(.fa-admin) .tabs .tab-btn { padding: 8px 2px; font-size: 13px; white-sp
 .db-chip.warn { background: #fff4e0; color: #8a5300; }
 .db-chip.off { background: #f2f2f7; color: #6e6e73; }
 .db-link { display: block; width: 100%; text-align: left; border: none; background: #f7f7f9; border-radius: 10px; padding: 10px; margin-bottom: 6px; font-size: 14px; cursor: pointer; font-family: inherit; }
+/* SIR rows on the Dashboard */
+.db-sir-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.db-sir-btns button { border: 1px solid #d2d2d7; background: #fff; border-radius: 8px; padding: 6px 10px; font-size: 13px; cursor: pointer; }
+.db-sir-btns button[data-st="CONFIRMED"] { background: #e8f7ee; border-color: #9fd8b3; }
+.dl-sir { font-weight: 600; }
