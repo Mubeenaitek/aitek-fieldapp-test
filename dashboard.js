@@ -41,7 +41,7 @@ function dashRender() {
   const el = document.getElementById('dashApp');
   const r = dashData;
   const c = r.crew || {}, j = r.jobs || {}, u = r.unbilled || {}, w = r.waiting || {};
-  const attention = (r.changes.count || 0) + (r.changes.missing || 0) + (r.fuel.count || 0) + (r.petty.noReceipt || 0) + (w.deliveryNotes || 0) + (w.cprExpiring || 0) + (w.blockedTasks || 0) + ((r.leave && r.leave.pending) || 0);
+  const attention = (r.changes.count || 0) + (r.changes.missing || 0) + (r.fuel.count || 0) + (r.petty.noReceipt || 0) + (w.deliveryNotes || 0) + (w.cprExpiring || 0) + (w.blockedTasks || 0) + ((r.leave && r.leave.pending) || 0) + ((r.reports && r.reports.overdue) || 0);
   let h = '<div class="db-head"><h3>📊 ' + faE(r.date.split('-').reverse().join('-')) + '</h3><button type="button" class="btn-secondary db-refresh">🔄 Refresh</button></div>' +
     '<div class="pt-strip">' +
     '<div class="pt-ins"><div class="pt-ins-v">▶️ ' + (c.working || 0) + '</div><div class="pt-ins-l">working · ✅ ' + (c.finished || 0) + ' done</div></div>' +
@@ -95,6 +95,28 @@ function dashRender() {
         (x.decidedBy ? '<br><small>' + faE(x.decidedBy) + ' ' + faE(x.decidedAt) + (x.adminNote ? ' – ' + faE(x.adminNote) : '') + '</small>' : '')) + '</div>').join('')
     : '<p class="hint">No leave requests.</p>'), lv.pending ? 'db-warn' : '');
 
+  // Service reports: invoice-ready (mark invoiced – nothing goes to Manager.io from here) and pending items
+  const sr = r.reports || {};
+  const srWait = { MAIN_CONTRACTOR: '🏗️ main contractor', CUSTOMER: '🏢 customer', SUPPLIER: '📦 supplier', OTHER_TRADE: '🔌 other trade', AITEK: '🛠️ AITEK' };
+  const srSt = { COMPLETED: '✅ completed', READY_HANDOVER: '🤝 ready for handover', PENDING_ITEMS: '📌 with pending items', ON_HOLD: '⏸️ on hold', REVISIT: '🔁 revisit', IN_PROGRESS: '📈 in progress' };
+  const srBill = { CALLOUT: 'call-out', PER_HOUR: 'per hour', PER_DAY: 'per day', FIXED: 'fixed scope', AMC: 'AMC (no charge)' };
+  const srKind = { SERVICE: '📋', PROGRESS: '📈', FINAL: '🏁', TIMESHEET: '🕒' };
+  h += dashBox('🧾 Invoice-ready (' + (sr.readyCount || 0) + ')', '', dashNA(sr) || ((sr.ready || []).length ? sr.ready.map(x => '<div class="db-row">' + srKind[x.kind] + ' <b>' + faE(x.srNo) + '</b> ' + faE(x.projectId) +
+      ' · ' + faE(x.to.split('-').reverse().join('/')) + (x.status ? ' · ' + (srSt[x.status] || faE(x.status)) : '') + ' · ' + faE(srBill[x.billingType] || x.billingType) +
+      ' · <b>' + (x.amount === null ? '<span class="db-chip bad">no rate</span>' : 'BHD ' + x.amount.toFixed(3)) + '</b>' + (x.cost !== null && x.amount !== null ? ' <small>(cost ' + x.cost.toFixed(3) + ')</small>' : '') +
+      '<div class="db-btns"><button type="button" class="btn-secondary" data-srpdf="' + faE(x.srNo) + '" data-which="internal">📄 Internal</button>' +
+      '<button type="button" class="btn-secondary" data-srpdf="' + faE(x.srNo) + '" data-which="">📤 Customer copy</button>' +
+      '<button type="button" class="btn-secondary" data-srinv="' + faE(x.srNo) + '">🧾 Invoiced</button>' +
+      '<button type="button" class="btn-secondary" data-srnb="' + faE(x.srNo) + '">🚫 Not billable</button></div></div>').join('')
+    : '<p class="hint">Nothing waiting to be invoiced.</p>') + '<p class="hint">Make the invoice in Manager.io yourself, then press 🧾 Invoiced.</p>', sr.readyCount ? 'db-warn' : '');
+  h += dashBox('📌 Pending items to follow up (' + (sr.pendingCount || 0) + ')', '', dashNA(sr) || ((sr.pending || []).length ? sr.pending.map(x => '<div class="db-row">' + (x.overdue ? '<span class="db-chip bad">overdue</span> ' : '') +
+      '<b>' + faE(x.projectId) + '</b> ' + (srWait[x.waitingOn] || faE(x.waitingOn)) + ': ' + faE(x.text || '') + (x.voiceUrl ? ' <a href="' + faE(x.voiceUrl) + '" target="_blank" rel="noopener">🎤 voice</a>' : '') +
+      '<br><small>' + faE(x.srNo) + ' · ' + faE(x.by) + (x.expected ? ' · expected ' + faE(x.expected.split('-').reverse().join('/')) : ' · no date, ' + x.age + ' day(s)') + '</small>' +
+      '<div class="db-btns"><button type="button" class="btn-secondary" data-srclose="' + faE(x.itemId) + '">✅ Done – close</button></div></div>').join('')
+    : '<p class="hint">✅ No open items.</p>'), sr.overdue ? 'db-warn' : '');
+  h += dashBox('💼 Project billing (Service Report)', '', '<div class="db-bill"><select id="dbBillProj"><option value="">— project —</option>' +
+    (window._faProjects || []).map(p => '<option value="' + faE(p.projectId) + '">' + faE(p.projectId + ' · ' + faShortName(p.projectId, p.name)) + '</option>').join('') + '</select><div id="dbBillForm"></div></div>');
+
   // Fuel
   const f = r.fuel;
   h += dashBox('⛽ Fuel – unusual fills (30 days)', 'petrol', dashNA(f) || (f.list.length ? f.list.map(x => '<div class="db-row"><b>' + faE(x.car) + '</b> ' + faE(x.date) + ' · ' +
@@ -122,6 +144,12 @@ function dashRender() {
   el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => dashGo(b.dataset.go));
   el.querySelectorAll('[data-sir]').forEach(b => b.onclick = () => dashSirStatus(b.dataset.sir, b.dataset.st));
   el.querySelectorAll('[data-leave]').forEach(b => b.onclick = () => dashLeaveDecide(b.dataset.leave, b.dataset.lst));
+  el.querySelectorAll('[data-srpdf]').forEach(b => b.onclick = () => srShare(b.dataset.srpdf, b.dataset.which));
+  el.querySelectorAll('[data-srinv]').forEach(b => b.onclick = () => dashSrInvoiced(b.dataset.srinv, false));
+  el.querySelectorAll('[data-srnb]').forEach(b => b.onclick = () => dashSrInvoiced(b.dataset.srnb, true));
+  el.querySelectorAll('[data-srclose]').forEach(b => b.onclick = () => dashSrClose(b.dataset.srclose));
+  const bp = el.querySelector('#dbBillProj');
+  if (bp) bp.onchange = () => dashBilling(bp.value);
   const cu = el.querySelector('.db-sir-catch');
   if (cu) cu.onclick = async () => {
     cu.disabled = true; cu.textContent = '⏳ Making SIRs…';
@@ -129,6 +157,45 @@ function dashRender() {
     faToast(r && r.success ? '✅ ' + r.made.length + ' SIR(s) made' + (r.left ? ', ' + r.left + ' left' : '') : '❌ ' + ((r && r.error) || 'Error'), r && r.success ? 'ok' : 'err');
     dashLoad();
   };
+}
+
+// Service report invoiced (number of the Manager.io invoice typed by the admin) or not billable.
+async function dashSrInvoiced(srNo, notBillable) {
+  const ref = notBillable ? await dashAsk('🚫', srNo + ' is not billable – why?', 'e.g. warranty', true) : await dashAsk('🧾', 'Manager.io invoice number for ' + srNo, 'e.g. INV-2026-123', true);
+  if (ref === null) return;
+  const r = await callAPI('fa_admin_srInvoiced', { body: { srNo: srNo, ref: ref, notBillable: notBillable } }).catch(e => ({ error: e.message }));
+  faToast(r && r.success ? '✅ ' + srNo : '❌ ' + ((r && r.error) || 'Error'), r && r.success ? 'ok' : 'err');
+  dashLoad();
+}
+
+async function dashSrClose(itemId) {
+  const note = await dashAsk('✅', 'Close ' + itemId + ' – what happened?', 'e.g. cameras installed 14/12', false);
+  if (note === null) return;
+  const r = await callAPI('fa_admin_srPendingClose', { body: { itemId: itemId, note: note } }).catch(e => ({ error: e.message }));
+  faToast(r && r.success ? '✅ ' + itemId + ' closed' : '❌ ' + ((r && r.error) || 'Error'), r && r.success ? 'ok' : 'err');
+  dashLoad();
+}
+
+// Billing type + rates per project (admin only; never shown to technicians).
+async function dashBilling(pid, set) {
+  const box = document.getElementById('dbBillForm');
+  if (!box) return;
+  if (!pid) { box.innerHTML = ''; return; }
+  box.innerHTML = '<p class="hint">⏳</p>';
+  const r = await callAPI('fa_admin_projectBilling', { body: set ? { projectId: pid, set: set } : { projectId: pid } }).catch(e => ({ error: e.message }));
+  if (!r || !r.success) { box.innerHTML = '<p class="hint">❌ ' + faE((r && r.error) || 'Error') + '</p>'; return; }
+  if (set) faToast('✅ ' + pid + ' billing saved', 'ok');
+  const v = x => x === null || x === undefined ? '' : x;
+  const opt = (list, cur) => list.map(o => '<option value="' + o[0] + '"' + (o[0] === cur ? ' selected' : '') + '>' + o[1] + '</option>').join('');
+  box.innerHTML = '<div class="form-row"><div class="form-group"><label>Billing type</label><select id="dbbType">' + opt([['', '—'], ['CALLOUT', 'Call-out / visit'], ['PER_HOUR', 'Per hour'], ['PER_DAY', 'Per day (manpower)'], ['FIXED', 'Fixed scope'], ['AMC', 'AMC visit']], r.billingType) + '</select></div>' +
+    '<div class="form-group"><label>Progress report</label><select id="dbbProg">' + opt([['', 'none (one Service Report)'], ['daily', 'daily'], ['weekly', 'weekly'], ['milestone', 'milestone']], r.progress) + '</select></div></div>' +
+    '<div class="form-row"><div class="form-group"><label>Hour rate, BHD</label><input id="dbbHour" type="number" step="0.001" min="0" value="' + v(r.hourRate) + '" placeholder="person BillRate"></div>' +
+    '<div class="form-group"><label>Day rate, BHD</label><input id="dbbDay" type="number" step="0.001" min="0" value="' + v(r.dayRate) + '"></div></div>' +
+    '<div class="form-row"><div class="form-group"><label>Fixed amount, BHD</label><input id="dbbFixed" type="number" step="0.001" min="0" value="' + v(r.fixedAmount) + '"></div>' +
+    '<div class="form-group"><label>Call-out fee, BHD</label><input id="dbbCall" type="number" step="0.001" min="0" value="' + v(r.calloutFee) + '"></div></div>' +
+    '<button type="button" class="btn" id="dbbSave">💾 Save</button>';
+  box.querySelector('#dbbSave').onclick = () => dashBilling(pid, { billingType: box.querySelector('#dbbType').value, progressReport: box.querySelector('#dbbProg').value,
+    hourRate: box.querySelector('#dbbHour').value, dayRate: box.querySelector('#dbbDay').value, fixedAmount: box.querySelector('#dbbFixed').value, calloutFee: box.querySelector('#dbbCall').value });
 }
 
 // Leave: approve (goes to the AITEK Jobs calendar, blocks jobs on those days) or reject.

@@ -644,3 +644,34 @@ body:not(.fa-admin) .tabs .tab-btn { padding: 8px 2px; font-size: 13px; white-sp
 .pg-dest.on { border-color: #1a56a8; background: #eef3fb; font-weight: 700; }
 .pg-new { font-size: 13px; }
 .g-newitem-row { display: flex; gap: 6px; margin-top: 4px; } .g-newitem-row .g-input { flex: 1; margin: 0; }
+
+/* Service report (report.js) */
+.sr-btn { background: #0b5cad; color: #fff; margin-top: 10px; }
+.fa-sr { text-align: left; max-width: 480px; }
+.fa-sr h3 { text-align: center; }
+.sr-proj { text-align: center; font-size: 16px; margin-bottom: 8px; }
+.sr-kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 6px; margin-bottom: 10px; }
+.sr-kind, .sr-st, .sr-w { border: 2px solid #c9d6ea; background: #fff; border-radius: 12px; padding: 8px 6px; font-size: 14px; font-weight: 700; color: #123; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 56px; }
+.sr-kind span, .sr-st span, .sr-w span { font-size: 22px; }
+.sr-kind { min-width: 0; }
+.sr-kind span { font-size: 13px; overflow-wrap: anywhere; line-height: 1.2; }
+.sr-kind.on, .sr-st.on, .sr-w.on { border-color: #0b5cad; background: #e3eefc; }
+.sr-known { background: #f3f6fb; border-radius: 12px; padding: 10px; margin-bottom: 10px; font-size: 15px; }
+.sr-known-h { font-weight: 700; margin-bottom: 6px; }
+.sr-crew, .sr-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.sr-crew span, .sr-chips span { background: #fff; border-radius: 10px; padding: 4px 8px; font-size: 14px; }
+.sr-open { background: #fff4e0; border-radius: 10px; padding: 6px 8px; font-size: 14px; }
+.sr-q { font-size: 17px; font-weight: 700; margin: 12px 0 6px; }
+.sr-status { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.sr-wait { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-bottom: 6px; }
+.sr-w { min-height: 48px; font-size: 12px; padding: 4px; }
+.sr-item { border: 1px dashed #c9d6ea; border-radius: 12px; padding: 8px; margin-bottom: 8px; }
+.sr-item-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 6px; font-size: 13px; }
+.sr-item-row input[type=date] { font-size: 14px; padding: 4px; }
+.sr-nocust { display: flex; align-items: center; gap: 8px; font-size: 15px; margin-bottom: 6px; }
+.sr-nocust input { width: 22px; height: 22px; }
+.sr-mine-h { font-weight: 700; margin-top: 12px; }
+.sr-mine { background: #eef3fb; border-radius: 12px; padding: 8px 10px; margin-top: 6px; font-size: 14px; }
+.sr-share { display: block; margin-top: 6px; width: 100%; }
+.db-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.db-btns .btn-secondary { padding: 4px 10px; font-size: 13px; }

@@ -791,7 +791,7 @@ async function faRefreshToday() {
     if (faTodayData && faTodayData.date !== date) faTodayData = { date, jobs: [], events: [], projects: faTodayData.projects || [] };
   }
   faRenderToday();
-  if (!faEveryone()) { faLoadMyMonth(); faLoadLeave(); }
+  if (!faEveryone()) { faLoadMyMonth(); faLoadLeave(); if (typeof srLoadMine === 'function') srLoadMine(); }
 }
 
 // ------------------------------------------------------
@@ -853,7 +853,7 @@ function faTaskText(t) {
 
 function faTypeIcon(type, kinds) {
   if (type === 'NOTE') return (kinds || []).indexOf('voice') !== -1 ? '🎤' : '📷';
-  return { START: '▶️', FINISH: '⏹️', DONE: '✅', PROBLEM: '❌', CHANGE: '⚠️', ABSENT: '🚫', LEAVE: '🗓️', UNDO: '↩️', PETTY: '💰', DELAY: '⏱️' }[type] || '•';
+  return { START: '▶️', FINISH: '⏹️', DONE: '✅', PROBLEM: '❌', CHANGE: '⚠️', ABSENT: '🚫', LEAVE: '🗓️', REPORT: '📋', UNDO: '↩️', PETTY: '💰', DELAY: '⏱️' }[type] || '•';
 }
 
 // Arrival: reasons asked (one tap, neutral wording) when START is later
@@ -998,7 +998,7 @@ function faRenderToday() {
       '<button class="fa-mid" data-act="PHOTO">📷<span>' + faE(faT('photo')) + '</span></button>' +
       '<button class="fa-mid fa-warn" data-act="CHANGE">⚠️<span>' + faE(faT('change')) + '</span></button>' +
       '<button class="fa-mid fa-note" data-act="NOTE">📝<span>' + faE(faT('note_btn')) + '</span></button>' +
-      '</div>' + (typeof wkOpen === 'function' && faIsTech() ? '<button class="fa-big fa-wide wk-btn" data-wk="1">👷<span>' + faE(faT('wk_btn')) +
+      '</div>' + (typeof srFlow === 'function' ? '<button class="fa-big fa-wide sr-btn" data-act="REPORT">📋<span>' + faE(faT('sr_btn')) + '</span></button>' : '') + (typeof wkOpen === 'function' && faIsTech() ? '<button class="fa-big fa-wide wk-btn" data-wk="1">👷<span>' + faE(faT('wk_btn')) +
         (typeof wkCountFor === 'function' && wkCountFor(c.projectId) ? ' (' + wkCountFor(c.projectId) + ')' : '') + '</span></button>' : '') + faScopeCardHtml(c.projectId);
     const notes = evs.filter(e => e.type === 'NOTE' || e.type === 'CHANGE');
     if (notes.length) {
@@ -1045,6 +1045,7 @@ async function faDelayReason(card, reason) {
 
 async function faAction(card, act, taskNo) {
   const base = { jobId: card.jobId || '', projectId: card.projectId };
+  if (act === 'REPORT') return srFlow(card.projectId);
   if (act === 'START') return faSend(Object.assign(base, { type: 'START' }));
   if (act === 'FINISH') {
     if (!(await faConfirm('⏹️', faT('finish_q')))) return;
@@ -1455,6 +1456,8 @@ async function faRenderAdminPanel() {
     '<div class="form-group"><label>Who</label><div class="crew-checkboxes" id="faJobPeople">' +
     techs.map(u => '<label class="fa-job-person"><input type="checkbox" value="' + faE(u.name) + '"> ' + faE(u.name) + ' (' + faE(u.lang) + ')' +
       ' <input type="time" class="fa-job-time" data-person="' + faE(u.name) + '" title="Customer timing (start)"></label>').join('') + '</div>' +
+    '<div class="form-group"><label>Billing type (for the Service Report)</label><select id="faJobBilling"><option value="">— as the project —</option>' +
+      [['CALLOUT', 'Call-out / visit'], ['PER_HOUR', 'Per hour'], ['PER_DAY', 'Per day (manpower)'], ['FIXED', 'Fixed scope'], ['AMC', 'AMC visit']].map(b => '<option value="' + b[0] + '">' + b[1] + '</option>').join('') + '</select></div>' +
     '<p class="hint">🕗 Start time = the customer\'s timing for that person (optional). It goes into the shared "AITEK Jobs" calendar with a reminder; ☕ a break alert is added 4 h after they press Start.</p></div>' +
     '<div class="form-group"><label>Tasks – English (one per line)</label><textarea id="faJobEn" rows="4" placeholder="Install 4 cameras in hall 1&#10;Pull Cat6 to rack"></textarea></div>' +
     '<div class="form-row"><div class="form-group"><label>Malayalam (optional, same lines)</label><textarea id="faJobMl" rows="4"></textarea></div>' +
@@ -1516,7 +1519,7 @@ async function faRenderAdminPanel() {
     document.querySelectorAll('#faJobPeople .fa-job-time').forEach(t => { if (t.value && persons.indexOf(t.dataset.person) !== -1) starts[t.dataset.person] = t.value; });
     e.target.disabled = true;
     try {
-      const body = { date: document.getElementById('faJobDate').value, projectId: document.getElementById('faJobProject').value, persons, tasks, starts };
+      const body = { date: document.getElementById('faJobDate').value, projectId: document.getElementById('faJobProject').value, persons, tasks, starts, billingType: document.getElementById('faJobBilling').value };
       let r = await callAPI('fa_admin_addJob', { body: body });
       // Approved leave on that day: warn, assign only if the admin says so.
       if (!r.success && r.code === 'ON_LEAVE') {
