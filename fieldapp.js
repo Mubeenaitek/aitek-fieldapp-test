@@ -655,7 +655,32 @@ function faTaskText(t) {
 
 function faTypeIcon(type, kinds) {
   if (type === 'NOTE') return (kinds || []).indexOf('voice') !== -1 ? '🎤' : '📷';
-  return { START: '▶️', FINISH: '⏹️', DONE: '✅', PROBLEM: '❌', CHANGE: '⚠️', ABSENT: '🚫', UNDO: '↩️', PETTY: '💰' }[type] || '•';
+  return { START: '▶️', FINISH: '⏹️', DONE: '✅', PROBLEM: '❌', CHANGE: '⚠️', ABSENT: '🚫', UNDO: '↩️', PETTY: '💰', DELAY: '⏱️' }[type] || '•';
+}
+
+// Arrival: reasons asked (one tap, neutral wording) when START is later
+// than the customer's timing + 10 min.
+const FA_DELAY_REASONS = [{ key: 'traffic', icon: '🚗' }, { key: 'client', icon: '🏢' }, { key: 'overrun', icon: '⏱️' },
+  { key: 'car', icon: '⛽' }, { key: 'other', icon: '🎤' }];
+const faMin = (hhmm) => { const m = String(hhmm || '').match(/^(\d{1,2}):(\d{2})/); return m ? +m[1] * 60 + +m[2] : null; };
+function faDelayOf(card, st) {
+  if (!card.scheduledStart || !st) return null;
+  const a = faMin(st.time), p = faMin(card.scheduledStart);
+  return a === null || p === null ? null : a - p;
+}
+
+// Worked minutes today from this person's own START / FINISH (server +
+// queue); an open START counts up to now.
+function faWorkedMin(events) {
+  const me = faSession ? faSession.name : '';
+  const list = events.filter(e => (e.type === 'START' || e.type === 'FINISH') && (!e.person || e.person === me))
+    .map(e => ({ type: e.type, m: faMin(e.time) })).filter(e => e.m !== null).sort((a, b) => a.m - b.m);
+  let total = 0, open = null;
+  list.forEach(e => {
+    if (e.type === 'START') { if (open === null) open = e.m; } else if (open !== null) { total += e.m - open; open = null; }
+  });
+  if (open !== null) { const n = new Date(Date.now() + 3 * 3600000); total += n.getUTCHours() * 60 + n.getUTCMinutes() - open; }
+  return Math.max(0, total);
 }
 const FA_STATUS_ICON = { saved: '✅', pending: '⏳', failed: '❌' };
 
@@ -667,7 +692,7 @@ function faEventsToday() {
   const local = faQueueCache.filter(r => (r.action || 'fa_event') === 'fa_event' && r.date === date && !ids.has(r.clientId)).map(r => {
     const t = new Date(r.createdAt);
     return {
-      type: r.type, jobId: r.jobId, projectId: r.projectId, taskNo: r.taskNo, clientId: r.clientId,
+      type: r.type, jobId: r.jobId, projectId: r.projectId, taskNo: r.taskNo, clientId: r.clientId, notes: (r.payload && r.payload.notes) || '',
       time: ('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2), status: r.status,
       kinds: r.kinds, person: r.user
     };
@@ -710,6 +735,13 @@ function faRenderToday() {
   });
 
   let html = '';
+  // Hours today vs 8 h
+  const worked = faWorkedMin(events), dayMin = ((faTodayData && faTodayData.dayHours) || 8) * 60;
+  if (!absent && events.some(e => e.type === 'START' && (!e.person || e.person === faSession.name))) {
+    html += '<div class="fa-hours"><div class="fa-hours-top"><span>⏱️ ' + faE(faT('hours_today')) + '</span><b>' + Math.floor(worked / 60) + 'h ' +
+      ('0' + worked % 60).slice(-2) + 'm / ' + (dayMin / 60) + 'h</b></div><div class="fa-hours-bar"><i style="width:' +
+      Math.min(100, Math.round(worked / dayMin * 100)) + '%" class="' + (worked > dayMin ? 'over' : '') + '"></i></div></div>';
+  }
   if (absent) html += '<div class="fa-absent-banner">🚫 ' + faE(faT('absent_done')) + ' ' + (FA_STATUS_ICON[absent.status] || '') + '</div>';
   if (!cards.length) html += '<div class="fa-empty">📭<br>' + faE(faT('no_jobs')) + '</div>';
 
@@ -724,11 +756,12 @@ function faRenderToday() {
     html += '<div class="fa-card' + (c.team ? ' fa-team' : '') + '" data-ci="' + ci + '">' +
       '<div class="fa-card-head"><div class="fa-pid">' + faE(c.projectId) +
       (c.team ? ' <span class="fa-team-badge">👥 ' + faE(faT('team')) + '</span>' : '') + '</div>' +
-      '<div class="fa-pname">' + faE(faShortName(c.projectId, c.projectName)) + '</div></div>' +
+      '<div class="fa-pname">' + faE(faShortName(c.projectId, c.projectName)) + '</div>' +
+      (c.scheduledStart ? '<div class="fa-planned">🕗 ' + faE(faT('planned', { t: c.scheduledStart })) + '</div>' : '') + '</div>' +
       '<div class="fa-state">' +
       (st ? '<span>▶️ ' + faE(faT('started', { t: st.time })) + ' ' + FA_STATUS_ICON[st.status] + '</span>' : '') +
       (fin ? '<span>⏹️ ' + faE(faT('finished', { t: fin.time })) + ' ' + FA_STATUS_ICON[fin.status] + '</span>' : '') +
-      '</div>' +
+      '</div>' + faDelayHtml(c, st, evs) +
       '<div class="fa-row2">' +
       '<button class="fa-big fa-start' + (st && !fin ? ' fa-dim' : '') + '" data-act="START">▶️<span>' + faE(faT('start')) + '</span></button>' +
       '<button class="fa-big fa-finish' + (!st ? ' fa-dim' : '') + '" data-act="FINISH">⏹️<span>' + faE(faT('finish')) + '</span></button>' +
@@ -772,7 +805,33 @@ function faRenderToday() {
   list.querySelectorAll('.fa-card').forEach(el => {
     const card = cards[+el.dataset.ci];
     el.querySelectorAll('[data-act]').forEach(b => b.onclick = () => faAction(card, b.dataset.act, b.dataset.task));
+    el.querySelectorAll('[data-reason]').forEach(b => b.onclick = () => faDelayReason(card, b.dataset.reason));
   });
+}
+
+// "+X min" after START, and the one-tap reason (once per job).
+function faDelayHtml(c, st, evs) {
+  const late = faDelayOf(c, st);
+  const limit = (faTodayData && faTodayData.lateMin) || 10;
+  if (late === null || late <= limit) return '';
+  const given = evs.filter(e => e.type === 'DELAY' && e.jobId === c.jobId).slice(-1)[0];
+  if (given) {
+    const r = FA_DELAY_REASONS.find(x => x.key === given.notes) || { icon: '⏱️', key: '' };
+    return '<div class="fa-late done">⏱️ +' + late + ' min' + (r.key ? ' · ' + r.icon + ' ' + faE(faT('r_' + r.key)) : '') + ' ' + (FA_STATUS_ICON[given.status] || '') + '</div>';
+  }
+  return '<div class="fa-late"><div class="fa-late-q">⏱️ +' + late + ' min · ' + faE(faT('late_q')) + '</div><div class="fa-reasons">' +
+    FA_DELAY_REASONS.map(r => '<button type="button" data-reason="' + r.key + '"><span>' + r.icon + '</span>' + faE(faT('r_' + r.key)) + '</button>').join('') +
+    '</div></div>';
+}
+
+async function faDelayReason(card, reason) {
+  let files = [];
+  if (reason === 'other') {
+    const v = await faRecordVoice('late_q', false);
+    if (v) files = [v];
+  }
+  // Notes holds the reason code (traffic / client / overrun / car / other).
+  return faSend({ jobId: card.jobId || '', projectId: card.projectId, type: 'DELAY', notes: reason, files });
 }
 
 async function faAction(card, act, taskNo) {
@@ -882,6 +941,19 @@ function faSwitchView(everyone) {
   faRefreshToday();
 }
 
+// Admin: planned vs actual start and the reason given (neutral).
+function faAdminArrival(j, pe) {
+  if (!j.scheduledStart) return '';
+  const st = pe.filter(e => e.type === 'START' && e.jobId === j.jobId)[0];
+  const late = faDelayOf(j, st);
+  const why = pe.filter(e => e.type === 'DELAY' && e.jobId === j.jobId).slice(-1)[0];
+  const r = why && FA_DELAY_REASONS.find(x => x.key === why.notes);
+  return '<div class="fa-arrival">🕗 planned ' + faE(j.scheduledStart) + (st ? ' · ▶️ ' + faE(st.time) : ' · not started') +
+    (late !== null && late > ((faTodayData && faTodayData.lateMin) || 10) ? ' · <b>+' + late + ' min</b>' +
+      (r ? ' · ' + r.icon + ' ' + faE(FA_I18N.en['r_' + r.key]) : ' · no reason yet') +
+      (why && why.fileUrl ? ' <a href="' + faE(why.fileUrl) + '" target="_blank" rel="noopener">🎤</a>' : '') : '') + '</div>';
+}
+
 function faRenderAdminToday() {
   const list = document.getElementById('faTodayList');
   const date = faTodayData ? faTodayData.date : bahrainToday();
@@ -901,7 +973,7 @@ function faRenderAdminToday() {
     const absent = pe.find(e => e.type === 'ABSENT');
     return '<div class="fa-card fa-admin-card"><div class="fa-card-head"><div class="fa-pid">' + (person === 'Team' ? '👥 ' : '👤 ') + faE(person) + '</div>' +
       (absent ? '<div class="fa-pname">🚫 Absent ' + faE(absent.time) + '</div>' : '') + '</div>' +
-      pj.map(j => '<div class="fa-admin-job"><b>' + faE(j.projectId) + '</b> ' + faE(j.projectName) +
+      pj.map(j => '<div class="fa-admin-job"><b>' + faE(j.projectId) + '</b> ' + faE(j.projectName) + faAdminArrival(j, pe) +
         '<ol>' + j.tasks.map(t => '<li>' + (t.status === 'Done' ? '✅' : t.status === 'Problem' ? '❌' : '⬜') + ' ' + faE(t.en || t.ml || t.bn) + '</li>').join('') + '</ol></div>').join('') +
       '<div class="fa-log">' + pe.map(e => '<span>' + faTypeIcon(e.type, e.fileUrl ? (/voice/i.test(e.fileUrl) ? ['voice'] : ['photo']) : []) + ' ' +
         faE(e.time) + ' ' + faE(e.projectId) + (e.taskNo !== '' ? ' #' + faE(e.taskNo) : '') +
@@ -938,11 +1010,17 @@ async function faRenderAdminPanel() {
     '<div class="form-row"><div class="form-group"><label>Date</label><input type="date" id="faJobDate" value="' + bahrainToday() + '"></div>' +
     '<div class="form-group"><label>Project</label><select id="faJobProject" class="fa-projectid-select"><option value="">— choose —</option></select></div></div>' +
     '<div class="form-group"><label>Who</label><div class="crew-checkboxes" id="faJobPeople">' +
-    techs.map(u => '<label><input type="checkbox" value="' + faE(u.name) + '"> ' + faE(u.name) + ' (' + faE(u.lang) + ')</label>').join('') + '</div></div>' +
+    techs.map(u => '<label class="fa-job-person"><input type="checkbox" value="' + faE(u.name) + '"> ' + faE(u.name) + ' (' + faE(u.lang) + ')' +
+      ' <input type="time" class="fa-job-time" data-person="' + faE(u.name) + '" title="Customer timing (start)"></label>').join('') + '</div>' +
+    '<p class="hint">🕗 Start time = the customer\'s timing for that person (optional). It goes into the shared "AITEK Jobs" calendar with a reminder; ☕ a break alert is added 4 h after they press Start.</p></div>' +
     '<div class="form-group"><label>Tasks – English (one per line)</label><textarea id="faJobEn" rows="4" placeholder="Install 4 cameras in hall 1&#10;Pull Cat6 to rack"></textarea></div>' +
     '<div class="form-row"><div class="form-group"><label>Malayalam (optional, same lines)</label><textarea id="faJobMl" rows="4"></textarea></div>' +
     '<div class="form-group"><label>Bengali (optional, same lines)</label><textarea id="faJobBn" rows="4"></textarea></div></div>' +
     '<button type="button" class="btn" id="faJobBtn">Assign</button><div id="faJobMsg" class="message"></div>' +
+    '<hr>' +
+    '<h3>📅 AITEK Jobs calendar</h3>' +
+    '<p class="hint">Shares the calendar (read-only) with each person\'s CalendarEmail in the Users tab. Run again after adding an email.</p>' +
+    '<button type="button" class="btn" id="faCalBtn">Share calendar</button><div id="faCalMsg" class="message"></div>' +
     '<hr>' +
     '<h3>🔑 Users & PINs</h3>' +
     '<p class="hint">Names, roles and languages are in the "Users" tab of the Sheet.</p>' +
@@ -984,17 +1062,33 @@ async function faRenderAdminPanel() {
     const n = Math.max(en.length, ml.length, bn.length);
     const tasks = [];
     for (let i = 0; i < n; i++) if (en[i] || ml[i] || bn[i]) tasks.push({ en: en[i] || '', ml: ml[i] || '', bn: bn[i] || '' });
-    const persons = Array.from(document.querySelectorAll('#faJobPeople input:checked')).map(c => c.value);
+    const persons = Array.from(document.querySelectorAll('#faJobPeople input[type=checkbox]:checked')).map(c => c.value);
+    const starts = {};
+    document.querySelectorAll('#faJobPeople .fa-job-time').forEach(t => { if (t.value && persons.indexOf(t.dataset.person) !== -1) starts[t.dataset.person] = t.value; });
     e.target.disabled = true;
     try {
       const r = await callAPI('fa_admin_addJob', { body: {
-        date: document.getElementById('faJobDate').value, projectId: document.getElementById('faJobProject').value, persons, tasks } });
+        date: document.getElementById('faJobDate').value, projectId: document.getElementById('faJobProject').value, persons, tasks, starts } });
       if (r.success) {
-        showMessage('faJobMsg', '✅ ' + r.message, 'success');
+        const cal = (r.calendar || []).filter(Boolean);
+        const calErr = cal.filter(c => c.error);
+        showMessage('faJobMsg', '✅ ' + r.message + (cal.length ? ' · 📅 ' + (cal.length - calErr.length) + ' calendar event(s)' : '') +
+          (calErr.length ? ' · ⚠️ calendar: ' + calErr[0].error : ''), calErr.length ? 'error' : 'success');
         ['faJobEn', 'faJobMl', 'faJobBn'].forEach(id => { document.getElementById(id).value = ''; });
         faRefreshToday();
       } else showMessage('faJobMsg', '❌ ' + r.error, 'error');
     } catch (err) { showMessage('faJobMsg', '❌ ' + err.message, 'error'); }
+    e.target.disabled = false;
+  };
+  document.getElementById('faCalBtn').onclick = async (e) => {
+    e.target.disabled = true;
+    showMessage('faCalMsg', '⏳ Sharing…', 'info');
+    try {
+      const r = await callAPI('fa_admin_calendarSetup');
+      showMessage('faCalMsg', r.success ? '✅ Shared with: ' + (r.shared.join(', ') || 'nobody new') +
+        (r.already.length ? ' · already: ' + r.already.join(', ') : '') + (r.noEmail.length ? ' · no CalendarEmail yet: ' + r.noEmail.join(', ') : '')
+        : '❌ ' + r.error, r.success ? 'success' : 'error');
+    } catch (err) { showMessage('faCalMsg', '❌ ' + err.message, 'error'); }
     e.target.disabled = false;
   };
   document.getElementById('faPinBtn').onclick = async () => {

@@ -340,3 +340,20 @@ body:not(.fa-admin) .tabs .tab-btn { padding: 8px 2px; font-size: 13px; white-sp
 .car-t-head th { text-align: left !important; background: #f2f6fb; padding-top: 8px; }
 .car-req { color: #c5221f; }
 .car-garage { font-size: 12px; color: #6e6e73; margin: -4px 0 4px; }
+/* Scheduling: planned start, hours today, arrival reason */
+.fa-planned { font-size: 14px; font-weight: 700; color: #0b5cad; margin-top: 2px; }
+.fa-hours { background: #fff; border-radius: 14px; padding: 10px 12px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+.fa-hours-top { display: flex; justify-content: space-between; font-size: 15px; margin-bottom: 6px; }
+.fa-hours-bar { height: 12px; background: #e5e5ea; border-radius: 6px; overflow: hidden; }
+.fa-hours-bar i { display: block; height: 100%; background: #34a853; border-radius: 6px; }
+.fa-hours-bar i.over { background: #f29900; }
+.fa-late { background: #fff7e6; border: 1px solid #f5c26b; border-radius: 12px; padding: 8px; margin: 6px 0; }
+.fa-late.done { font-size: 14px; font-weight: 600; color: #6b4b00; }
+.fa-late-q { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+.fa-reasons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.fa-reasons button { min-height: 52px; border: 2px solid #e0b252; background: #fff; border-radius: 12px; font-size: 14px; font-weight: 700;
+  cursor: pointer; display: flex; align-items: center; gap: 6px; padding: 4px 8px; text-align: left; }
+.fa-reasons button span { font-size: 22px; }
+.fa-arrival { font-size: 13px; color: #3a3a3c; margin: 2px 0 4px; }
+.fa-job-person { display: inline-flex; align-items: center; gap: 4px; margin-right: 10px; }
+.fa-job-time { width: 105px; padding: 4px !important; }
