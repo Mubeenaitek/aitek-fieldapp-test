@@ -269,6 +269,7 @@ function applyCustomerProjectFilter(code, searchInputId, listId) {
 function filterProjectDropdownByCustomerCode(code, searchInputId, listId, hiddenSelectId) {
   resetSearchDropdown(searchInputId, hiddenSelectId);
   applyCustomerProjectFilter(code, searchInputId, listId);
+  if (typeof faSyncCustomerFromLegacy === 'function') faSyncCustomerFromLegacy(searchInputId, code);
 }
 
 // ======================================================
@@ -385,6 +386,8 @@ function populateAllDropdowns(data) {
 
   // --- Material rows (inventory) ---
   populateMaterialRows(data.inventory);
+  // Re-apply the chosen project's scope after a refresh (fieldapp.js)
+  if (typeof faCascadeAll === 'function') setTimeout(faCascadeAll, 0);
 
   // Also store inventory/customers for later use in dynamically added rows
   window._inventoryData = data.inventory;
@@ -495,7 +498,7 @@ function addMaterialRow() {
   if (!container) return;
   const div = document.createElement('div');
   div.className = 'material-row';
-  const inventory = window._inventoryData || [];
+  const inventory = typeof faItemsFor === 'function' ? faItemsFor('daily') : (window._inventoryData || []);
   const opts = inventory.map(item => ({ value: item.code, label: item.name + (item.code ? ' (' + item.code + ')' : '') }));
   const listId = 'matList_' + Date.now();
   div.innerHTML = `
@@ -1363,7 +1366,7 @@ function addSerialItemBlock() {
     handleSerialItemScan(this, div);
   });
 
-  initSerialItemDropdown(div, window._inventoryData || []);
+  initSerialItemDropdown(div, typeof faItemsFor === 'function' ? faItemsFor('serial') : (window._inventoryData || []));
   renumberSerialItemBlocks();
 }
 

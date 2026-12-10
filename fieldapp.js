@@ -611,18 +611,112 @@ function faSelectTab(tab) {
 }
 
 async function faLoadProjectsForForms() {
-  let projects = [];
-  try {
-    const r = await callAPI('fa_projects');
-    if (r && r.success) projects = r.projects.slice().sort((a, b) => a.projectId.localeCompare(b.projectId));
-  } catch (e) { return; }
-  window._faProjects = projects;
-  document.querySelectorAll('.fa-projectid-select').forEach(sel => {
-    const cur = sel.value;
-    sel.innerHTML = '<option value="">— none —</option>' + projects.map(p =>
-      '<option value="' + faE(p.projectId) + '">' + faE(p.projectId + ' · ' + p.name) + '</option>').join('');
-    sel.value = cur;
+  let r = null;
+  try { r = await callAPI('fa_projects'); } catch (e) { /* offline: last copy */ }
+  const key = faStoreKey('fa_projects_cache');
+  if (r && r.success) localStorage.setItem(key, JSON.stringify(r));
+  else { try { r = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { r = null; } }
+  if (!r || !r.success) return;
+  window._faProjects = r.projects.slice().sort((a, b) => a.projectId.localeCompare(b.projectId));
+  window._faCustomers = r.customers || [];
+  window._faScope = r.scope || {};
+  faCascadeAll();
+}
+
+// ------------------------------------------------------
+// Customer -> Project -> Items (every form with a Project ID dropdown)
+// ------------------------------------------------------
+// A Customer dropdown is put in front of each .fa-projectid-select; picking
+// a customer leaves only their projects (one project = chosen for you).
+// Picking a project fills in its customer. On Daily and Serial the item
+// lists then show only that project's approved scope (ProjectItems tab),
+// with a "Show all items" link; a project with no scope loaded keeps the
+// full item list.
+const FA_ITEM_FORMS = { dailyProjectId: 'daily', serialProjectId: 'serial' };
+const faShowAllItems = {};
+const faCustLabel = (c) => c.code + (c.name ? ' · ' + c.name : '');
+const faProjOf = (pid) => (window._faProjects || []).find(p => p.projectId === pid) || null;
+
+function faCascadeAll() { document.querySelectorAll('.fa-projectid-select').forEach(faCascadeInit); }
+
+function faCascadeInit(sel) {
+  if (!sel || !window._faProjects) return;
+  if (sel.dataset.ph === undefined) sel.dataset.ph = sel.options[0] ? sel.options[0].textContent : '— none —';
+  let cs = sel.previousElementSibling;
+  if (!cs || !cs.classList.contains('fa-customer-select')) {
+    cs = document.createElement('select');
+    cs.className = 'fa-customer-select';
+    cs.setAttribute('aria-label', 'Customer');
+    sel.parentNode.insertBefore(cs, sel);
+    cs.addEventListener('change', () => faFillProjects(sel, cs.value, true));
+  }
+  if (!sel.dataset.cascade) {
+    sel.dataset.cascade = '1';
+    sel.addEventListener('change', () => {
+      const p = faProjOf(sel.value);
+      if (p && cs.value !== p.customer) { cs.value = p.customer; faFillProjects(sel, p.customer, false); }
+      faScopeApply(sel);
+    });
+  }
+  const cur = sel.value || '';
+  const cust = (faProjOf(cur) || {}).customer || cs.value || '';
+  cs.innerHTML = '<option value="">👤 ' + faE(faT('all_customers')) + '</option>' +
+    (window._faCustomers || []).map(c => '<option value="' + faE(c.code) + '">' + faE(faCustLabel(c)) + '</option>').join('');
+  cs.value = cust;
+  faFillProjects(sel, cust, false);
+  sel.value = cur;
+  faScopeApply(sel);
+}
+
+function faFillProjects(sel, cust, userChange) {
+  const cur = sel.value;
+  const list = (window._faProjects || []).filter(p => !cust || p.customer === cust);
+  sel.innerHTML = '<option value="">' + faE(sel.dataset.ph || '— none —') + '</option>' + list.map(p =>
+    '<option value="' + faE(p.projectId) + '">' + faE(p.projectId + ' · ' + faShortName(p.projectId, p.name)) + '</option>').join('');
+  sel.value = list.some(p => p.projectId === cur) ? cur : '';
+  if (userChange && list.length === 1) sel.value = list[0].projectId;
+  if (userChange) sel.dispatchEvent(new Event('change'));
+}
+
+// Items for a form: the chosen project's approved scope, else everything.
+function faItemsFor(form) {
+  const inv = window._inventoryData || [];
+  const sel = document.getElementById(form + 'ProjectId');
+  const scope = sel && sel.value ? (window._faScope || {})[sel.value] : null;
+  if (!scope || !scope.length || faShowAllItems[form]) return inv;
+  const byCode = {};
+  inv.forEach(i => { if (i.code) byCode[String(i.code).toUpperCase()] = i; });
+  return scope.map(s => {
+    const i = s.code ? byCode[s.code.toUpperCase()] : null;
+    return { code: s.code || s.name, name: (i ? i.name : s.name), key: i ? i.key : '' };
   });
+}
+
+function faScopeApply(sel) {
+  const form = FA_ITEM_FORMS[sel.id];
+  if (!form) return;
+  const items = faItemsFor(form);
+  const opts = items.map(i => ({ value: i.code || i.name, label: i.name + (i.code && i.code !== i.name ? ' (' + i.code + ')' : '') }));
+  if (form === 'daily') document.querySelectorAll('#materialContainer .material-search').forEach(inp => { inp.dataset.options = JSON.stringify(opts); });
+  if (form === 'serial' && typeof refreshSerialItemDropdowns === 'function') refreshSerialItemDropdowns(items);
+  let hint = sel.parentNode.querySelector('.fa-scope-hint');
+  if (!hint) { hint = document.createElement('div'); hint.className = 'fa-scope-hint'; sel.insertAdjacentElement('afterend', hint); }
+  const scope = sel.value ? (window._faScope || {})[sel.value] : null;
+  if (!sel.value) { hint.innerHTML = ''; return; }
+  if (!scope || !scope.length) { hint.innerHTML = '📦 ' + faE(faT('scope_none')); return; }
+  hint.innerHTML = (faShowAllItems[form] ? '📦 ' + faE(faT('scope_all')) : '📋 ' + faE(faT('scope_only', { n: scope.length }))) +
+    ' · <a href="#" class="fa-link">' + faE(faT(faShowAllItems[form] ? 'scope_back' : 'scope_show_all')) + '</a>';
+  hint.querySelector('a').onclick = (e) => { e.preventDefault(); faShowAllItems[form] = !faShowAllItems[form]; faScopeApply(sel); };
+}
+
+// Old Manager.io customer search on Daily / Serial: keep the new picker in step.
+function faSyncCustomerFromLegacy(searchInputId, code) {
+  const sel = document.getElementById(String(searchInputId).replace('ProjectSearch', 'ProjectId'));
+  if (!sel || !window._faProjects) return;
+  const cs = sel.previousElementSibling;
+  const c = String(code || '').trim().toUpperCase();
+  if (!cs || !cs.classList.contains('fa-customer-select') || !(window._faCustomers || []).some(x => x.code === c)) return;
+  if (cs.value !== c) { cs.value = c; faFillProjects(sel, c, true); }
 }
 
 // ------------------------------------------------------
@@ -1153,6 +1247,7 @@ async function faRenderAdminPanel() {
     } catch (err) { showMessage('faJobMsg', '❌ ' + err.message, 'error'); }
     e.target.disabled = false;
   };
+  faCascadeInit(document.getElementById('faJobProject'));
   document.getElementById('faMonthSel').onchange = (e) => faLoadMonthAll(e.target.value);
   faLoadMonthAll(document.getElementById('faMonthSel').value);
   document.getElementById('faCalBtn').onclick = async (e) => {

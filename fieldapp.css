@@ -387,3 +387,12 @@ body:not(.fa-admin) .tabs .tab-btn { padding: 8px 2px; font-size: 13px; white-sp
 .fa-month-table td, .fa-month-table th { text-align: center; white-space: nowrap; }
 .fa-month-table td:first-child { text-align: left; }
 .fa-month-all { overflow-x: auto; max-width: 100%; }
+/* Customer -> Project -> Items */
+.fa-customer-select { display: block; width: 100%; margin-bottom: 6px; min-height: 44px; font-size: 16px; }
+.fa-scope-hint { font-size: 14px; margin-top: 6px; color: #3a3a3c; }
+.fa-scope-hint:empty { display: none; }
+.fa-cust-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; }
+.fa-cust-chip { flex: 0 0 auto; border: 2px solid #d1d1d6; background: #fff; border-radius: 14px; padding: 6px 12px; min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 15px; }
+.fa-cust-chip small { font-size: 11px; color: #6e6e73; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fa-cust-chip.on { border-color: #0b5cad; background: #e8f1fb; }
+.fa-proj-btn[hidden] { display: none; }

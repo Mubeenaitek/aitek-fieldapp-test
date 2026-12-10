@@ -308,8 +308,13 @@ function pettyPickProject() {
   const projects = (window._faProjects || []).slice().sort((a, b) => a.projectId.localeCompare(b.projectId));
   const todayIds = ((typeof faTodayData !== 'undefined' && faTodayData && faTodayData.jobs) || []).map(j => j.projectId);
   const ordered = projects.filter(p => todayIds.indexOf(p.projectId) !== -1).concat(projects.filter(p => todayIds.indexOf(p.projectId) === -1));
-  const m = faOpenModal('<h3>📁 ' + faE(faT('choose_project')) + '</h3><div class="fa-proj-list">' +
-    ordered.map((p, i) => '<button class="fa-proj-btn" data-i="' + i + '"><b>' + (todayIds.indexOf(p.projectId) !== -1 ? '⭐ ' : '') + (p.country === 'SA' ? '🇸🇦 ' : '') + faE(p.projectId) + '</b><span>' +
+  // Customer chips first (only customers with open projects), then projects.
+  const custs = (window._faCustomers || []).filter(c => ordered.some(p => p.customer === c.code));
+  const m = faOpenModal('<h3>📁 ' + faE(faT('choose_project')) + '</h3>' +
+    (custs.length > 1 ? '<div class="fa-cust-chips"><button class="fa-cust-chip on" data-c="">👤 ' + faE(faT('all_customers')) + '</button>' +
+      custs.map(c => '<button class="fa-cust-chip" data-c="' + faE(c.code) + '"><b>' + faE(c.code) + '</b>' + (c.name ? '<small>' + faE(c.name) + '</small>' : '') + '</button>').join('') + '</div>' : '') +
+    '<div class="fa-proj-list">' +
+    ordered.map((p, i) => '<button class="fa-proj-btn" data-c="' + faE(p.customer || '') + '" data-i="' + i + '"><b>' + (todayIds.indexOf(p.projectId) !== -1 ? '⭐ ' : '') + (p.country === 'SA' ? '🇸🇦 ' : '') + faE(p.projectId) + '</b><span>' +
       faE(faShortName(p.projectId, p.name)) + '</span></button>').join('') + '</div>' +
     '<button class="fa-big fa-wide fa-pp-cancel">✖️<span>' + faE(faT('cancel')) + '</span></button>');
   m.querySelectorAll('.fa-proj-btn').forEach(b => b.onclick = () => {
@@ -318,6 +323,10 @@ function pettyPickProject() {
     localStorage.setItem(faStoreKey('fa_petty_pid_' + (faSession ? faSession.name : '')), pettyState.projectId);
     faCloseModal(m);
     pettyRender();
+  });
+  m.querySelectorAll('.fa-cust-chip').forEach(ch => ch.onclick = () => {
+    m.querySelectorAll('.fa-cust-chip').forEach(x => x.classList.toggle('on', x === ch));
+    m.querySelectorAll('.fa-proj-btn').forEach(b => { b.hidden = !!ch.dataset.c && b.dataset.c !== ch.dataset.c; });
   });
   m.querySelector('.fa-pp-cancel').onclick = () => faCloseModal(m);
 }
