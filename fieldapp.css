@@ -599,3 +599,5 @@ body:not(.fa-admin) .tabs .tab-btn { padding: 8px 2px; font-size: 13px; white-sp
 .db-sir-btns button { border: 1px solid #d2d2d7; background: #fff; border-radius: 8px; padding: 6px 10px; font-size: 13px; cursor: pointer; }
 .db-sir-btns button[data-st="CONFIRMED"] { background: #e8f7ee; border-color: #9fd8b3; }
 .dl-sir { font-weight: 600; }
+.dl-diary { font-size: 14px; line-height: 1.8; }
+.dl-diary button { margin-top: 6px; }

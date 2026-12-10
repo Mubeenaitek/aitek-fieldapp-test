@@ -101,10 +101,11 @@ function dailyRender() {
     // Remarks (admin, add only)
     h += '<h4>💬 Remarks</h4>' + (p.remarks.length ? p.remarks.map(m => '<div class="dl-remark">' + faE(m.text) + ' <small>— ' + faE(m.by) + ', ' + faE(m.at) + '</small></div>').join('') : '') +
       '<div class="dl-addrem"><textarea rows="2" class="dl-remtext" data-p="' + pi + '" placeholder="Add a remark (cannot be edited later)"></textarea>' +
-      '<button type="button" class="btn-secondary dl-remsave" data-p="' + pi + '">➕ Add remark</button></div></div>';
+      '<button type="button" class="btn-secondary dl-remsave" data-p="' + pi + '">➕ Add remark</button></div>' + dailyDiaryHtml(p, pi) + '</div>';
   });
   el.innerHTML = h;
   dailyBindHead(el);
+  el.querySelectorAll('.dl-diarymake').forEach(b => b.onclick = () => dailyDiaryMake(b, dailyData.projects[+b.dataset.p], b.dataset.v === '1'));
   el.querySelectorAll('.dl-remsave').forEach(b => b.onclick = async () => {
     const p = dailyData.projects[+b.dataset.p];
     const ta = el.querySelector('.dl-remtext[data-p="' + b.dataset.p + '"]');
@@ -118,4 +119,24 @@ function dailyRender() {
       dailyLoad();
     } catch (e) { faToast(navigator.onLine ? '❌ ' + e.message : '📴 ' + faT('offline'), 'warn'); b.disabled = false; }
   });
+}
+
+// Site Diary PDF (Diary.js): made at 21:00, never overwritten. The admin can
+// make it now, or a new version (v2 ...) after adding a remark.
+function dailyDiaryHtml(p, pi) {
+  const list = (dailyData.diaries || {})[p.projectId] || [];
+  const links = list.map(d => '<a href="' + faE(d.url) + '" target="_blank" rel="noopener">📄 Site Diary' + (d.version > 1 ? ' v' + d.version : '') + '</a> <small>' + faE(d.by + ', ' + d.at) + '</small>').join('<br>');
+  return '<h4>📘 Site Diary (PDF in 02 Site Diary)</h4><div class="dl-diary">' + (links || '<span class="hint">Not made yet – made automatically at 21:00.</span>') +
+    '<div><button type="button" class="btn-secondary dl-diarymake" data-p="' + pi + '" data-v="' + (list.length ? 1 : 0) + '">' + (list.length ? '➕ Make a new version (the old one stays)' : '📘 Make diary now') + '</button></div></div>';
+}
+
+async function dailyDiaryMake(b, p, newVersion) {
+  if (newVersion && !(await faConfirm('📘', 'Make a new version of the ' + dailyData.date + ' Site Diary for ' + p.projectId + '? The old one is kept.'))) return;
+  b.disabled = true; b.textContent = '⏳ Making PDF…';
+  try {
+    const r = await callAPI('fa_admin_diaryMake', { body: { date: dailyData.date, projectId: p.projectId, newVersion: newVersion } });
+    if (!r || !r.success) throw new Error((r && r.error) || 'Error');
+    faToast(r.skipped ? 'ℹ️ Already made' : '✅ Site Diary' + (r.version > 1 ? ' v' + r.version : '') + ' saved', 'ok');
+    dailyLoad();
+  } catch (e) { faToast(navigator.onLine ? '❌ ' + e.message : '📴 ' + faT('offline'), 'warn'); dailyLoad(); }
 }
