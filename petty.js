@@ -220,7 +220,8 @@ function pettyAdminHtml() {
       (c.cashInHand === null ? '<span class="hint">no cash-given record</span>' : '<b' + (c.cashInHand < 0 ? ' class="pt-neg"' : '') + '>' + pettyFmt(c.cashInHand) + '</b>') +
       '</td></tr>').join('') + '</table>' +
     '<button type="button" class="btn btn-secondary" id="ptFloatBtn">➕ Record cash given to someone</button>' +
-    '<p class="hint">In hand = cash given − expenses paid in cash. Nobody has a cash-given record yet in the old data, so it shows once you record one.</p></div>';
+    '<p class="hint">In hand = cash given − expenses paid in cash.' +
+    ((s.cash || []).some(c => c.cashInHand !== null) ? '' : ' Nobody has a cash-given record yet, so it shows once you record one.') + '</p></div>';
   h += '<div class="pt-panel"><h4>⚠️ Warnings (last 60 days)</h4>' + ((s.warnings || []).length ? '<table class="pt-table"><tr><th>Date</th><th>Who</th><th>BHD</th><th>What</th><th>Check</th></tr>' +
     s.warnings.map(w => '<tr><td>' + faE(String(w.day || '–').split('-').reverse().join('-')) + '</td><td>' + faE(w.paidBy) + '</td><td>' + pettyFmt(w.total) + '</td>' +
       '<td>' + faE(w.category) + (w.projectId ? '<br><small>' + faE(w.projectId) + '</small>' : '') + '</td><td>' + w.flags.map(flagText).join('<br>') + '</td></tr>').join('') + '</table>'

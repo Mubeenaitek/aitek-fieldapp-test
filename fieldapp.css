@@ -234,22 +234,23 @@ body:not(.fa-admin) .tabs .tab-btn { padding: 8px 2px; font-size: 13px; white-sp
    Petty Cash (petty.js) - same language as the Job Card
    ========================================================= */
 #pettyApp { max-width: 640px; margin: 0 auto; }
-.pt-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+.pt-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
 .pt-ins { background: #fff; border-radius: 14px; padding: 10px 6px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
 .pt-ins-v { font-size: 18px; font-weight: 800; color: #0b5cad; line-height: 1.2; word-break: break-word; }
 .pt-ins-l { font-size: 12px; font-weight: 600; color: #3a3a3c; margin-top: 2px; line-height: 1.25; }
 .pt-ins-x { font-size: 11px; color: #8a8a8e; }
 .pt-ins-warn .pt-ins-v { color: #c5221f; }
-.pt-form { background: rgba(255,255,255,0.85); border-radius: 18px; padding: 12px; }
+.pt-form { background: rgba(255,255,255,0.85); border-radius: 18px; padding: 10px 8px; }
 .pt-step { margin-bottom: 16px; }
 .pt-q { font-size: 17px; font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
 .pt-q b { display: inline-block; min-width: 26px; height: 26px; border-radius: 13px; background: #0b5cad; color: #fff;
   text-align: center; font-size: 14px; line-height: 26px; }
-.pt-cats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.pt-cats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .pt-cat, .pt-method, .pt-media-btn {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 76px;
   border-radius: 14px; border: 2px solid transparent; background: rgba(118,118,128,0.10); cursor: pointer;
-  font-size: 13px; font-weight: 600; color: #1c1c1e; padding: 6px 4px; line-height: 1.2; text-align: center; }
+  font-size: 13px; font-weight: 600; color: #1c1c1e; padding: 6px 2px; line-height: 1.2; text-align: center;
+  min-width: 0; overflow-wrap: break-word; }
 .pt-cat.on, .pt-method.on { border-color: #0b5cad; background: #e8f0fe; color: #0b5cad; }
 .pt-ico { font-size: 28px; line-height: 1; }
 .pt-project { width: 100%; min-height: 64px; border-radius: 14px; border: 2px dashed #8a8a8e; background: #fff; cursor: pointer;
@@ -269,8 +270,8 @@ body:not(.fa-admin) .tabs .tab-btn { padding: 8px 2px; font-size: 13px; white-sp
 .pt-reading { margin-top: 6px; font-size: 14px; font-weight: 600; color: #0b5cad; }
 .pt-admin-vat { display: block; margin-top: 8px; font-size: 13px; color: #3a3a3c; }
 .pt-admin-vat input { width: 120px; margin-left: 6px; }
-.pt-methods { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.pt-media { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pt-methods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.pt-media { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .pt-media-btn { min-height: 96px; font-size: 15px; }
 .pt-media-btn.on { border-color: #1e8e3e; background: #e3f6e8; }
 .pt-media-btn img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; }
