@@ -601,3 +601,7 @@ body:not(.fa-admin) .tabs .tab-btn { padding: 8px 2px; font-size: 13px; white-sp
 .dl-sir { font-weight: 600; }
 .dl-diary { font-size: 14px; line-height: 1.8; }
 .dl-diary button { margin-top: 6px; }
+/* ML / BN / EN switch at the top */
+.fa-lang-switch { display: inline-flex; gap: 2px; background: rgba(0,0,0,.06); border-radius: 999px; padding: 2px; margin-right: 6px; vertical-align: middle; }
+.fa-lang-btn { border: none; background: transparent; border-radius: 999px; padding: 4px 8px; font-size: 13px; font-weight: 600; color: #444; cursor: pointer; min-width: 40px; }
+.fa-lang-btn.active { background: #0b5cad; color: #fff; }

@@ -468,7 +468,7 @@ function faShowNames(message) {
 // the server locks that user for 5 minutes and the pad shows a countdown.
 let faPinKeyHandler = null;
 function faShowPin(user, message) {
-  faLangPreview = user.lang;
+  faLangPreview = localStorage.getItem(faStoreKey('fa_lang_' + user.name)) || user.lang;
   const box = document.getElementById('faLogin');
   let pin = '', busy = false, locked = false, lockTimer = null;
   box.innerHTML = '<div class="fa-pin-who">👤 ' + faE(user.name) + '</div>' +
@@ -528,8 +528,9 @@ function faShowPin(user, message) {
     } catch (e) { r = { success: false, code: 'NET' }; }
     busy = false;
     if (r.success) {
-      faSession = { token: r.token, name: r.name, role: r.role, lang: r.lang, usesCar: !!r.usesCar };
+      faSession = { token: r.token, name: r.name, role: r.role, lang: r.lang, ownLang: r.ownLang || r.lang, usesCar: !!r.usesCar };
       faSaveSession();
+      localStorage.setItem(faStoreKey('fa_lang_' + r.name), r.lang);
       localStorage.setItem(faStoreKey('fa_name'), r.name);
       faStartApp();
       return;
@@ -586,6 +587,8 @@ function faStartApp() {
   document.body.classList.toggle('fa-admin', faIsAdmin());
   document.getElementById('faTitle').textContent = faT('app_title');
   document.getElementById('faUserChip').textContent = '👤 ' + faSession.name;
+  faRenderLangSwitch();
+  faSendLangChoice();
 
   // Technicians: Job Card + Petrol/Petty/Serial. The old Daily tab and the
   // other office tabs are admin-only.
@@ -605,6 +608,34 @@ function faStartApp() {
   if (typeof loadDropdowns === 'function') loadDropdowns(); // old tabs' lists
   if (typeof fuelInit === 'function') fuelInit();          // cars, fuel prices, mileage
   if (faIsAdmin()) faRenderAdminPanel();
+}
+
+// ML / BN / EN switch (top of every screen). Remembered on this phone and in
+// the Users sheet (UiLang); the person's own language stays the default.
+const FA_LANGS = [['ml', 'മ ML', 'മലയാളം'], ['bn', 'বা BN', 'বাংলা'], ['en', 'EN', 'English']];
+function faRenderLangSwitch() {
+  const box = document.getElementById('faLangSwitch');
+  if (!box) return;
+  box.innerHTML = FA_LANGS.map(([k, label, full]) => '<button type="button" class="fa-lang-btn' + (k === faLang() ? ' active' : '') + '" data-lang="' + k + '" title="' + full + '" aria-label="' + full + '">' + label + '</button>').join('');
+  box.querySelectorAll('.fa-lang-btn').forEach(b => b.onclick = () => faSetLang(b.dataset.lang));
+}
+
+function faSetLang(lang) {
+  if (!faSession || lang === faLang()) return;
+  faSession.lang = lang;
+  faSaveSession();
+  localStorage.setItem(faStoreKey('fa_lang_' + faSession.name), lang);
+  localStorage.setItem(faStoreKey('fa_lang_unsent'), lang); // sent to the sheet when online
+  location.reload();
+}
+
+async function faSendLangChoice() {
+  const lang = localStorage.getItem(faStoreKey('fa_lang_unsent'));
+  if (!lang || !faSession) return;
+  try {
+    const r = await callAPI('fa_setLang', { body: { lang: lang } });
+    if (r && r.success) localStorage.removeItem(faStoreKey('fa_lang_unsent'));
+  } catch (e) { /* offline: try again next start */ }
 }
 
 function faSelectTab(tab) {
