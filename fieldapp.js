@@ -791,7 +791,7 @@ async function faRefreshToday() {
     if (faTodayData && faTodayData.date !== date) faTodayData = { date, jobs: [], events: [], projects: faTodayData.projects || [] };
   }
   faRenderToday();
-  if (!faEveryone()) faLoadMyMonth();
+  if (!faEveryone()) { faLoadMyMonth(); faLoadLeave(); }
 }
 
 // ------------------------------------------------------
@@ -811,10 +811,14 @@ async function faLoadMyMonth() {
 
 // Day-by-day colour bar (shared with the admin table).
 function faMonthBar(m, small) {
-  return '<div class="fa-mbar' + (small ? ' small' : '') + '">' + m.days.map(d => '<i class="' + (d.level || (d.absent ? 'absent' : 'off')) +
+  const leave = m.leave || [];
+  return '<div class="fa-mbar' + (small ? ' small' : '') + '">' + m.days.map(d => '<i class="' + (d.level || (d.leave ? 'leave' : d.absent ? 'absent' : 'off')) +
     (d.friday ? ' fri' : '') + (d.holiday ? ' hol' : '') + '" title="' + d.date + (d.worked ? ' · ' + faHm(d.min) : d.absent ? ' · absent' : '') + '"></i>').join('') +
     // rest of the month (future days) as empty cells so the bar is the full month
-    '<i class="future"></i>'.repeat(Math.max(0, new Date(+m.month.slice(0, 4), +m.month.slice(5, 7), 0).getDate() - m.days.length)) + '</div>';
+    Array.from({ length: Math.max(0, new Date(+m.month.slice(0, 4), +m.month.slice(5, 7), 0).getDate() - m.days.length) }, (_, i) => {
+      const date = m.month + '-' + String(m.days.length + i + 1).padStart(2, '0');
+      return '<i class="future' + (leave.indexOf(date) !== -1 ? ' leave' : '') + '" title="' + date + '"></i>';
+    }).join('') + '</div>';
 }
 
 function faRenderMyMonth() {
@@ -833,10 +837,10 @@ function faRenderMyMonth() {
     '<div class="fa-mstats">' + stat(t.daysWorked, faT('days_worked')) + stat(faHm(t.minutes), faT('total_hours')) +
       stat(faHm(t.avgMin), faT('avg_day')) + stat(faHm(t.overMin), faT('over_8')) + '</div>' +
     '<div class="fa-mchips">' + chip('🌅', t.earlyDays, faT('early_days')) + chip('🌙', t.lateDays, faT('late_days')) +
-      chip('🕌', t.fridayDays, faT('friday_days')) + chip('🎉', t.holidayDays, faT('holiday_days')) + '</div>' +
+      chip('🕌', t.fridayDays, faT('friday_days')) + chip('🎉', t.holidayDays, faT('holiday_days')) + (t.leaveDays ? chip('🗓️', t.leaveDays, faT('leave_days')) : '') + '</div>' +
     faMonthBar(m) +
     '<div class="fa-mlegend"><span><i class="light"></i>' + faE(faT('lv_light')) + '</span><span><i class="normal"></i>' + faE(faT('lv_normal')) +
-      '</span><span><i class="heavy"></i>' + faE(faT('lv_heavy')) + '</span></div>' +
+      '</span><span><i class="heavy"></i>' + faE(faT('lv_heavy')) + '</span>' + (t.leaveDays ? '<span><i class="leave"></i>' + faE(faT('leave_days')) + '</span>' : '') + '</div>' +
     (m.prev && (m.prev.minutes || t.minutes) ? '<div class="fa-mvs">' + (diff >= 0 ? '▲ ' : '▼ ') + faHm(Math.abs(diff)) + ' ' + faE(faT('vs_last')) + '</div>' : '') +
     (t.paidMin !== undefined ? '<div class="fa-mpay">💵 ' + faE(faT('paid_hours')) + ': <b>' + faHm(t.paidMin) + '</b></div>' : '') +
     '<div class="fa-mthanks">' + faE(faT(t.daysWorked ? 'thanks' : 'thanks_none', { name: first })) + '</div>';
@@ -849,7 +853,7 @@ function faTaskText(t) {
 
 function faTypeIcon(type, kinds) {
   if (type === 'NOTE') return (kinds || []).indexOf('voice') !== -1 ? '🎤' : '📷';
-  return { START: '▶️', FINISH: '⏹️', DONE: '✅', PROBLEM: '❌', CHANGE: '⚠️', ABSENT: '🚫', UNDO: '↩️', PETTY: '💰', DELAY: '⏱️' }[type] || '•';
+  return { START: '▶️', FINISH: '⏹️', DONE: '✅', PROBLEM: '❌', CHANGE: '⚠️', ABSENT: '🚫', LEAVE: '🗓️', UNDO: '↩️', PETTY: '💰', DELAY: '⏱️' }[type] || '•';
 }
 
 // Arrival: reasons asked (one tap, neutral wording) when START is later
@@ -917,6 +921,9 @@ function faRenderToday() {
   absentBtn.style.display = absent ? 'none' : '';
   absentBtn.innerHTML = '🚫<span>' + faE(faT('absent')) + '</span>';
   document.getElementById('faOtherBtn').innerHTML = '➕<span>' + faE(faT('other_project')) + '</span>';
+  const lvBtn = document.getElementById('faLeaveBtn');
+  if (lvBtn) { lvBtn.style.display = faIsTech() ? '' : 'none'; lvBtn.innerHTML = '🗓️<span>' + faE(faT('leave_btn')) + '</span>'; }
+  faRenderLeave();
 
   // Cards: assigned jobs, then projects started without a job.
   const cards = (faTodayData && faTodayData.jobs || []).map(j => Object.assign({ adhoc: false }, j));
@@ -1139,6 +1146,59 @@ function faChangeFlow(base) {
 async function faAbsentToday() {
   if (!(await faConfirm('🚫', faT('absent_q')))) return;
   faSend({ type: 'ABSENT', jobId: '', projectId: '' });
+}
+
+// 🗓️ Request leave (one day or a range). The admin approves on the Dashboard.
+const FA_LEAVE_REASONS = [{ k: 'SICK', icon: '🤒' }, { k: 'PERSONAL', icon: '👤' }, { k: 'EMERGENCY', icon: '🚨' }, { k: 'OTHER', icon: '📝' }];
+let faLeaveData = null;
+
+function faLeaveFlow() {
+  const tomorrow = new Date(new Date(bahrainToday() + 'T12:00:00Z').getTime() + 864e5).toISOString().slice(0, 10);
+  let reason = '', voice = null;
+  const m = faOpenModal('<h3>🗓️ ' + faE(faT('leave_btn')) + '</h3>' +
+    '<div class="fa-leave-dates"><label>' + faE(faT('leave_from')) + '<input type="date" id="faLvFrom" value="' + tomorrow + '"></label>' +
+    '<label>' + faE(faT('leave_to')) + '<input type="date" id="faLvTo" value="' + tomorrow + '"></label></div>' +
+    '<div class="fa-leave-q">' + faE(faT('leave_reason')) + '</div><div class="fa-leave-reasons">' +
+    FA_LEAVE_REASONS.map(x => '<button type="button" class="fa-lv-r" data-r="' + x.k + '"><span>' + x.icon + '</span>' + faE(faT('lr_' + x.k.toLowerCase())) + '</button>').join('') + '</div>' +
+    '<button class="fa-big fa-wide fa-lv-voice">🎤<span>' + faE(faT('voice')) + '</span></button>' +
+    '<div class="fa-lv-voice-ok" style="display:none">🎤 ✅</div>' + faNoteBoxHtml('faLvNote', '') +
+    '<div class="fa-rec-msg fa-lv-msg" style="display:none"></div>' +
+    '<div class="fa-modal-btns"><button class="fa-big fa-yes">✅<span>' + faE(faT('send')) + '</span></button>' +
+    '<button class="fa-big fa-no">✖️<span>' + faE(faT('cancel')) + '</span></button></div>');
+  const from = m.querySelector('#faLvFrom'), to = m.querySelector('#faLvTo'), msg = m.querySelector('.fa-lv-msg');
+  from.onchange = () => { if (!to.value || to.value < from.value) to.value = from.value; };
+  m.querySelectorAll('.fa-lv-r').forEach(b => b.onclick = () => { reason = b.dataset.r; m.querySelectorAll('.fa-lv-r').forEach(x => x.classList.toggle('on', x === b)); });
+  m.querySelector('.fa-lv-voice').onclick = async () => {
+    const v = await faRecordVoice('voice_title', false);
+    if (v) { voice = v; m.querySelector('.fa-lv-voice-ok').style.display = ''; }
+  };
+  m.querySelector('.fa-no').onclick = () => faCloseModal(m);
+  m.querySelector('.fa-yes').onclick = async () => {
+    const err = !from.value ? 'leave_need_date' : to.value && to.value < from.value ? 'leave_bad_range' : !reason ? 'leave_need_reason' : '';
+    if (err) { msg.textContent = faT(err); msg.style.display = ''; return; }
+    faCloseModal(m);
+    await faEnqueue({ type: 'LEAVE', from: from.value, to: to.value || from.value, reason: reason, note: m.querySelector('#faLvNote').value.trim(), files: voice ? [voice] : [] }, 'fa_leave_request');
+    faToast('🗓️ ' + faT('leave_sent'), 'ok');
+    setTimeout(faLoadLeave, 4000);
+  };
+}
+
+async function faLoadLeave() {
+  if (!faSession || faEveryone() || !navigator.onLine) return faRenderLeave();
+  try { const r = await callAPI('fa_leave_mine'); if (r && r.success) faLeaveData = r.requests; } catch (e) { /* keep last */ }
+  faRenderLeave();
+}
+
+// Own requests (upcoming / recent) under the button.
+function faRenderLeave() {
+  const el = document.getElementById('faLeaveList');
+  if (!el) return;
+  const today = bahrainToday();
+  const list = (faLeaveData || []).filter(x => x.to >= today || x.status === 'PENDING').slice(0, 5);
+  const st = { PENDING: '⏳ ' + faT('leave_pending'), APPROVED: '✅ ' + faT('leave_approved'), REJECTED: '✖️ ' + faT('leave_rejected') };
+  const d = s => s.split('-').reverse().slice(0, 2).join('/');
+  el.innerHTML = list.map(x => '<div class="fa-leave-item ' + x.status.toLowerCase() + '">🗓️ <b>' + d(x.from) + (x.to !== x.from ? ' → ' + d(x.to) : '') + '</b> · ' +
+    faE(faT('lr_' + x.reason.toLowerCase())) + ' <span>' + faE(st[x.status] || x.status) + '</span></div>').join('');
 }
 
 function faPickOtherProject() {
@@ -1456,8 +1516,13 @@ async function faRenderAdminPanel() {
     document.querySelectorAll('#faJobPeople .fa-job-time').forEach(t => { if (t.value && persons.indexOf(t.dataset.person) !== -1) starts[t.dataset.person] = t.value; });
     e.target.disabled = true;
     try {
-      const r = await callAPI('fa_admin_addJob', { body: {
-        date: document.getElementById('faJobDate').value, projectId: document.getElementById('faJobProject').value, persons, tasks, starts } });
+      const body = { date: document.getElementById('faJobDate').value, projectId: document.getElementById('faJobProject').value, persons, tasks, starts };
+      let r = await callAPI('fa_admin_addJob', { body: body });
+      // Approved leave on that day: warn, assign only if the admin says so.
+      if (!r.success && r.code === 'ON_LEAVE') {
+        if (await faConfirm('🗓️', 'On approved leave on ' + r.date + ': ' + r.onLeave.join(', ') + '. Assign anyway?')) r = await callAPI('fa_admin_addJob', { body: Object.assign({ allowLeave: true }, body) });
+        else r = { success: false, error: 'Not assigned – on approved leave: ' + r.onLeave.join(', ') };
+      }
       if (r.success) {
         const cal = (r.calendar || []).filter(Boolean);
         const calErr = cal.filter(c => c.error);

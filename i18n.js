@@ -107,6 +107,10 @@ const FA_I18N = {
     tab_petrol: '🚗 Car',
     tab_petty: '💰 Petty',
     note_opt: '📝 Note (optional)', note_hint: 'Write if you want – or use 🎤', note_btn: 'Note', note_task: 'Note for task {n}', note_saved: 'Note saved',
+    leave_btn: 'Request leave', leave_from: 'First day', leave_to: 'Last day', leave_reason: 'Reason',
+    lr_sick: 'Sick', lr_personal: 'Personal', lr_emergency: 'Emergency', lr_other: 'Other',
+    leave_need_date: 'Pick the day', leave_bad_range: 'Last day is before the first day', leave_need_reason: 'Pick a reason',
+    leave_sent: 'Leave request sent', leave_pending: 'Waiting', leave_approved: 'Approved', leave_rejected: 'Not approved', leave_days: 'Leave days',
     tab_serial: '🔢 Serial'
   },
 
@@ -212,6 +216,10 @@ const FA_I18N = {
     tab_petrol: '🚗 കാർ',
     tab_petty: '💰 ചെലവ്',
     note_opt: '📝 കുറിപ്പ് (വേണമെങ്കിൽ)', note_hint: 'വേണമെങ്കിൽ എഴുതുക – അല്ലെങ്കിൽ 🎤', note_btn: 'കുറിപ്പ്', note_task: 'ജോലി {n} – കുറിപ്പ്', note_saved: 'കുറിപ്പ് സേവ് ചെയ്തു',
+    leave_btn: 'ലീവ് ചോദിക്കുക', leave_from: 'ആദ്യ ദിവസം', leave_to: 'അവസാന ദിവസം', leave_reason: 'കാരണം',
+    lr_sick: 'അസുഖം', lr_personal: 'സ്വകാര്യം', lr_emergency: 'അടിയന്തരം', lr_other: 'മറ്റുള്ളവ',
+    leave_need_date: 'ദിവസം തിരഞ്ഞെടുക്കുക', leave_bad_range: 'അവസാന ദിവസം ആദ്യ ദിവസത്തിന് മുമ്പാണ്', leave_need_reason: 'കാരണം തിരഞ്ഞെടുക്കുക',
+    leave_sent: 'ലീവ് അപേക്ഷ അയച്ചു', leave_pending: 'കാത്തിരിക്കുന്നു', leave_approved: 'അനുവദിച്ചു', leave_rejected: 'അനുവദിച്ചില്ല', leave_days: 'ലീവ് ദിവസങ്ങൾ',
     tab_serial: '🔢 സീരിയൽ'
   },
 
@@ -317,6 +325,10 @@ const FA_I18N = {
     tab_petrol: '🚗 গাড়ি',
     tab_petty: '💰 খরচ',
     note_opt: '📝 নোট (ঐচ্ছিক)', note_hint: 'চাইলে লিখুন – অথবা 🎤', note_btn: 'নোট', note_task: 'কাজ {n} – নোট', note_saved: 'নোট সেভ হয়েছে',
+    leave_btn: 'ছুটি চাই', leave_from: 'প্রথম দিন', leave_to: 'শেষ দিন', leave_reason: 'কারণ',
+    lr_sick: 'অসুস্থ', lr_personal: 'ব্যক্তিগত', lr_emergency: 'জরুরি', lr_other: 'অন্যান্য',
+    leave_need_date: 'দিন বেছে নিন', leave_bad_range: 'শেষ দিন প্রথম দিনের আগে', leave_need_reason: 'কারণ বেছে নিন',
+    leave_sent: 'ছুটির আবেদন পাঠানো হয়েছে', leave_pending: 'অপেক্ষায়', leave_approved: 'অনুমোদিত', leave_rejected: 'অনুমোদিত হয়নি', leave_days: 'ছুটির দিন',
     tab_serial: '🔢 সিরিয়াল'
   }
 };

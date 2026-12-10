@@ -41,7 +41,7 @@ function dashRender() {
   const el = document.getElementById('dashApp');
   const r = dashData;
   const c = r.crew || {}, j = r.jobs || {}, u = r.unbilled || {}, w = r.waiting || {};
-  const attention = (r.changes.count || 0) + (r.changes.missing || 0) + (r.fuel.count || 0) + (r.petty.noReceipt || 0) + (w.deliveryNotes || 0) + (w.cprExpiring || 0) + (w.blockedTasks || 0);
+  const attention = (r.changes.count || 0) + (r.changes.missing || 0) + (r.fuel.count || 0) + (r.petty.noReceipt || 0) + (w.deliveryNotes || 0) + (w.cprExpiring || 0) + (w.blockedTasks || 0) + ((r.leave && r.leave.pending) || 0);
   let h = '<div class="db-head"><h3>📊 ' + faE(r.date.split('-').reverse().join('-')) + '</h3><button type="button" class="btn-secondary db-refresh">🔄 Refresh</button></div>' +
     '<div class="pt-strip">' +
     '<div class="pt-ins"><div class="pt-ins-v">▶️ ' + (c.working || 0) + '</div><div class="pt-ins-l">working · ✅ ' + (c.finished || 0) + ' done</div></div>' +
@@ -53,7 +53,7 @@ function dashRender() {
   h += '<div class="db-grid">' + dashBox('👷 Crew today', 'everyone', dashNA(c) || (c.list.length ? c.list.map(p => {
     const st = { WORKING: '<span class="db-chip work">▶️ working since ' + faE(p.start) + '</span>', FINISHED: '<span class="db-chip ok">✅ ' + faE(p.start) + '–' + faE(p.finish) + '</span>',
       ABSENT: '<span class="db-chip off">🚫 absent</span>', NOT_STARTED: '<span class="db-chip bad">⏳ not started' + (p.planned ? ' (planned ' + faE(p.planned) + ')' : '') + '</span>',
-      NO_JOB: '<span class="db-chip off">— no job today</span>' }[p.state];
+      LEAVE: '<span class="db-chip off">🗓️ on leave</span>', NO_JOB: '<span class="db-chip off">— no job today</span>' }[p.state];
     return '<div class="db-row"><b>' + faE(p.person) + '</b> ' + st + (p.projects.length ? ' <small>' + p.projects.map(faE).join(', ') + '</small>' : '') +
       (p.delayMin ? ' <span class="db-chip warn">+' + p.delayMin + ' min' + (p.reason ? ' · ' + faE(DASH_REASON[p.reason] || p.reason) : '') + '</span>' : '') + '</div>';
   }).join('') : '<p class="hint">No technicians.</p>'));
@@ -82,6 +82,19 @@ function dashRender() {
     (ch.missing ? '<div class="db-row"><button type="button" class="db-link db-sir-catch">🛠️ ' + ch.missing + ' site change(s) without a SIR – make them now</button></div>' : '') +
     '<p class="hint">Nothing is ever sent to the customer by the app: you get each SIR by e-mail with a draft text, and send it yourself.</p>'), (ch.count || ch.missing) ? 'db-warn' : '');
 
+  // Leave requests (Leave.js): approve / reject; approved leave goes to the calendar.
+  const lv = r.leave || {};
+  const lvSt = { PENDING: '<span class="db-chip warn">⏳ waiting</span>', APPROVED: '<span class="db-chip ok">✅ approved</span>', REJECTED: '<span class="db-chip off">✖️ not approved</span>' };
+  const lvDay = s => s.split('-').reverse().slice(0, 2).join('/');
+  h += dashBox('🗓️ Leave requests' + (lv.pending ? ' – ' + lv.pending + ' waiting' : ''), '', dashNA(lv) || ((lv.requests || []).length ? lv.requests.slice(0, 12).map(x => '<div class="db-row db-leave">' +
+      '<b>' + faE(x.person) + '</b> · ' + lvDay(x.from) + (x.to !== x.from ? ' → ' + lvDay(x.to) : '') + ' (' + x.days + ' day' + (x.days > 1 ? 's' : '') + ') · ' + faE(x.reason.toLowerCase()) + ' ' + (lvSt[x.status] || '') +
+      (x.note ? '<br><small>📝 ' + faE(x.note) + '</small>' : '') + (x.voiceUrl ? ' <a href="' + faE(x.voiceUrl) + '" target="_blank" rel="noopener">🎤 voice</a>' : '') +
+      (x.jobsOnDays && x.jobsOnDays.length && x.status !== 'REJECTED' ? '<br><small class="db-bad">⚠️ already has jobs: ' + x.jobsOnDays.map(faE).join(', ') + (x.status === 'PENDING' ? ' – move them if you approve' : x.status === 'APPROVED' ? ' – move them to someone else' : '') + '</small>' : '') +
+      (x.status === 'PENDING' ? '<div class="db-sir-btns"><button type="button" data-leave="' + faE(x.leaveId) + '" data-lst="APPROVED">✅ Approve</button>' +
+        '<button type="button" data-leave="' + faE(x.leaveId) + '" data-lst="REJECTED">✖️ Reject</button></div>' :
+        (x.decidedBy ? '<br><small>' + faE(x.decidedBy) + ' ' + faE(x.decidedAt) + (x.adminNote ? ' – ' + faE(x.adminNote) : '') + '</small>' : '')) + '</div>').join('')
+    : '<p class="hint">No leave requests.</p>'), lv.pending ? 'db-warn' : '');
+
   // Fuel
   const f = r.fuel;
   h += dashBox('⛽ Fuel – unusual fills (30 days)', 'petrol', dashNA(f) || (f.list.length ? f.list.map(x => '<div class="db-row"><b>' + faE(x.car) + '</b> ' + faE(x.date) + ' · ' +
@@ -108,6 +121,7 @@ function dashRender() {
   el.querySelector('.db-refresh').onclick = () => dashLoad();
   el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => dashGo(b.dataset.go));
   el.querySelectorAll('[data-sir]').forEach(b => b.onclick = () => dashSirStatus(b.dataset.sir, b.dataset.st));
+  el.querySelectorAll('[data-leave]').forEach(b => b.onclick = () => dashLeaveDecide(b.dataset.leave, b.dataset.lst));
   const cu = el.querySelector('.db-sir-catch');
   if (cu) cu.onclick = async () => {
     cu.disabled = true; cu.textContent = '⏳ Making SIRs…';
@@ -115,6 +129,16 @@ function dashRender() {
     faToast(r && r.success ? '✅ ' + r.made.length + ' SIR(s) made' + (r.left ? ', ' + r.left + ' left' : '') : '❌ ' + ((r && r.error) || 'Error'), r && r.success ? 'ok' : 'err');
     dashLoad();
   };
+}
+
+// Leave: approve (goes to the AITEK Jobs calendar, blocks jobs on those days) or reject.
+async function dashLeaveDecide(id, st) {
+  if (!(await faConfirm(st === 'APPROVED' ? '✅' : '✖️', (st === 'APPROVED' ? 'Approve ' : 'Reject ') + id + '?'))) return;
+  const note = await dashAsk('🗒️', 'Note to keep with it (optional)', '', false);
+  if (note === null) return;
+  const r = await callAPI('fa_admin_leaveDecide', { body: { leaveId: id, status: st, note: note } }).catch(e => ({ error: e.message }));
+  faToast(r && r.success ? '✅ ' + id + ' ' + st.toLowerCase() + (r.calendar === 'added' ? ' · 📅 in calendar' : r.calendar ? ' · ⚠️ calendar: ' + r.calendar : '') : '❌ ' + ((r && r.error) || 'Error'), r && r.success ? 'ok' : 'err');
+  dashLoad();
 }
 
 // Admin records what happened with the customer (nothing is sent by the app).
