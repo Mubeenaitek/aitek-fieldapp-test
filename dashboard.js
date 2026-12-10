@@ -118,7 +118,7 @@ function dashRender() {
   const vc = r.voice || {};
   const vSrc = { EVENT: '📋 job', LEAVE: '🗓️ leave', PETTY: '💰 petty', GOODS: '📦 goods', SR_PENDING: '📌 pending item' };
   h += dashBox('🎤 Voice notes – check (' + (vc.checkCount || 0) + ')', '', dashNA(vc) || (
-    (vc.keySet ? '' : '<p class="db-chip bad">⚠️ GEMINI_API_KEY is not set in Script Properties – voice notes wait untranslated.</p>') +
+    (vc.keySet ? '' : '<p class="db-chip bad">⚠️ GEMINI_API_KEY is not set in Script Properties – voice notes wait untranslated.' + ((vc.keyNames || []).length ? ' Found instead: ' + vc.keyNames.map(faE).join(', ') : ' No property with a similar name.') + '</p>') +
     '<div class="db-row"><small>' + (vc.done || 0) + ' translated · ' + (vc.pending || 0) + ' waiting · ' + (vc.failedCount || 0) + ' failed' + (vc.model ? ' · ' + faE(vc.model) : '') + '</small>' +
     ' <button type="button" class="btn-secondary db-voice-run">🔄 Translate now</button> <button type="button" class="btn-secondary db-voice-old">📥 Older voice notes</button></div>' +
     (vc.check || []).map(x => '<div class="db-row"><b>' + faE(x.projectId || '–') + '</b> ' + (vSrc[x.source] || faE(x.source)) + ' · ' + faE(x.person) + ' · ' + faE(x.at) +
