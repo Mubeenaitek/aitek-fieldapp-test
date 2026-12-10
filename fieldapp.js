@@ -613,6 +613,7 @@ function faSelectTab(tab) {
   if (tab === 'petrol' && typeof carShow === 'function') carShow();
   if (tab === 'goods' && typeof goodsShow === 'function') goodsShow();
   if (tab === 'daily' && typeof dailyShow === 'function') dailyShow();
+  if (tab === 'tasks' && typeof tasksShow === 'function') tasksShow();
 }
 
 async function faLoadProjectsForForms() {

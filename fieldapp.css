@@ -539,3 +539,24 @@ body:not(.fa-admin) .tabs .tab-btn { padding: 8px 2px; font-size: 13px; white-sp
 .wk-find .g-input { flex: 1; margin: 0; }
 .wk-find-btn { min-width: 56px; min-height: 52px; font-size: 24px; border: none; border-radius: 12px; background: #0b5cad; color: #fff; cursor: pointer; }
 .wk-find-msg { background: #fff8e1; border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; font-weight: 600; }
+/* Tasks (tasks.js) - admin: progress per project / system */
+#tasksApp { max-width: 900px; margin: 0 auto; }
+.tk-filter { display: flex; gap: 8px; align-items: center; margin: 0 0 12px; font-weight: 600; }
+.tk-filter input { width: 22px; height: 22px; }
+.tk-bar { position: relative; height: 26px; background: #ececf0; border-radius: 13px; overflow: hidden; margin: 10px 0 4px; }
+.tk-bar i { position: absolute; left: 0; top: 0; bottom: 0; background: #1e7e34; border-radius: 13px; }
+.tk-bar.blocked i { background: #e37400; }
+.tk-bar span { position: relative; display: block; text-align: center; line-height: 26px; font-weight: 800; font-size: 14px; color: #1c1c1e; }
+.tk-bar.empty span { color: #8a8a8e; }
+.tk-sub { font-size: 13px; color: #6e6e73; }
+.tk-has-blocked { border: 2px solid #f4b4b0; }
+.tk-blocked { margin-top: 10px; }
+.tk-b { border-radius: 10px; padding: 8px 10px; margin-bottom: 6px; }
+.tk-b.prob { background: #fde8e7; border-left: 5px solid #c5221f; }
+.tk-b.hold { background: #fff4e0; border-left: 5px solid #e37400; }
+.tk-systems { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 16px; margin-top: 10px; }
+.tk-sys-name { font-weight: 600; font-size: 14px; margin-top: 6px; }
+.tk-sys-name small { color: #6e6e73; font-weight: 400; }
+.tk-sys .tk-bar { height: 18px; margin: 4px 0; }
+.tk-sys .tk-bar span { line-height: 18px; font-size: 12px; }
+.tk-b.late { background: #f2f2f7; border-left: 5px solid #8a8a8e; }
