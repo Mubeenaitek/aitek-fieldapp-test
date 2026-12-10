@@ -572,3 +572,25 @@ body:not(.fa-admin) .tabs .tab-btn { padding: 8px 2px; font-size: 13px; white-sp
 .ex-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0 14px; }
 .ex-file { padding: 4px 0; }
 .ex-file small { color: #6e6e73; }
+/* Admin dashboard (dashboard.js) */
+#dashApp { max-width: 1100px; margin: 0 auto; }
+.db-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.db-head h3 { margin: 0; }
+.db-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+.db-box { background: #fff; border-radius: 16px; padding: 12px 14px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+.db-box.db-warn { border: 2px solid #f9d38a; }
+.db-box-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.db-box-head h4 { margin: 0 0 8px; font-size: 15px; }
+.db-open { border: none; background: #e8f1fb; color: #0b3a75; border-radius: 10px; padding: 6px 10px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.db-row { padding: 6px 0; border-bottom: 1px solid #f0f0f3; font-size: 14px; }
+.db-row:last-child { border-bottom: none; }
+.db-row small { color: #6e6e73; }
+.db-bad { color: #c5221f; }
+.db-big { font-size: 22px; font-weight: 800; color: #0b5cad; margin-bottom: 4px; }
+.db-chip { display: inline-block; border-radius: 999px; padding: 2px 9px; font-size: 12px; font-weight: 700; background: #f2f2f7; margin: 2px 0; }
+.db-chip.work { background: #e8f1fb; color: #0b3a75; }
+.db-chip.ok { background: #e9f6ec; color: #1e7e34; }
+.db-chip.bad { background: #fde8e7; color: #c5221f; }
+.db-chip.warn { background: #fff4e0; color: #8a5300; }
+.db-chip.off { background: #f2f2f7; color: #6e6e73; }
+.db-link { display: block; width: 100%; text-align: left; border: none; background: #f7f7f9; border-radius: 10px; padding: 10px; margin-bottom: 6px; font-size: 14px; cursor: pointer; font-family: inherit; }

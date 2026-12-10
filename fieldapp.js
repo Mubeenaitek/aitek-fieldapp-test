@@ -596,7 +596,8 @@ function faStartApp() {
     b.style.display = show ? '' : 'none';
     if (!faIsAdmin() && FA_I18N[lang]['tab_' + tab]) b.textContent = faT('tab_' + tab);
   });
-  faSelectTab('today');
+  // Admin home = Dashboard (Mubeen: his own Job Card is one tap away on Today).
+  faSelectTab(faIsAdmin() ? 'dash' : 'today');
 
   faMyQueue().then(() => { faRenderQueueChip(); faProcessQueue(); });
   faRefreshToday();
@@ -615,6 +616,7 @@ function faSelectTab(tab) {
   if (tab === 'daily' && typeof dailyShow === 'function') dailyShow();
   if (tab === 'tasks' && typeof tasksShow === 'function') tasksShow();
   if (tab === 'export' && typeof exportShow === 'function') exportShow();
+  if (tab === 'dash' && typeof dashShow === 'function') dashShow();
 }
 
 async function faLoadProjectsForForms() {

@@ -2148,6 +2148,7 @@ document.addEventListener('DOMContentLoaded', function() {
       if (this.dataset.tab === 'daily' && typeof dailyShow === 'function') dailyShow(); // daily.js
       if (this.dataset.tab === 'tasks' && typeof tasksShow === 'function') tasksShow(); // tasks.js
       if (this.dataset.tab === 'export' && typeof exportShow === 'function') exportShow(); // export.js
+      if (this.dataset.tab === 'dash' && typeof dashShow === 'function') dashShow(); // dashboard.js
     });
   });
 
