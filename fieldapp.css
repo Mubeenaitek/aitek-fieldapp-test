@@ -675,3 +675,4 @@ body:not(.fa-admin) .tabs .tab-btn { padding: 8px 2px; font-size: 13px; white-sp
 .sr-share { display: block; margin-top: 6px; width: 100%; }
 .db-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .db-btns .btn-secondary { padding: 4px 10px; font-size: 13px; }
+.db-vt { font-size: 15px; margin: 4px 0; color: #333; }

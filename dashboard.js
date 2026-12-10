@@ -41,7 +41,7 @@ function dashRender() {
   const el = document.getElementById('dashApp');
   const r = dashData;
   const c = r.crew || {}, j = r.jobs || {}, u = r.unbilled || {}, w = r.waiting || {};
-  const attention = (r.changes.count || 0) + (r.changes.missing || 0) + (r.fuel.count || 0) + (r.petty.noReceipt || 0) + (w.deliveryNotes || 0) + (w.cprExpiring || 0) + (w.blockedTasks || 0) + ((r.leave && r.leave.pending) || 0) + ((r.reports && r.reports.overdue) || 0);
+  const attention = (r.changes.count || 0) + (r.changes.missing || 0) + (r.fuel.count || 0) + (r.petty.noReceipt || 0) + (w.deliveryNotes || 0) + (w.cprExpiring || 0) + (w.blockedTasks || 0) + ((r.leave && r.leave.pending) || 0) + ((r.reports && r.reports.overdue) || 0) + ((r.voice && r.voice.checkCount) || 0);
   let h = '<div class="db-head"><h3>📊 ' + faE(r.date.split('-').reverse().join('-')) + '</h3><button type="button" class="btn-secondary db-refresh">🔄 Refresh</button></div>' +
     '<div class="pt-strip">' +
     '<div class="pt-ins"><div class="pt-ins-v">▶️ ' + (c.working || 0) + '</div><div class="pt-ins-l">working · ✅ ' + (c.finished || 0) + ' done</div></div>' +
@@ -114,6 +114,22 @@ function dashRender() {
       '<br><small>' + faE(x.srNo) + ' · ' + faE(x.by) + (x.expected ? ' · expected ' + faE(x.expected.split('-').reverse().join('/')) : ' · no date, ' + x.age + ' day(s)') + '</small>' +
       '<div class="db-btns"><button type="button" class="btn-secondary" data-srclose="' + faE(x.itemId) + '">✅ Done – close</button></div></div>').join('')
     : '<p class="hint">✅ No open items.</p>'), sr.overdue ? 'db-warn' : '');
+  // Voice notes (Gemini): listen to the CHECK ones, correct the English if needed
+  const vc = r.voice || {};
+  const vSrc = { EVENT: '📋 job', LEAVE: '🗓️ leave', PETTY: '💰 petty', GOODS: '📦 goods', SR_PENDING: '📌 pending item' };
+  h += dashBox('🎤 Voice notes – check (' + (vc.checkCount || 0) + ')', '', dashNA(vc) || (
+    (vc.keySet ? '' : '<p class="db-chip bad">⚠️ GEMINI_API_KEY is not set in Script Properties – voice notes wait untranslated.</p>') +
+    '<div class="db-row"><small>' + (vc.done || 0) + ' translated · ' + (vc.pending || 0) + ' waiting · ' + (vc.failedCount || 0) + ' failed' + (vc.model ? ' · ' + faE(vc.model) : '') + '</small>' +
+    ' <button type="button" class="btn-secondary db-voice-run">🔄 Translate now</button> <button type="button" class="btn-secondary db-voice-old">📥 Older voice notes</button></div>' +
+    (vc.check || []).map(x => '<div class="db-row"><b>' + faE(x.projectId || '–') + '</b> ' + (vSrc[x.source] || faE(x.source)) + ' · ' + faE(x.person) + ' · ' + faE(x.at) +
+      ' <a href="' + faE(x.fileUrl) + '" target="_blank" rel="noopener">▶️ listen</a><br><span class="db-chip warn">' + faE(x.reason) + '</span>' +
+      (x.transcript ? '<div class="db-vt">' + faE(x.transcript) + '</div>' : '') + '<div><b>EN:</b> ' + faE(x.english || '–') + '</div>' +
+      '<div class="db-btns"><button type="button" class="btn-secondary" data-vok="' + faE(x.voiceId) + '">✅ OK</button>' +
+      '<button type="button" class="btn-secondary" data-vfix="' + faE(x.voiceId) + '" data-ven="' + faE(x.english) + '">✏️ Correct English</button></div></div>').join('') +
+    (vc.failed || []).map(x => '<div class="db-row"><span class="db-chip bad">failed</span> ' + faE(x.projectId || '–') + ' · ' + faE(x.person) + ' · ' + faE(x.at) +
+      ' <a href="' + faE(x.fileUrl) + '" target="_blank" rel="noopener">▶️</a><br><small>' + faE(x.error) + '</small>' +
+      '<div class="db-btns"><button type="button" class="btn-secondary" data-vretry="' + faE(x.voiceId) + '">🔁 Try again</button></div></div>').join('') +
+    (!(vc.check || []).length && !(vc.failed || []).length ? '<p class="hint">✅ Nothing to check.</p>' : '')), vc.checkCount || !vc.keySet ? 'db-warn' : '');
   h += dashBox('💼 Project billing (Service Report)', '', '<div class="db-bill"><select id="dbBillProj"><option value="">— project —</option>' +
     (window._faProjects || []).map(p => '<option value="' + faE(p.projectId) + '">' + faE(p.projectId + ' · ' + faShortName(p.projectId, p.name)) + '</option>').join('') + '</select><div id="dbBillForm"></div></div>');
 
@@ -148,6 +164,16 @@ function dashRender() {
   el.querySelectorAll('[data-srinv]').forEach(b => b.onclick = () => dashSrInvoiced(b.dataset.srinv, false));
   el.querySelectorAll('[data-srnb]').forEach(b => b.onclick = () => dashSrInvoiced(b.dataset.srnb, true));
   el.querySelectorAll('[data-srclose]').forEach(b => b.onclick = () => dashSrClose(b.dataset.srclose));
+  el.querySelectorAll('[data-vok]').forEach(b => b.onclick = () => dashVoice('fa_admin_voiceReview', { voiceId: b.dataset.vok }));
+  el.querySelectorAll('[data-vretry]').forEach(b => b.onclick = () => dashVoice('fa_admin_voiceRetry', { voiceId: b.dataset.vretry }));
+  el.querySelectorAll('[data-vfix]').forEach(b => b.onclick = async () => {
+    const en = await dashAsk('✏️', 'Correct English (it goes next to the record; the first translation is kept)', b.dataset.ven, true);
+    if (en !== null) dashVoice('fa_admin_voiceReview', { voiceId: b.dataset.vfix, english: en });
+  });
+  const vr = el.querySelector('.db-voice-run');
+  if (vr) vr.onclick = () => { vr.disabled = true; vr.textContent = '⏳ Translating…'; dashVoice('fa_admin_voiceRun', {}); };
+  const vo = el.querySelector('.db-voice-old');
+  if (vo) vo.onclick = () => { vo.disabled = true; dashVoice('fa_admin_voiceBackfill', {}); };
   const bp = el.querySelector('#dbBillProj');
   if (bp) bp.onchange = () => dashBilling(bp.value);
   const cu = el.querySelector('.db-sir-catch');
@@ -157,6 +183,14 @@ function dashRender() {
     faToast(r && r.success ? '✅ ' + r.made.length + ' SIR(s) made' + (r.left ? ', ' + r.left + ' left' : '') : '❌ ' + ((r && r.error) || 'Error'), r && r.success ? 'ok' : 'err');
     dashLoad();
   };
+}
+
+async function dashVoice(action, body) {
+  const r = await callAPI(action, { body: body }).catch(e => ({ error: e.message }));
+  const msg = !r || r.error ? '❌ ' + ((r && r.error) || 'Error') : r.skipped === 'NO_KEY' ? '⚠️ GEMINI_API_KEY not set' : r.skipped === 'BUSY' ? '⏳ Already running – try in a few minutes'
+    : r.done !== undefined ? '✅ ' + r.done + ' translated' + (r.failed ? ', ' + r.failed + ' failed' : '') : r.added !== undefined ? '✅ ' + r.added + ' older voice note(s) queued' + (r.more ? ' – press again for more' : '') : '✅ Saved';
+  faToast(msg, r && r.success ? 'ok' : 'err');
+  dashLoad();
 }
 
 // Service report invoiced (number of the Manager.io invoice typed by the admin) or not billable.
