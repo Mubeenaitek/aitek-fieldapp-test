@@ -422,8 +422,9 @@ function goodsDnListHtml() {
     return '<div class="g-dn"><div class="g-dn-head"><b>' + faE(n.docNo) + '</b> <small>' + faE(n.date) + ' · ' + faE(n.projectId) +
       ' · ' + faE(n.customer) + (admin && n.person !== (faSession && faSession.name) ? ' · 👷 ' + faE(n.person) : '') + '</small></div>' +
       '<div class="g-dn-st ' + (ready ? 'ok' : 'wait') + '">' + (ready ? '✅ ' + faE(faT('dn_ready')) : '⏳ ' + faE(faT('dn_waiting')) + ' (' + waiting + ')') + '</div>' +
-      '<div class="g-dn-btns">' + (n.hasPdf ? '<button type="button" class="fa-big g-share" data-doc="' + faE(n.docNo) + '">📤<span>' + faE(faT('dn_share')) + '</span></button>'
-        : '<span class="hint">' + faE(faT('dn_no_pdf')) + '</span>') +
+      '<div class="g-dn-btns">' + // Signed = PDF + Share for the person who made it, in every language (the
+      // server makes the PDF on demand if it is not there yet).
+      '<button type="button" class="fa-big g-share" data-doc="' + faE(n.docNo) + '">📤<span>' + faE(faT('dn_share')) + '</span></button>' +
       (admin ? '<button type="button" class="btn-secondary g-share" data-doc="' + faE(n.docNo) + '" data-which="internal">🔒 Internal DN (with cost)</button>' : '') + '</div></div>';
   }).join('') + '</div>';
 }
