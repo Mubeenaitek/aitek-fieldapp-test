@@ -8,6 +8,7 @@
 // the purchase cost of GRN lines.
 
 const GOODS_MODES = [
+  { k: 'dn', icon: '🧾', type: 'DN' },
   { k: 'grn', icon: '📥', type: 'GRN' }, { k: 'transfer', icon: '🔄', type: 'TRANSFER' },
   { k: 'return', icon: '↩️', type: 'RETURN' }, { k: 'stock', icon: '📦' }
 ];
@@ -16,11 +17,13 @@ let goodsState = null;
 let goodsInfoData = null;
 let goodsAdminData = null;
 let goodsMsgText = '';
+let goodsDnData = null; // my delivery notes (fa_dn_list)
 
 const goodsLine = () => ({ code: '', name: '', unit: '', qty: 1, serials: '', unitCost: '', showSer: false });
 const goodsNew = (mode) => ({ mode: mode || 'grn', from: (mode || 'grn') === 'grn' ? '' : goodsMe(),
   // A GRN goes to me (technician) or the Store (admin) unless changed.
-  to: (mode || 'grn') === 'grn' ? (faIsAdmin() && !faIsTech() ? 'Store' : goodsMe()) : '', supplier: '', supplierOther: false, projectId: '', lines: [goodsLine()], photo: null });
+  to: (mode || 'grn') === 'grn' ? (faIsAdmin() && !faIsTech() ? 'Store' : goodsMe()) : '', supplier: '', supplierOther: false, projectId: '', lines: [goodsLine()], photo: null,
+  customerName: '', designation: '', mobile: '', signature: '' });
 const goodsMe = () => 'Person:' + (faSession ? faSession.name : '');
 const goodsKey = (code, name) => String(code || '').trim() ? 'c:' + String(code).trim().toUpperCase() : 'n:' + String(name || '').trim().toLowerCase();
 const goodsQ = (n) => Math.round((Number(n) || 0) * 1000) / 1000;
@@ -35,7 +38,7 @@ function goodsLocLabel(loc) {
 }
 
 function goodsShow() {
-  if (!goodsState) goodsState = goodsNew();
+  if (!goodsState) goodsState = goodsNew('dn');
   goodsRender();
   goodsLoad();
 }
@@ -44,6 +47,7 @@ async function goodsLoad() {
   const key = faStoreKey('fa_goods_' + (faSession ? faSession.name : ''));
   if (navigator.onLine) {
     try { const r = await callAPI('fa_goods_info'); if (r && r.success) { goodsInfoData = r; localStorage.setItem(key, JSON.stringify(r)); } } catch (e) { /* cache */ }
+    try { const d = await callAPI('fa_dn_list'); if (d && d.success) goodsDnData = d.notes; } catch (e) { /* offline */ }
     if (faIsAdmin()) { try { const a = await callAPI('fa_admin_goods'); if (a && a.success) goodsAdminData = a; } catch (e) { /* offline */ } }
   }
   if (!goodsInfoData) { try { goodsInfoData = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { goodsInfoData = null; } }
@@ -82,10 +86,11 @@ function goodsRender() {
   const el = document.getElementById('goodsApp');
   if (!el || !faSession) return;
   const st = goodsState;
-  let h = '<div class="g-modes">' + GOODS_MODES.map(m => '<button type="button" class="g-mode' + (st.mode === m.k ? ' on' : '') + '" data-mode="' + m.k + '">' +
+  let h = (faIsAdmin() ? goodsPendingHtml() : '') + '<div class="g-modes">' + GOODS_MODES.map(m => '<button type="button" class="g-mode' + (st.mode === m.k ? ' on' : '') + '" data-mode="' + m.k + '">' +
     '<span class="g-mode-ico">' + m.icon + '</span><span>' + faE(faT('g_' + m.k)) + '</span></button>').join('') + '</div>';
   if (st.mode === 'stock') h += goodsStockHtml();
   else h += goodsFormHtml();
+  if (st.mode === 'dn' || st.mode === 'stock') h += goodsDnListHtml();
   h += goodsRecentHtml();
   if (faIsAdmin()) h += goodsAdminHtml();
   el.innerHTML = h;
@@ -107,7 +112,10 @@ function goodsFormHtml() {
     (st.supplierOther ? '<input id="gSupplierOther" class="g-input" value="' + faE(st.supplier) + '" placeholder="' + faE(faT('g_supplier_name')) + '">' : '');
   const photoBtn = (req) => '<button type="button" class="fa-big fa-wide g-photo' + (st.photo ? ' on' : '') + '" id="gPhoto">' + (st.photo ? '✅📷' : '📷') +
     '<span>' + faE(st.photo ? faT('g_photo_ok') : faT(req ? 'g_bill' : 'g_photo_opt')) + '</span></button>';
-  if (st.mode === 'grn') {
+  if (st.mode === 'dn') {
+    h += goodsStep(++n, faT('dn_project'), '<select id="goodsProjectId" class="fa-projectid-select"><option value="">— ' + faE(faT('g_choose')) + ' —</option></select>');
+    h += goodsStep(++n, faT('g_from'), goodsChips('gFrom', st.from, goodsHolders()));
+  } else if (st.mode === 'grn') {
     h += goodsStep(++n, faT('g_supplier'), supHtml());
     h += goodsStep(++n, faT('g_bill'), photoBtn(true));
     h += goodsStep(++n, faT('g_project'), '<select id="goodsProjectId" class="fa-projectid-select"><option value="">— ' + faE(faT('g_store_stock')) + ' —</option></select>');
@@ -121,6 +129,7 @@ function goodsFormHtml() {
     h += goodsStep(++n, faT('g_photo_opt'), photoBtn(false));
   }
   const have = st.from ? goodsHave(st.from) : {};
+  const left = st.mode === 'dn' ? goodsScopeLeft(st.projectId) : null;
   h += goodsStep(++n, faT('g_items'), st.lines.map((l, i) => {
     const hv = l.name && st.from ? (have[goodsKey(l.code, l.name)] || {}).qty || 0 : null;
     return '<div class="g-line" data-i="' + i + '">' +
@@ -129,12 +138,22 @@ function goodsFormHtml() {
       '<div class="g-qty"><button type="button" class="g-minus" data-i="' + i + '">−</button><input type="number" inputmode="decimal" min="0" step="any" class="g-qin" data-i="' + i + '" value="' + faE(l.qty) + '">' +
       '<button type="button" class="g-plus" data-i="' + i + '">+</button><span class="g-unit">' + faE(l.unit) + '</span>' +
       (st.lines.length > 1 ? '<button type="button" class="g-del" data-i="' + i + '" aria-label="remove">✖️</button>' : '') + '</div>' +
+      (left && l.name && goodsOffScope(left, l) ? '<div class="g-appr">⏳ ' + faE(faT('dn_needs_ok')) + '</div>' : '') +
       (hv !== null ? '<div class="g-have' + (hv < l.qty ? ' low' : '') + '">' + faE(faT('g_there', { n: goodsQ(hv) })) + '</div>' : '') +
       '<button type="button" class="fa-link g-ser-btn" data-i="' + i + '">🔢 ' + faE(faT('g_serials')) + (l.serials ? ' (' + l.serials.split(/[\s,;]+/).filter(Boolean).length + ')' : '') + '</button>' +
       (l.showSer ? '<textarea class="g-ser" data-i="' + i + '" rows="2" placeholder="SN1, SN2 …">' + faE(l.serials) + '</textarea>' : '') +
       (admin && st.mode === 'grn' ? '<input type="number" min="0" step="0.001" class="g-cost" data-i="' + i + '" placeholder="Unit cost BHD (admin, optional)" value="' + faE(l.unitCost) + '">' : '') +
       '</div>';
   }).join('') + '<button type="button" class="fa-big fa-wide g-addline" id="gAddLine">➕<span>' + faE(faT('g_add_item')) + '</span></button>');
+  if (st.mode === 'dn') {
+    h += goodsStep(++n, faT('g_photo_opt'), photoBtn(false));
+    h += goodsStep(++n, faT('dn_customer'),
+      '<input id="gCustName" class="g-input" autocomplete="off" value="' + faE(st.customerName) + '" placeholder="' + faE(faT('dn_name')) + '">' +
+      '<input id="gCustDes" class="g-input" autocomplete="off" value="' + faE(st.designation) + '" placeholder="' + faE(faT('dn_designation')) + '">' +
+      '<input id="gCustMob" class="g-input" type="tel" inputmode="tel" autocomplete="off" value="' + faE(st.mobile) + '" placeholder="' + faE(faT('dn_mobile')) + '">');
+    h += goodsStep(++n, faT('dn_sign'), '<div class="g-sigwrap"><canvas id="gSig" class="g-sig"></canvas>' +
+      '<button type="button" class="btn-secondary g-sig-clear" id="gSigClear">🧽 ' + faE(faT('dn_clear')) + '</button></div>');
+  }
   h += '<div class="pt-msg" id="gMsg">' + faE(goodsMsgText) + '</div>' +
     '<button type="button" class="fa-big fa-wide pt-save" id="gSave">💾<span>' + faE(faT('g_save')) + '</span></button>';
   return h;
@@ -158,7 +177,8 @@ function goodsRecentHtml() {
   if (!q.length) return '';
   return '<div class="pt-recent"><h4>🕘 ' + faE(faT('recent')) + '</h4>' + q.map(r => {
     const p = r.payload || {};
-    const where = p.type === 'GRN' ? goodsLocLabel('Supplier:' + p.supplier) + ' → ' + goodsLocLabel(p.to)
+    const where = p.type === 'DN' ? goodsLocLabel(p.from) + ' → ' + goodsLocLabel('Site:' + p.projectId) + ' · ' + (p.customerName || '')
+      : p.type === 'GRN' ? goodsLocLabel('Supplier:' + p.supplier) + ' → ' + goodsLocLabel(p.to)
       : p.type === 'RETURN' ? goodsLocLabel(p.from) + ' → ' + goodsLocLabel('Supplier:' + p.supplier) : goodsLocLabel(p.from) + ' → ' + goodsLocLabel(p.to);
     return '<div class="pt-rec"><span class="pt-rec-st">' + (FA_STATUS_ICON[r.status] || '') + '</span><span class="pt-rec-ico">' + (GOODS_TYPE_ICON[p.type] || '📦') + '</span>' +
       '<span class="pt-rec-main"><b>' + faE(r.docNo || '…') + '</b> <small>' + faE(where) + ' · ' + (p.lines || []).length + ' ' + faE(faT('g_items_n')) + '</small>' +
@@ -263,6 +283,12 @@ function goodsBind(el) {
   el.querySelectorAll('.g-ser-btn').forEach(b => b.onclick = () => { const l = st.lines[+b.dataset.i]; l.showSer = !l.showSer; goodsRender(); });
   el.querySelectorAll('.g-ser').forEach(t => t.oninput = () => { st.lines[+t.dataset.i].serials = t.value; });
   el.querySelectorAll('.g-cost').forEach(t => t.oninput = () => { st.lines[+t.dataset.i].unitCost = t.value; });
+  [['gCustName', 'customerName'], ['gCustDes', 'designation'], ['gCustMob', 'mobile']].forEach(([id, k]) => { const i = el.querySelector('#' + id); if (i) i.oninput = () => { st[k] = i.value; }; });
+  const sig = el.querySelector('#gSig');
+  if (sig) goodsSigInit(sig);
+  el.querySelectorAll('.g-share').forEach(b => b.onclick = () => goodsDnShare(b.dataset.doc, b.dataset.which || ''));
+  el.querySelectorAll('.g-dec').forEach(b => b.onclick = () => { b.parentNode.querySelectorAll('.g-dec').forEach(x => x.classList.toggle('on', x === b)); });
+  el.querySelectorAll('.g-dec-save').forEach(b => b.onclick = () => goodsDnDecide(b));
   const add = el.querySelector('#gAddLine');
   if (add) add.onclick = () => { st.lines.push(goodsLine()); goodsRender(); };
   const save = el.querySelector('#gSave');
@@ -284,6 +310,7 @@ function goodsMsg(key) { goodsMsgText = key ? faT(key) : ''; const m = document.
 async function goodsSave() {
   const st = goodsState;
   const type = (GOODS_MODES.find(m => m.k === st.mode) || {}).type;
+  if (type === 'DN') return goodsDnSave();
   if ((type === 'GRN' || type === 'RETURN') && !String(st.supplier || '').trim()) return goodsMsg('g_need_supplier');
   if (type === 'GRN' && !st.photo) return goodsMsg('g_need_bill');
   if (type !== 'GRN' && !st.from) return goodsMsg('g_need_from');
@@ -304,4 +331,145 @@ async function goodsSave() {
   await faEnqueue(payload, 'fa_goods_save');
   goodsRender();
   window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ======================================================
+// Delivery Note (DN-YYNNNN): project -> from -> items -> customer signs
+// ======================================================
+// Lines inside the project's approved scope are fine; an item not in the
+// scope, or more than is left of it, is marked "⏳ needs admin approval"
+// (saved anyway - the admin decides). The customer PDF is made by the
+// server and only shared when a person presses Share (WhatsApp / e-mail
+// via the phone's own share sheet). Nothing is ever sent automatically.
+
+// What is left of each scope item for a project: { key: qty left } (null = no scope known)
+function goodsScopeLeft(pid) {
+  const sc = pid ? (window._faScope || {})[pid] : null;
+  if (!sc) return null;
+  const out = {};
+  sc.forEach(i => { out[goodsKey(i.code, i.name)] = Math.max(0, (Number(i.qty) || 0) - (Number(i.done) || 0)); });
+  return out;
+}
+
+// True when this line (together with earlier lines of the same item) goes past the scope.
+function goodsOffScope(left, line) {
+  const k = goodsKey(line.code, line.name);
+  if (!(k in left)) return true;
+  let used = 0;
+  for (const l of goodsState.lines) {
+    if (goodsKey(l.code, l.name) !== k) continue;
+    used += goodsQ(l.qty);
+    if (l === line) break;
+  }
+  return used > left[k];
+}
+
+// ---------------- Signature pad ----------------
+function goodsSigInit(cv) {
+  const st = goodsState;
+  const ratio = Math.max(1, window.devicePixelRatio || 1);
+  const w = cv.clientWidth || 300, hgt = cv.clientHeight || 180;
+  cv.width = w * ratio; cv.height = hgt * ratio;
+  const ctx = cv.getContext('2d');
+  ctx.scale(ratio, ratio);
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, hgt);
+  ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0a2a66';
+  if (st.signature) { const img = new Image(); img.onload = () => ctx.drawImage(img, 0, 0, w, hgt); img.src = st.signature; }
+  let drawing = false, moved = false;
+  const pos = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  cv.onpointerdown = (e) => { drawing = true; moved = false; cv.setPointerCapture(e.pointerId); const [x, y] = pos(e); ctx.beginPath(); ctx.moveTo(x, y); e.preventDefault(); };
+  cv.onpointermove = (e) => { if (!drawing) return; const [x, y] = pos(e); ctx.lineTo(x, y); ctx.stroke(); moved = true; e.preventDefault(); };
+  cv.onpointerup = cv.onpointercancel = () => { if (!drawing) return; drawing = false; if (moved) st.signature = cv.toDataURL('image/png'); };
+  const clr = document.getElementById('gSigClear');
+  if (clr) clr.onclick = () => { st.signature = ''; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, hgt); };
+}
+
+async function goodsDnSave() {
+  const st = goodsState;
+  if (!st.projectId) return goodsMsg('dn_need_project');
+  if (!st.from) return goodsMsg('g_need_from');
+  const lines = st.lines.filter(l => l.name);
+  if (!lines.length) return goodsMsg('g_need_items');
+  if (lines.some(l => !(goodsQ(l.qty) > 0))) return goodsMsg('g_need_qty');
+  if (!st.customerName.trim() || !st.designation.trim()) return goodsMsg('dn_need_customer');
+  if (String(st.mobile).replace(/\D/g, '').length < 8) return goodsMsg('dn_need_mobile');
+  if (!st.signature) return goodsMsg('dn_need_sign');
+  goodsMsg('');
+  const save = document.getElementById('gSave');
+  if (save) save.disabled = true;
+  const gps = await faGps(4000);
+  const payload = {
+    type: 'DN', projectId: st.projectId, from: st.from, customerName: st.customerName.trim(), designation: st.designation.trim(), mobile: st.mobile.trim(),
+    signature: st.signature, lat: gps.lat === undefined ? '' : gps.lat, lng: gps.lng === undefined ? '' : gps.lng, accuracy: gps.accuracy === undefined ? '' : gps.accuracy,
+    lines: lines.map(l => ({ code: l.code, name: l.name, unit: l.unit, qty: goodsQ(l.qty), serials: l.serials })),
+    files: [st.photo].filter(Boolean)
+  };
+  // Next note: same project and same "from", new customer details.
+  goodsState = goodsNew('dn');
+  goodsState.projectId = st.projectId; goodsState.from = st.from;
+  await faEnqueue(payload, 'fa_goods_save');
+  goodsRender();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function goodsDnListHtml() {
+  const notes = goodsDnData || [];
+  if (!notes.length) return '';
+  const admin = faIsAdmin();
+  return '<div class="pt-recent g-dnlist"><h4>🧾 ' + faE(faT('dn_my')) + '</h4>' + notes.slice(0, 12).map(n => {
+    const ready = n.status === 'Ready';
+    const waiting = n.lines.filter(l => l.status === 'PENDING').length;
+    return '<div class="g-dn"><div class="g-dn-head"><b>' + faE(n.docNo) + '</b> <small>' + faE(n.date) + ' · ' + faE(n.projectId) +
+      ' · ' + faE(n.customer) + (admin && n.person !== (faSession && faSession.name) ? ' · 👷 ' + faE(n.person) : '') + '</small></div>' +
+      '<div class="g-dn-st ' + (ready ? 'ok' : 'wait') + '">' + (ready ? '✅ ' + faE(faT('dn_ready')) : '⏳ ' + faE(faT('dn_waiting')) + ' (' + waiting + ')') + '</div>' +
+      '<div class="g-dn-btns">' + (n.hasPdf ? '<button type="button" class="fa-big g-share" data-doc="' + faE(n.docNo) + '">📤<span>' + faE(faT('dn_share')) + '</span></button>'
+        : '<span class="hint">' + faE(faT('dn_no_pdf')) + '</span>') +
+      (admin ? '<button type="button" class="btn-secondary g-share" data-doc="' + faE(n.docNo) + '" data-which="internal">🔒 Internal DN (with cost)</button>' : '') + '</div></div>';
+  }).join('') + '</div>';
+}
+
+// Share = the phone's own share sheet (WhatsApp, e-mail ...) chosen by the person.
+async function goodsDnShare(docNo, which) {
+  if (!navigator.onLine) { faToast('📴 ' + faT('offline'), 'warn'); return; }
+  faToast('⏳ ' + docNo, 'ok');
+  let r;
+  try { r = await callAPI('fa_dn_pdf', { body: { docNo: docNo, which: which } }); } catch (e) { faToast('📴 ' + faT('offline'), 'warn'); return; }
+  if (!r || !r.success) { faToast('❌ ' + ((r && r.error) || 'Error'), 'warn'); return; }
+  const bin = atob(r.base64), arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  const file = new File([arr], r.name, { type: 'application/pdf' });
+  if (which !== 'internal' && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: r.name }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  // No share sheet (desktop): download the PDF.
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file); a.download = r.name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+}
+
+// ---------------- Admin: lines waiting for approval ----------------
+function goodsPendingHtml() {
+  const p = (goodsAdminData && goodsAdminData.pending) || [];
+  if (!p.length) return '';
+  return '<div class="g-pending"><h3>⏳ Needs approval (' + p.reduce((s, d) => s + d.lines.length, 0) + ' line(s))</h3>' +
+    '<p class="hint">Delivered outside the approved scope. Approve = kept as "Possible variation - bill" and added to the customer DN. Refuse = not delivered (stays with the holder).</p>' +
+    p.map((d, di) => '<div class="g-pdoc"><div><b>' + faE(d.docNo) + '</b> · ' + faE(d.date) + ' · ' + faE(d.projectId) + ' · 👷 ' + faE(d.person) + ' · signed by ' + faE(d.customer) + '</div>' +
+      d.lines.map(l => '<div class="g-pline"><span><b>' + faE(l.name) + '</b> ' + goodsQ(l.qty) + ' ' + faE(l.unit) + '<br><small>' + faE(l.reason) + '</small></span>' +
+        '<span class="g-decs"><button type="button" class="g-dec" data-row="' + l.row + '" data-v="APPROVED">✅ Approve</button>' +
+        '<button type="button" class="g-dec" data-row="' + l.row + '" data-v="REJECTED">❌ Refuse</button></span></div>').join('') +
+      '<button type="button" class="fa-big g-dec-save" data-d="' + di + '">💾 Save decisions</button></div>').join('') + '</div>';
+}
+
+async function goodsDnDecide(btn) {
+  const d = goodsAdminData.pending[+btn.dataset.d];
+  const decisions = {};
+  btn.parentNode.querySelectorAll('.g-dec.on').forEach(b => { decisions[b.dataset.row] = b.dataset.v; });
+  if (!Object.keys(decisions).length) { faToast('Choose ✅ or ❌ for at least one line', 'warn'); return; }
+  btn.disabled = true;
+  try {
+    const r = await callAPI('fa_admin_dnDecide', { body: { docNo: d.docNo, decisions: decisions } });
+    faToast(r && r.success ? '✅ ' + r.approved + ' approved, ' + r.rejected + ' refused' + (r.waiting ? ' · ' + r.waiting + ' still waiting' : '') : '❌ ' + ((r && r.error) || 'Error'), r && r.success ? 'ok' : 'warn');
+  } catch (e) { faToast('📴 ' + faT('offline'), 'warn'); }
+  goodsLoad();
 }
