@@ -15,7 +15,7 @@
 const PETTY_CATS = [
   { key: 'materials', icon: '🧱', project: 'required' }, { key: 'tools', icon: '🔧', project: 'optional' },
   { key: 'taxi', icon: '🚕', project: 'required' }, { key: 'food', icon: '🍽️', project: 'required' },
-  { key: 'communication', icon: '📱', project: 'none' }, { key: 'other', icon: '❓', project: 'optional' }
+  { key: 'communication', icon: '📡', project: 'none' }, { key: 'other', icon: '❓', project: 'optional' }
 ];
 const pettyRule = (cat) => (PETTY_CATS.find(c => c.key === cat) || { project: 'required' }).project;
 // Mobile bill month: this month or the one before.
@@ -24,7 +24,7 @@ const pettyMonths = () => {
   return [t, m === 1 ? (y - 1) + '-12' : y + '-' + String(m - 1).padStart(2, '0')];
 };
 const PETTY_METHODS = [{ key: 'cash', icon: '💵' }, { key: 'card', icon: '💳' }, { key: 'transfer', icon: '🏦' }];
-const PETTY_GROUP_ICON = { materials: '🧱', tools: '🔧', taxi: '🚕', food: '🍽️', communication: '📱', car: '🚗', other: '❓' };
+const PETTY_GROUP_ICON = { materials: '🧱', tools: '🔧', taxi: '🚕', food: '🍽️', communication: '📡', car: '🚗', other: '❓' };
 
 let pettyState = null;    // the form being filled
 let pettySum = null;      // fa_petty insights
@@ -240,7 +240,7 @@ function pettyAdminHtml() {
   const flagText = f => ({ NO_RECEIPT: '🧾 No receipt', DUPLICATE: '👯 Possible duplicate', HIGH: '📈 Unusually high' }[f] || f);
   let h = '<div class="pt-admin"><h3>📊 Petty cash – ' + faE(s.month) + '</h3>';
   h += table('👤 Per person (this month)', s.byPerson, [['Person', r => faE(r.name)], ['Entries', r => r.count], ['BHD', r => pettyFmt(r.total)]]);
-  h += table('📁 Per project (this month)', s.byProject, [['Project', r => r.name === '(none)' ? '<i>No project (tools, mobile bills)</i>' : faE(r.name)], ['Entries', r => r.count], ['BHD', r => pettyFmt(r.total)]]);
+  h += table('📁 Per project (this month)', s.byProject, [['Project', r => r.name === '(none)' ? '<i>No project (tools, communication)</i>' : faE(r.name)], ['Entries', r => r.count], ['BHD', r => pettyFmt(r.total)]]);
   h += '<div class="pt-panel"><h4>💵 Cash in hand</h4><table class="pt-table"><tr><th>Person</th><th>Cash spent (month)</th><th>In hand</th></tr>' +
     (s.cash || []).map(c => '<tr><td>' + faE(c.name) + '</td><td>' + pettyFmt(c.cashSpentMonth) + '</td><td>' +
       (c.cashInHand === null ? '<span class="hint">no cash-given record</span>' : '<b' + (c.cashInHand < 0 ? ' class="pt-neg"' : '') + '>' + pettyFmt(c.cashInHand) + '</b>') +

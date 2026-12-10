@@ -316,3 +316,25 @@ body:not(.fa-admin) .tabs .tab-btn { padding: 8px 2px; font-size: 13px; white-sp
 .pt-months button.on { border-color: #0b5cad; background: #0b5cad; color: #fff; }
 .pt-noproj { display: block; margin: 6px 0 0 auto; font-size: 14px; }
 .pt-note { width: 100%; margin-top: 8px; font-size: 17px !important; padding: 12px !important; border-radius: 12px !important; box-sizing: border-box; }
+/* Car tab (car.js) */
+#carApp { max-width: 640px; margin: 0 auto 12px; }
+.car-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.car-modes button { min-height: 64px; min-width: 0; border: 2px solid #c7c7cc; background: #fff; border-radius: 16px; font-size: 16px; font-weight: 800; line-height: 1.2;
+  cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 4px; overflow-wrap: anywhere; }
+.car-modes button.on { border-color: #0b5cad; background: #0b5cad; color: #fff; }
+.car-chips { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 10px; }
+.car-chips button { flex: 1 0 auto; min-height: 52px; border: 2px solid #c7c7cc; background: #fff; border-radius: 14px; padding: 6px 12px;
+  font-size: 16px; cursor: pointer; display: flex; flex-direction: column; align-items: center; }
+.car-chips button small { font-size: 12px; color: #6e6e73; }
+.car-chips button.on { border-color: #0b5cad; background: #e8f0fb; }
+.car-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.car-note { font-size: 13px; color: #3a3a3c; margin: -6px 0 12px; text-align: center; }
+.car-due { color: #c5221f; }
+.car-odo { width: 100%; box-sizing: border-box; }
+.car-recent { background: #fff; border-radius: 14px; padding: 8px 12px; margin-top: 12px; }
+.car-recent h4 { margin: 4px 0 6px; font-size: 15px; }
+.car-rec { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid #eee; font-size: 14px; }
+.car-admin { margin-top: 14px; background: #fff; border-radius: 14px; padding: 8px 10px; }
+.car-admin summary { font-weight: 700; cursor: pointer; }
+.car-table td:not(:first-child), .car-table th { text-align: right; }
+.car-t-head th { text-align: left !important; background: #f2f6fb; padding-top: 8px; }

@@ -525,7 +525,7 @@ function faShowPin(user, message) {
     } catch (e) { r = { success: false, code: 'NET' }; }
     busy = false;
     if (r.success) {
-      faSession = { token: r.token, name: r.name, role: r.role, lang: r.lang };
+      faSession = { token: r.token, name: r.name, role: r.role, lang: r.lang, usesCar: !!r.usesCar };
       faSaveSession();
       localStorage.setItem(faStoreKey('fa_name'), r.name);
       faStartApp();
@@ -588,7 +588,8 @@ function faStartApp() {
   // other office tabs are admin-only.
   document.querySelectorAll('.tab-btn').forEach(b => {
     const tab = b.dataset.tab;
-    const show = faIsAdmin() || FA_TECH_TABS.indexOf(tab) !== -1;
+    // Car tab: only technicians marked UsesCar in the Users sheet (admins always)
+    const show = faIsAdmin() || (FA_TECH_TABS.indexOf(tab) !== -1 && (tab !== 'petrol' || (faSession && faSession.usesCar)));
     b.style.display = show ? '' : 'none';
     if (!faIsAdmin() && FA_I18N[lang]['tab_' + tab]) b.textContent = faT('tab_' + tab);
   });
@@ -606,6 +607,7 @@ function faSelectTab(tab) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   document.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('active', c.id === 'tab-' + tab));
   if (tab === 'petty' && typeof pettyShow === 'function') pettyShow();
+  if (tab === 'petrol' && typeof carShow === 'function') carShow();
 }
 
 async function faLoadProjectsForForms() {

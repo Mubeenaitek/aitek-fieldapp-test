@@ -2134,6 +2134,7 @@ document.addEventListener('DOMContentLoaded', function() {
       document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
       this.classList.add('active');
       document.getElementById('tab-' + this.dataset.tab).classList.add('active');
+      if (this.dataset.tab === 'petrol' && typeof carShow === 'function') carShow();     // car.js
       if (this.dataset.tab === 'petty' && typeof pettyShow === 'function') pettyShow(); // petty.js
     });
   });
