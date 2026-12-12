@@ -19,7 +19,9 @@ function faGetToken() { return faSession ? faSession.token : ''; }
 function faLang() { return (faSession && faSession.lang) || faLangPreview || 'en'; }
 function faIsAdmin() { return !!faSession && (faSession.role === 'admin' || faSession.role === 'admin+tech'); }
 // Works on site (has a Job Card): technicians, and an admin who is also crew (Mubeen).
-function faIsTech() { return !!faSession && (faSession.role === 'tech' || faSession.role === 'admin+tech'); }
+function faIsTech() { return !!faSession && (faSession.role === 'tech' || faSession.role === 'admin+tech' || faSession.role === 'engineer'); }
+// Engineer (Mubeen's own login): technician screens + Tasks + crew readiness. No admin tabs.
+function faIsEngineer() { return !!faSession && faSession.role === 'engineer'; }
 // Today shows everyone's day (admin overview) instead of my own Job Card.
 // Admin + crew starts on his own Job Card and can switch with one tap.
 let faAdminView = false;
@@ -595,7 +597,7 @@ function faStartApp() {
   document.querySelectorAll('.tab-btn').forEach(b => {
     const tab = b.dataset.tab;
     // Car tab: only technicians marked UsesCar in the Users sheet (admins always)
-    const show = faIsAdmin() || (FA_TECH_TABS.indexOf(tab) !== -1 && (tab !== 'petrol' || (faSession && faSession.usesCar)));
+    const show = faIsAdmin() || (FA_TECH_TABS.indexOf(tab) !== -1 && (tab !== 'petrol' || (faSession && faSession.usesCar))) || (faIsEngineer() && tab === 'tasks');
     b.style.display = show ? '' : 'none';
     if (!faIsAdmin() && FA_I18N[lang]['tab_' + tab]) b.textContent = faT('tab_' + tab);
   });
@@ -1008,7 +1010,9 @@ function faRenderToday() {
     html += '</div>';
   });
   html += faUpcomingHtml();
+  if (faIsEngineer()) html += '<div id="faEngReady" class="fa-eng-ready"></div>';
   list.innerHTML = html;
+  if (faIsEngineer() && typeof pkEngLoad === 'function') pkEngLoad();
   pkWire(list);
   if (faMonthData) faRenderMyMonth();
   list.querySelectorAll('.fa-card').forEach(el => {

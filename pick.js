@@ -237,3 +237,32 @@ function pkAdminCsv() {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
+
+// ======================================================
+// ENGINEER (Today, bottom): is every crew ready for site?
+// ======================================================
+let pkEngData = null, pkEngAt = 0;
+
+async function pkEngLoad() {
+  const el = document.getElementById('faEngReady');
+  if (!el) return;
+  if (pkEngData) pkEngRender(el);
+  if (Date.now() - pkEngAt < 60000 && pkEngData) return; // Today redraws often: fetch at most once a minute
+  pkEngAt = Date.now();
+  let r;
+  try { r = await callAPI('fa_eng_picks', { body: {} }); } catch (e) { r = null; }
+  if (r && r.success) pkEngData = r;
+  const now = document.getElementById('faEngReady');
+  if (now) pkEngRender(now);
+}
+
+function pkEngRender(el) {
+  const r = pkEngData;
+  if (!r) { el.innerHTML = ''; return; }
+  el.innerHTML = '<details open><summary>👷 ' + faE(faT('pk_crew_ready')) + '</summary>' + (r.jobs.length ? r.jobs.map(j => {
+    const s = j.summary, dot = !s.total ? '⚪' : s.green ? '🟢' : s.ready * 2 >= s.total ? '🟡' : '🔴';
+    return '<details class="pk-a-job"><summary>' + dot + ' <b>' + faE(j.date === r.today ? faT('pk_today') : faT('up_tomorrow')) + '</b> · ' + faE(j.projectId) + ' · 👷 ' + j.crew.map(faE).join(', ') +
+      ' · ' + (s.total ? s.ready + '/' + s.total : '–') + '</summary>' + (j.open.length ? j.open.map(l => '<div class="db-row pk-a-line">' + (l.state ? PK_ICON[l.state] : '⬜') + ' ' + faE(l.name) +
+        (l.missing ? ' · <b>' + l.missing + ' ' + faE(l.unit || '') + '</b>' : '') + (l.by ? ' <small>(' + faE(l.by) + ')</small>' : '') + '</div>').join('') : '<p class="hint">✅</p>') + '</details>';
+  }).join('') : '<p class="hint">–</p>') + '</details>';
+}

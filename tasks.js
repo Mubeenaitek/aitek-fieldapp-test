@@ -12,7 +12,7 @@ function tasksShow() { tasksLoad(); }
 
 async function tasksLoad() {
   const el = document.getElementById('tasksApp');
-  if (!el || !faSession || !faIsAdmin()) return;
+  if (!el || !faSession || !(faIsAdmin() || faIsEngineer())) return;
   el.innerHTML = '<p class="hint">⏳ Loading…</p>';
   try {
     const r = await callAPI('fa_admin_tasks', { body: {} });

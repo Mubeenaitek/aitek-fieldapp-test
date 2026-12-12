@@ -733,3 +733,5 @@ body:not(.fa-admin) .tabs .tab-btn { padding: 8px 2px; font-size: 13px; white-sp
 #dbPicks h5 { margin: 12px 0 4px; font-size: 14px; }
 .pk-a-job { border-top: 1px solid #eee; padding: 4px 0; } .pk-a-job > summary { cursor: pointer; }
 .pk-a-line { padding-left: 8px; }
+.fa-eng-ready { margin: 14px 0; padding: 10px 12px; background: #fff; border-radius: 14px; border: 1px solid #e3e6ea; }
+.fa-eng-ready > details > summary { font-weight: 700; cursor: pointer; }
