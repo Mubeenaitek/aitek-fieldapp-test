@@ -730,3 +730,6 @@ body:not(.fa-admin) .tabs .tab-btn { padding: 8px 2px; font-size: 13px; white-sp
 .pk-other { width: 100%; font-size: 15px; padding: 8px; margin-bottom: 8px; }
 .pk-choice > span:last-child { min-width: 0; overflow-wrap: anywhere; font-size: 14px; line-height: 1.25; }
 .fa-modal .pk-menu + .pk-cancel, .fa-modal .pk-cancel { color: #333; background: #eceff3; }
+#dbPicks h5 { margin: 12px 0 4px; font-size: 14px; }
+.pk-a-job { border-top: 1px solid #eee; padding: 4px 0; } .pk-a-job > summary { cursor: pointer; }
+.pk-a-line { padding-left: 8px; }

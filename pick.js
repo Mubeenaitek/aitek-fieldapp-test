@@ -147,3 +147,93 @@ async function pkStartOk(pid) {
   if (!s.total || s.green) return true;
   return faConfirm('⚠️', faT('pk_start_warn', { n: s.open }));
 }
+
+// ======================================================
+// ADMIN: Dashboard → 🧰 Pick lists (fa_admin_picks)
+// ======================================================
+// Jobs today / tomorrow 🟢🟡🔴 with what is missing, ♻️ leftovers to
+// approve, 🛒 purchase list (CSV for a purchase order - nothing is sent
+// to Manager.io), 🔑 rent list, ❌ not used (with the reason).
+
+let pkAdminData = null;
+
+function pkAdminBoxHtml(c) {
+  c = c || {};
+  const warn = (c.notReady || 0) + (c.leftovers || 0) + (c.buy || 0);
+  return dashBox('🧰 Pick lists – ready for site', '', (c.error ? '<p class="hint">Not available: ' + faE(c.error) + '</p>' :
+    '<div class="db-row">' + (c.notReady ? '<span class="db-chip bad">🔴 ' + c.notReady + ' job(s) not ready</span> ' : '<span class="db-chip ok">🟢 jobs ready</span> ') +
+    (c.buy ? '<span class="db-chip warn">🛒 ' + c.buy + ' to buy</span> ' : '') + (c.leftovers ? '<span class="db-chip warn">♻️ ' + c.leftovers + ' to approve</span> ' : '') +
+    (c.rent ? '<span class="db-chip">🔑 ' + c.rent + ' to rent</span> ' : '') + (c.notUsed ? '<span class="db-chip">❌ ' + c.notUsed + ' not used</span>' : '') + '</div>') +
+    '<div id="dbPicks"><p class="hint">⏳ Loading…</p></div>', warn ? 'db-warn' : '');
+}
+
+async function pkAdminLoad() {
+  const el = document.getElementById('dbPicks');
+  if (!el) return;
+  let r;
+  try { r = await callAPI('fa_admin_picks', { body: {} }); } catch (e) { r = { error: e.message }; }
+  if (!r || !r.success) { el.innerHTML = '<p class="hint">❌ ' + faE((r && r.error) || 'Error') + '</p>'; return; }
+  pkAdminData = r;
+  pkAdminRender();
+}
+
+function pkAdminLine(l) {
+  const st = l.state ? PK_ICON[l.state] : '⬜';
+  return '<div class="db-row pk-a-line">' + st + ' <b>' + faE(l.name) + '</b>' + (l.code ? ' <small>' + faE(l.code) + '</small>' : '') +
+    (l.missing ? ' · <b class="car-due">' + l.missing + ' ' + faE(l.unit || '') + ' missing</b>' : '') + (l.customer ? ' <span class="db-chip warn">quoted to customer</span>' : '') +
+    (l.by ? '<br><small>' + faE(l.by) + ' ' + faE(l.at) + (l.from ? ' · from ' + faE(l.from) : '') + (l.note ? ' · “' + faE(l.note) + '”' : '') + '</small>' : '') + '</div>';
+}
+
+function pkAdminRender() {
+  const el = document.getElementById('dbPicks');
+  const r = pkAdminData;
+  if (!el || !r) return;
+  const day = (d) => d === r.today ? 'Today' : 'Tomorrow';
+  let h = '<h5>🗓️ Jobs today and tomorrow</h5>' + (r.jobs.length ? r.jobs.map(j => {
+    const s = j.summary;
+    const dot = !s.total ? '⚪' : s.green ? '🟢' : s.ready * 2 >= s.total ? '🟡' : '🔴';
+    return '<details class="pk-a-job"><summary>' + dot + ' <b>' + day(j.date) + '</b> · ' + faE(j.projectId) + ' <small>' + faE(faShortName(j.projectId, j.name)) + '</small> · 👷 ' +
+      j.crew.map(faE).join(', ') + ' · ' + (s.total ? s.ready + '/' + s.total + ' ready' : 'no pick list') + '</summary>' +
+      (j.open.length ? j.open.map(pkAdminLine).join('') : '<p class="hint">✅ Everything ready.</p>') + '</details>';
+  }).join('') : '<p class="hint">No jobs today or tomorrow.</p>');
+
+  h += '<h5>♻️ From old projects – approve (' + r.leftovers.length + ')</h5>' + (r.leftovers.length ? r.leftovers.map(x =>
+    '<div class="db-row"><b>' + faE(x.name) + '</b> ' + x.qty + ' ' + faE(x.unit) + ' · from <b>' + faE(x.from) + '</b> → ' + faE(x.projectId) + ' (' + faE(x.to) + ')' +
+    '<br><small>' + faE(x.docNo) + ' · ' + faE(x.at) + '</small><div class="db-sir-btns"><button type="button" data-pklo="' + faE(x.docNo) + '" data-v="APPROVED">✅ Approve</button>' +
+    '<button type="button" data-pklo="' + faE(x.docNo) + '" data-v="REJECTED">✖️ Refuse</button></div></div>').join('') :
+    '<p class="hint">Nothing waiting.</p>') + '<p class="hint">Approve = the stock moves from the old site to the technician. Not approved = it does not count in stock.</p>';
+
+  h += '<h5>🛒 Purchase list (' + r.buy.length + ')</h5>' + (r.buy.length ?
+    '<table class="fuel-table"><tr><th>Project</th><th>Item</th><th>To buy</th><th>Who</th></tr>' + r.buy.map(x => '<tr><td>' + faE(x.projectId) + '</td><td>' + faE(x.name) +
+      (x.code ? '<br><small>' + faE(x.code) + '</small>' : '') + '</td><td><b>' + x.missing + '</b> ' + faE(x.unit || '') + '</td><td>' + faE(x.by) + '<br><small>' + faE(x.at) + '</small></td></tr>').join('') + '</table>' +
+    '<button type="button" class="btn-secondary pk-csv">⬇️ Download CSV (for a purchase order)</button>' : '<p class="hint">✅ Nothing to buy.</p>') +
+    '<p class="hint">Only what the technicians marked 🛒 or took less of. ♻️ old-project items and ❌ not-used items are left out.</p>';
+
+  h += '<h5>🔑 To rent (' + r.rent.length + ')</h5>' + (r.rent.length ? r.rent.map(pkAdminLine).join('') : '<p class="hint">Nothing.</p>');
+  h += '<h5>❌ Not used (' + r.notUsed.length + ')</h5>' + (r.notUsed.length ? r.notUsed.map(pkAdminLine).join('') : '<p class="hint">Nothing.</p>');
+  el.innerHTML = h;
+  el.querySelectorAll('[data-pklo]').forEach(b => b.onclick = () => pkAdminLeftover(b.dataset.pklo, b.dataset.v));
+  const csv = el.querySelector('.pk-csv');
+  if (csv) csv.onclick = pkAdminCsv;
+}
+
+async function pkAdminLeftover(docNo, v) {
+  if (!(await faConfirm(v === 'APPROVED' ? '♻️' : '✖️', (v === 'APPROVED' ? 'Approve ' : 'Refuse ') + docNo + '?'))) return;
+  let r;
+  try { r = await callAPI('fa_admin_pickLeftover', { body: { docNo: docNo, decision: v } }); } catch (e) { r = { error: e.message }; }
+  faToast(r && r.success ? '✅ ' + docNo + ' ' + (v === 'APPROVED' ? 'approved' : 'refused') : '❌ ' + ((r && r.error) || 'Error'), r && r.success ? 'ok' : 'err');
+  pkAdminLoad();
+}
+
+function pkAdminCsv() {
+  const r = pkAdminData;
+  const q = (v) => '"' + String(v === undefined || v === null ? '' : v).replace(/"/g, '""') + '"';
+  const rows = [['ProjectID', 'Project', 'ItemCode', 'ItemName', 'Unit', 'QtyToBuy', 'MarkedBy', 'MarkedAt']].concat(
+    r.buy.map(x => [x.projectId, x.projectName || '', x.code, x.name, x.unit, x.missing, x.by, x.at]));
+  const blob = new Blob(['﻿' + rows.map(l => l.map(q).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = r.today + ' – Purchase list (pick lists).csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}

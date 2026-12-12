@@ -62,6 +62,9 @@ function dashRender() {
   h += dashBox('🗓️ Jobs today', 'tasks', dashNA(j) || (j.list.length ? j.list.map(p => '<div class="db-row' + (p.problem ? ' db-bad' : '') + '"><b>' + faE(p.projectId) + '</b> <small>' + faE(faShortName(p.projectId, p.name)) + '</small><br>' +
     '✅ ' + p.done + '/' + p.tasks + (p.problem ? ' · ❌ ' + p.problem : '') + ' · 👷 ' + p.crew.map(faE).join(', ') + '</div>').join('') : '<p class="hint">No jobs today.</p>'));
 
+  // Pick lists: ready for site, purchase list, ♻️ to approve (pick.js)
+  if (typeof pkAdminBoxHtml === 'function') h += pkAdminBoxHtml(r.picks);
+
   // Unbilled hours
   h += dashBox('💰 Unbilled hours this month', 'export', dashNA(u) || ('<div class="db-big">' + (u.hours || 0).toFixed(2) + ' h · BHD ' + Number(u.amount || 0).toFixed(3) + '</div>' +
     '<div class="db-row">✅ ready to export: ' + Number(u.readyHours || 0).toFixed(2) + ' h · BHD ' + Number(u.readyAmount || 0).toFixed(3) + '</div>' +
@@ -157,6 +160,7 @@ function dashRender() {
   h += '</div>';
   el.innerHTML = h;
   el.querySelector('.db-refresh').onclick = () => dashLoad();
+  if (typeof pkAdminLoad === 'function') pkAdminLoad();
   el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => dashGo(b.dataset.go));
   el.querySelectorAll('[data-sir]').forEach(b => b.onclick = () => dashSirStatus(b.dataset.sir, b.dataset.st));
   el.querySelectorAll('[data-leave]').forEach(b => b.onclick = () => dashLeaveDecide(b.dataset.leave, b.dataset.lst));
