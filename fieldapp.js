@@ -853,7 +853,7 @@ function faTaskText(t) {
 
 function faTypeIcon(type, kinds) {
   if (type === 'NOTE') return (kinds || []).indexOf('voice') !== -1 ? '🎤' : '📷';
-  return { START: '▶️', FINISH: '⏹️', DONE: '✅', PROBLEM: '❌', CHANGE: '⚠️', ABSENT: '🚫', LEAVE: '🗓️', REPORT: '📋', UNDO: '↩️', PETTY: '💰', DELAY: '⏱️' }[type] || '•';
+  return { START: '▶️', FINISH: '⏹️', DONE: '✅', PROBLEM: '❌', CHANGE: '⚠️', ABSENT: '🚫', LEAVE: '🗓️', REPORT: '📋', UNDO: '↩️', PETTY: '💰', DELAY: '⏱️', PICK: '📋' }[type] || '•';
 }
 
 // Arrival: reasons asked (one tap, neutral wording) when START is later
@@ -1009,6 +1009,7 @@ function faRenderToday() {
   });
   html += faUpcomingHtml();
   list.innerHTML = html;
+  pkWire(list);
   if (faMonthData) faRenderMyMonth();
   list.querySelectorAll('.fa-card').forEach(el => {
     const card = cards[+el.dataset.ci];
@@ -1047,7 +1048,7 @@ async function faDelayReason(card, reason) {
 async function faAction(card, act, taskNo) {
   const base = { jobId: card.jobId || '', projectId: card.projectId };
   if (act === 'REPORT') return srFlow(card.projectId);
-  if (act === 'START') return faSend(Object.assign(base, { type: 'START' }));
+  if (act === 'START') { if (!(await pkStartOk(card.projectId))) return; return faSend(Object.assign(base, { type: 'START' })); }
   if (act === 'FINISH') {
     if (!(await faConfirm('⏹️', faT('finish_q')))) return;
     return faSend(Object.assign(base, { type: 'FINISH' }));
@@ -1065,6 +1066,7 @@ async function faAction(card, act, taskNo) {
   // ✅ ❌ 🎤 📷 ⚠️ before ▶️ Start: ask for Start first (one tap), then carry on.
   if (!card.started) {
     if (!(await faStartFirst())) return;
+    if (!(await pkStartOk(card.projectId))) return;
     await faSend(Object.assign({}, base, { type: 'START' }));
     card.started = true;
   }
@@ -1550,13 +1552,17 @@ function faScopeCardHtml(pid, scopeMap) {
   let lastSec = null;
   const rows = sc.map((i, n) => n).sort((a, b) => faScopeSecRank(sc[a], secs) - faScopeSecRank(sc[b], secs) || a - b).map(n => { const i = sc[n];
     const l = Math.max(0, i.qty - (i.done || 0));
-    const head = i.section && i.section !== lastSec ? '<tr class="sec"><td colspan="4">' + faE(i.section || '') + '</td></tr>' : ''; lastSec = i.section || '';
-    return head + '<tr class="' + (l ? '' : 'done') + '"><td>' + faE(i.name || i.code) + '</td><td>' + i.qty + ' ' + faE(i.unit) +
+    const head = i.section && i.section !== lastSec ? '<tr class="sec"><td colspan="5">' + faE(i.section || '') + '</td></tr>' : ''; lastSec = i.section || '';
+    return head + '<tr class="' + (l ? '' : 'done') + '"><td class="pk-td">' + pkBoxHtml(pid, i) + '</td><td>' + faE(i.name || i.code) + '</td><td>' + i.qty + ' ' + faE(i.unit) +
       '</td><td>' + (i.done || 0) + '</td><td>' + (l ? '<b>' + l + '</b>' : '✅') + '</td></tr>'; }).join('');
-  return '<details class="fa-ourscope"><summary>📋 ' + faE(faT('our_scope')) + ' <small>(' + sc.length + ' · ' + faE(faT('sc_open', { n: left })) +
-    (tools.length ? ' · 🧰 ' + tools.length : '') + ')</small></summary>' +
-    (sc.length ? '<table><tr><th></th><th>' + faE(faT('sc_quoted')) + '</th><th>' + faE(faT('sc_delivered')) + '</th><th>' + faE(faT('sc_left')) + '</th></tr>' + rows + '</table>' : '') +
-    (tools.length ? '<div class="fa-tools"><b>🧰 ' + faE(faT('sc_tools')) + '</b><ul>' + tools.map(i => '<li>' + faE(i.name || i.code) + (i.qty > 1 ? ' × ' + i.qty : '') + '</li>').join('') + '</ul></div>' : '') +
+  const okey = pid + (scopeMap ? '|up' : ''), sum = pkSummary(all);
+  // Open until the list is green (unless the user closed / opened it).
+  const open = window._pkOpen[okey] !== undefined ? window._pkOpen[okey] : !sum.green;
+  return '<details class="fa-ourscope' + (sum.green ? ' pk-green' : '') + '" data-pk-open="' + faE(okey) + '"' + (open ? ' open' : '') + '><summary>📋 ' + faE(faT('our_scope')) + ' <small>(' + sc.length + ' · ' + faE(faT('sc_open', { n: left })) +
+    (tools.length ? ' · 🧰 ' + tools.length : '') + ')</small> ' + (sum.green ? '🟢' : '🔴') + '</summary>' + pkBarHtml(all) +
+    '<p class="hint pk-hint">' + faE(faT('pk_hint')) + '</p>' +
+    (sc.length ? '<table><tr><th></th><th></th><th>' + faE(faT('sc_quoted')) + '</th><th>' + faE(faT('sc_delivered')) + '</th><th>' + faE(faT('sc_left')) + '</th></tr>' + rows + '</table>' : '') +
+    (tools.length ? '<div class="fa-tools"><b>🧰 ' + faE(faT('sc_tools')) + '</b><ul>' + tools.map(i => '<li>' + pkBoxHtml(pid, i) + ' ' + faE(i.name || i.code) + (i.qty > 1 ? ' × ' + i.qty : '') + '</li>').join('') + '</ul></div>' : '') +
     '</details>';
 }
 
