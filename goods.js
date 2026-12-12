@@ -237,9 +237,10 @@ function goodsItemsFor() {
   // What is at "from" first (with how many), then the project's scope, then everything.
   if (st.from) Object.values(goodsHave(st.from)).filter(i => i.qty > 0).forEach(i => add(i, { have: i.qty }));
   const scope = st.projectId ? (window._faScope || {})[st.projectId] : null;
-  if (scope && scope.length) scope.forEach(i => add(i, { scope: true }));
+  const mats = scope ? scope.filter(i => !i.tool) : null; // tools are carried, never moved as goods
+  if (mats && mats.length) mats.forEach(i => add(i, { scope: true }));
   else (window._inventoryData || []).forEach(i => add({ code: i.code, name: i.name, unit: i.unit || '' }));
-  return { items: out, scoped: !!(scope && scope.length) };
+  return { items: out, scoped: !!(mats && mats.length) };
 }
 
 function goodsPickItem(i) {
@@ -370,7 +371,7 @@ function goodsScopeLeft(pid) {
   const sc = pid ? (window._faScope || {})[pid] : null;
   if (!sc) return null;
   const out = {};
-  sc.forEach(i => { out[goodsKey(i.code, i.name)] = Math.max(0, (Number(i.qty) || 0) - (Number(i.done) || 0)); });
+  sc.forEach(i => { if (!i.tool) out[goodsKey(i.code, i.name)] = Math.max(0, (Number(i.qty) || 0) - (Number(i.done) || 0)); });
   return out;
 }
 

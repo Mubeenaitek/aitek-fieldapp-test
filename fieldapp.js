@@ -733,7 +733,7 @@ function faFillProjects(sel, cust, userChange) {
 function faItemsFor(form) {
   const inv = window._inventoryData || [];
   const sel = document.getElementById(form + 'ProjectId');
-  const scope = sel && sel.value ? (window._faScope || {})[sel.value] : null;
+  const scope = sel && sel.value ? ((window._faScope || {})[sel.value] || []).filter(s => !s.tool) : null;
   if (!scope || !scope.length || faShowAllItems[form]) return inv;
   const byCode = {};
   inv.forEach(i => { if (i.code) byCode[String(i.code).toUpperCase()] = i; });
@@ -752,7 +752,7 @@ function faScopeApply(sel) {
   if (form === 'serial' && typeof refreshSerialItemDropdowns === 'function') refreshSerialItemDropdowns(items);
   let hint = sel.parentNode.querySelector('.fa-scope-hint');
   if (!hint) { hint = document.createElement('div'); hint.className = 'fa-scope-hint'; sel.insertAdjacentElement('afterend', hint); }
-  const scope = sel.value ? (window._faScope || {})[sel.value] : null;
+  const scope = sel.value ? ((window._faScope || {})[sel.value] || []).filter(s => !s.tool) : null;
   if (!sel.value) { hint.innerHTML = ''; return; }
   if (!scope || !scope.length) { hint.innerHTML = '📦 ' + faE(faT('scope_none')); return; }
   hint.innerHTML = (faShowAllItems[form] ? '📦 ' + faE(faT('scope_all')) : '📋 ' + faE(faT('scope_only', { n: scope.length }))) +
@@ -1007,6 +1007,7 @@ function faRenderToday() {
     }
     html += '</div>';
   });
+  html += faUpcomingHtml();
   list.innerHTML = html;
   if (faMonthData) faRenderMyMonth();
   list.querySelectorAll('.fa-card').forEach(el => {
@@ -1279,23 +1280,83 @@ function faRenderAdminToday() {
 let faScopeRows = [];
 let faScopePreview = null;
 
+// Admin: only open projects appear in lists; closed ones can be reopened here.
+function faProjOpenAdminHtml() {
+  return '<h3>📁 Open / closed projects</h3>' +
+    '<p class="hint">Technicians, the engineer and every list see only <b>open</b> projects. A project is closed when Manager.io marks it inactive, or it is Closed / Completed. Reopen one here to show it again (who and when is recorded). Records are never deleted.</p>' +
+    '<div class="form-row"><div class="form-group"><select id="faCloseProject" class="fa-projectid-select"><option value="">— open project —</option></select></div>' +
+    '<div class="form-group"><button type="button" class="btn-secondary" id="faCloseBtn">🔒 Close this project</button></div></div>' +
+    '<details id="faClosedBox"><summary>📂 Closed projects – reopen</summary><input class="g-input" id="faClosedSearch" placeholder="🔎 Search"><div id="faClosedList"><p class="hint">Open to load…</p></div></details>' +
+    '<span id="faProjOpenMsg"></span>';
+}
+
+let faClosedRows = [];
+function faProjOpenAdminInit() {
+  const sel = document.getElementById('faCloseProject');
+  if (!sel) return;
+  faCascadeInit(sel);
+  document.getElementById('faCloseBtn').onclick = async () => {
+    if (!sel.value) return;
+    if (!(await faConfirm('🔒', 'Close ' + sel.value + '? It disappears from every list until you reopen it.'))) return;
+    await faProjOpenSet(sel.value, false);
+  };
+  document.getElementById('faClosedBox').addEventListener('toggle', (e) => { if (e.target.open) faClosedLoad(); });
+  document.getElementById('faClosedSearch').oninput = faClosedRender;
+}
+
+async function faClosedLoad() {
+  const el = document.getElementById('faClosedList');
+  el.innerHTML = '<p class="hint">Loading…</p>';
+  let r;
+  try { r = await callAPI('fa_admin_projectsClosed', { body: {} }); } catch (e) { r = { success: false, error: e.message }; }
+  if (!r || !r.success) { el.innerHTML = '<p class="hint">❌ ' + faE((r && r.error) || 'failed') + '</p>'; return; }
+  faClosedRows = r.closed || [];
+  faClosedRender();
+}
+
+function faClosedRender() {
+  const el = document.getElementById('faClosedList');
+  const q = document.getElementById('faClosedSearch').value.trim().toLowerCase();
+  const rows = faClosedRows.filter(p => !q || (p.projectId + ' ' + p.name).toLowerCase().indexOf(q) !== -1).slice(0, 50);
+  el.innerHTML = rows.length ? '<div class="fa-scope-wrap"><table class="fuel-table fa-scope-table"><tr><th>Project</th><th>Status</th><th></th></tr>' +
+    rows.map(p => '<tr><td><b>' + faE(p.projectId) + '</b><br><small>' + faE(p.name) + '</small></td><td>' + faE(p.status) + (p.by ? '<br><small>' + faE(p.by + ' ' + p.at) + '</small>' : '') +
+      '</td><td><button type="button" class="btn-secondary fa-reopen" data-p="' + faE(p.projectId) + '">🔓 Reopen</button></td></tr>').join('') + '</table></div>' +
+    (faClosedRows.length > rows.length && !q ? '<p class="hint">Showing 50 of ' + faClosedRows.length + ' – search to find others.</p>' : '')
+    : '<p class="hint">' + (q ? 'Nothing found.' : 'No closed projects.') + '</p>';
+  el.querySelectorAll('.fa-reopen').forEach(b => b.onclick = () => faProjOpenSet(b.dataset.p, true));
+}
+
+async function faProjOpenSet(pid, open) {
+  const msg = document.getElementById('faProjOpenMsg');
+  let r;
+  try { r = await callAPI('fa_admin_projectOpen', { body: { projectId: pid, open: open } }); } catch (e) { r = { success: false, error: e.message }; }
+  if (!r || !r.success) { msg.textContent = '❌ ' + ((r && r.error) || 'failed'); return; }
+  msg.textContent = (open ? '✅ Reopened ' : '🔒 Closed ') + pid;
+  faLoadProjectsForForms();
+  if (document.getElementById('faClosedBox').open) faClosedLoad();
+}
+
 function faScopeAdminHtml() {
-  return '<h3>📋 Project scope (items)</h3>' +
-    '<p class="hint">What we quoted for each project. Technicians see items and quantities only, never prices.</p>' +
+  return '<h3>📋 Project pick list (items + tools)</h3>' +
+    '<p class="hint">Everything the technicians need for each project: the quoted items, the extra materials, and the tools to carry. Technicians see items and quantities only, never prices. Only lines set to <b>Show</b> appear on the customer’s delivery note.</p>' +
     '<div class="form-group"><select id="faScopeProject" class="fa-projectid-select"><option value="">— choose project —</option></select></div>' +
     '<div id="faScopeList"></div>' +
-    '<details class="fa-scope-import"><summary>📥 Import scope (paste from the accepted quote)</summary>' +
-    '<p class="hint">Copy the item lines from the Manager.io quote (or a CSV) and paste them here, with the header line. ' +
-    'Columns found by name: Item / Item code / Description, Qty, Unit, Type, Show on customer DN. Prices are ignored. ' +
-    'Same item again = quantity updated, nothing duplicated.</p>' +
+    '<details class="fa-scope-import"><summary>📥 Import / update the pick list (paste)</summary>' +
+    '<p class="hint">Paste the quote lines or a whole pick list, with its header line (#, Item, Qty…). ' +
+    'A line like <b>B. Containment</b> starts a section; a section with “tools” in its name is a list of tools to carry (no quantity needed). ' +
+    '“10 (30 m)” and “1 pkt” are understood. Columns found by name: Item / Item code / Description, Qty, Unit, Type, Show, Section. Prices are ignored. ' +
+    'Same item again = updated, nothing duplicated. You choose Show / Hide per line after 👀 Check.</p>' +
     '<div class="form-group"><input id="faScopeQuote" placeholder="Quote no. (e.g. Q-2601164B)"></div>' +
     '<div class="form-group"><textarea id="faScopeText" rows="6" placeholder="Item&#9;Description&#9;Qty&#9;Unit price&#10;CAM-4MP - 4MP Dome camera&#9;&#9;6&#9;25.000"></textarea></div>' +
+    '<label class="fa-check"><input type="checkbox" id="faScopeReplace"> Replace the whole list (lines not in this paste are removed; kept in the sheet as history; delivered lines stay)</label>' +
     '<button type="button" class="btn-secondary" id="faScopePrev">👀 Check</button>' +
     '<div id="faScopePrevOut"></div></details>' +
     '<details class="fa-scope-add"><summary>➕ Add one item</summary>' +
     '<div class="form-row"><div class="form-group"><input id="faScopeName" list="faScopeInv" placeholder="Item (name or code)"><datalist id="faScopeInv"></datalist></div>' +
     '<div class="form-group"><input id="faScopeQty" type="number" min="0" step="any" placeholder="Qty"></div>' +
     '<div class="form-group"><input id="faScopeUnit" placeholder="Unit (pcs, m…)"></div></div>' +
+    '<div class="form-row"><div class="form-group"><input id="faScopeSection" list="faScopeSections" placeholder="Section (e.g. B. Containment)"><datalist id="faScopeSections"></datalist></div>' +
+    '<div class="form-group"><select id="faScopeKind"><option value="MATERIAL">Material</option><option value="TOOL">🧰 Tool to carry</option></select></div></div>' +
     '<div class="form-row"><div class="form-group"><select id="faScopeType"><option>Inventory</option><option>Non-inventory</option></select></div>' +
     '<div class="form-group"><select id="faScopeShow"><option value="Y">Show on customer DN</option><option value="N">Hide (shown as “Installation materials”)</option></select></div></div>' +
     '<button type="button" class="btn-secondary" id="faScopeAddBtn">➕ Add</button> <span id="faScopeAddMsg"></span></details>';
@@ -1333,19 +1394,27 @@ function faScopeRender(items) {
   faScopeRows = items || [];
   const el = document.getElementById('faScopeList');
   if (!faScopeRows.length) { el.innerHTML = '<p class="hint">No scope loaded for this project yet. Import it below or add items one by one.</p>'; return; }
-  el.innerHTML = '<div class="fa-scope-wrap"><table class="fuel-table fa-scope-table"><tr><th>Item</th><th>Unit</th><th>Quoted</th><th>Delivered</th><th>Left</th><th>Type</th><th>Customer DN</th><th></th></tr>' +
-    faScopeRows.map((i, n) => '<tr data-n="' + n + '"><td><b>' + faE(i.name) + '</b>' + (i.code && i.code !== i.name ? '<br><small>' + faE(i.code) + '</small>' : '') +
+  const secs = faScopeSections(faScopeRows);
+  document.getElementById('faScopeSections').innerHTML = secs.map(s => '<option value="' + faE(s) + '">').join('');
+  const order = faScopeRows.map((i, n) => n).sort((a, b) => faScopeSecRank(faScopeRows[a], secs) - faScopeSecRank(faScopeRows[b], secs) || a - b);
+  let lastSec = null;
+  el.innerHTML = '<div class="fa-scope-wrap"><table class="fuel-table fa-scope-table"><tr><th>Item</th><th>Unit</th><th>Qty</th><th>Delivered</th><th>Left</th><th>Type</th><th>Customer DN</th><th>Section</th><th></th></tr>' +
+    order.map(n => { const i = faScopeRows[n], sec = i.kind === 'TOOL' ? '🧰 ' + (i.section || 'Tools to carry') : (i.section || '');
+      const head = sec !== lastSec ? '<tr class="fa-scope-sec"><td colspan="9">' + faE(sec || 'No section') + '</td></tr>' : ''; lastSec = sec;
+      return head + '<tr data-n="' + n + '"><td><b>' + faE(i.name) + '</b>' + (i.code && i.code !== i.name ? '<br><small>' + faE(i.code) + '</small>' : '') +
       '<br><small class="hint">' + faE([i.quoteRef, i.approvedBy, i.approvedAt].filter(Boolean).join(' · ')) + '</small></td>' +
       '<td>' + faE(i.unit) + '</td><td><input type="number" min="0" step="any" class="fa-sq" value="' + i.qty + '"></td>' +
+      (i.kind === 'TOOL' ? '<td>–</td><td>–</td><td>🧰 Tool</td><td>never</td>' :
       '<td>' + i.delivered + '</td><td>' + (i.remaining ? i.remaining : '✅ 0') + '</td>' +
       '<td>' + (i.type === 'Non-inventory' ? 'Non-inv.' : 'Inventory') + '</td>' +
-      '<td><select class="fa-ss"><option value="Y"' + (i.show === 'Y' ? ' selected' : '') + '>Show</option><option value="N"' + (i.show === 'N' ? ' selected' : '') + '>Hide</option></select></td>' +
-      '<td class="fa-scope-btns"><button type="button" class="fa-link fa-sv" title="Save">💾</button><button type="button" class="fa-link fa-rm" title="Remove">🗑️</button></td></tr>').join('') +
+      '<td><select class="fa-ss"><option value="Y"' + (i.show === 'Y' ? ' selected' : '') + '>Show</option><option value="N"' + (i.show === 'N' ? ' selected' : '') + '>Hide</option></select></td>') +
+      '<td><input class="fa-sc" list="faScopeSections" value="' + faE(i.section || '') + '"></td>' +
+      '<td class="fa-scope-btns"><button type="button" class="fa-link fa-sv" title="Save">💾</button><button type="button" class="fa-link fa-rm" title="Remove">🗑️</button></td></tr>'; }).join('') +
     '</table></div>';
   el.querySelectorAll('tr[data-n]').forEach(tr => {
     const i = faScopeRows[+tr.dataset.n];
-    tr.querySelector('.fa-sv').onclick = () => faScopeSave({ row: i.row, code: i.code, name: i.name, unit: i.unit, type: i.type,
-      qty: tr.querySelector('.fa-sq').value, show: tr.querySelector('.fa-ss').value });
+    tr.querySelector('.fa-sv').onclick = () => faScopeSave({ row: i.row, code: i.code, name: i.name, unit: i.unit, type: i.type, kind: i.kind,
+      section: tr.querySelector('.fa-sc').value, qty: tr.querySelector('.fa-sq').value, show: i.kind === 'TOOL' ? 'N' : tr.querySelector('.fa-ss').value });
     tr.querySelector('.fa-rm').onclick = () => { if (confirm('Remove "' + i.name + '" from this project\'s scope? (The line is kept in the sheet, marked removed.)')) faScopeSave({ row: i.row, remove: true }); };
   });
 }
@@ -1366,48 +1435,129 @@ async function faScopeAddOne() {
   if (!document.getElementById('faScopeProject').value) { msg.textContent = '❌ Choose a project first'; return; }
   const inv = (window._inventoryData || []).find(i => String(i.code).toUpperCase() === v.toUpperCase() || String(i.name).toUpperCase() === v.toUpperCase());
   const r = await faScopeSave({ code: inv ? inv.code : '', name: inv ? inv.name : v, qty: document.getElementById('faScopeQty').value,
-    unit: document.getElementById('faScopeUnit').value || (inv && inv.unit) || '', type: document.getElementById('faScopeType').value, show: document.getElementById('faScopeShow').value });
+    unit: document.getElementById('faScopeUnit').value || (inv && inv.unit) || '', type: document.getElementById('faScopeType').value, show: document.getElementById('faScopeShow').value,
+    section: document.getElementById('faScopeSection').value, kind: document.getElementById('faScopeKind').value });
   if (r) { msg.textContent = '✅ Added'; ['faScopeName', 'faScopeQty', 'faScopeUnit'].forEach(id => { document.getElementById(id).value = ''; }); }
 }
+
+// faScopePreview (declared above): // last 👀 Check result (rows with keys) - Show / Hide chosen there
+
+// Section names in first-seen order; tools last.
+function faScopeSections(rows) { const s = []; rows.forEach(i => { const v = i.section || ''; if (v && s.indexOf(v) === -1) s.push(v); }); return s; }
+function faScopeSecRank(i, secs) { return (i.kind === 'TOOL' ? 1000 : 0) + (i.section ? secs.indexOf(i.section) + 1 : 0); }
 
 async function faScopeImport(commit) {
   const out = document.getElementById('faScopePrevOut');
   const pid = document.getElementById('faScopeProject').value;
   if (!pid) { out.innerHTML = '<p class="hint">❌ Choose a project first</p>'; return; }
+  const overrides = commit ? faScopeOverrides() : {}; // read before the preview table is replaced
   out.innerHTML = '<p class="hint">' + (commit ? 'Saving…' : 'Checking…') + '</p>';
   let r;
   try { r = await callAPI('fa_admin_scopeImport', { body: { projectId: pid, text: document.getElementById('faScopeText').value,
-    quoteRef: document.getElementById('faScopeQuote').value, commit: commit } }); } catch (e) { r = { success: false, error: e.message }; }
+    quoteRef: document.getElementById('faScopeQuote').value, replace: document.getElementById('faScopeReplace').checked, overrides: overrides, commit: commit } }); } catch (e) { r = { success: false, error: e.message }; }
   if (!r || !r.success) { out.innerHTML = '<p class="hint">❌ ' + faE((r && r.error) || 'failed') + '</p>'; return; }
   const issues = (r.issues || []).length ? '<ul class="fa-scope-issues">' + r.issues.map(i => '<li>⚠️ ' + faE(i) + '</li>').join('') + '</ul>' : '';
   if (commit) {
-    out.innerHTML = '<p>✅ Saved: ' + r.added + ' added, ' + r.updated + ' updated, ' + r.same + ' unchanged.</p>' + issues;
+    out.innerHTML = '<p>✅ Saved: ' + r.added + ' added, ' + r.updated + ' updated, ' + (r.removed ? r.removed + ' removed, ' : '') + r.same + ' unchanged.</p>' + issues;
     document.getElementById('faScopeText').value = '';
+    document.getElementById('faScopeReplace').checked = false;
+    faScopePreview = null;
     faScopeRender(r.items);
     faLoadProjectsForForms();
     return;
   }
-  const act = { add: '➕ new', update: '✏️ qty', same: '= same' };
-  const changes = r.rows.filter(x => x.action !== 'same').length;
-  out.innerHTML = issues + (r.rows.length ? '<div class="fa-scope-wrap"><table class="fuel-table fa-scope-table"><tr><th></th><th>Item</th><th>Unit</th><th>Qty</th><th>Type</th><th>DN</th></tr>' +
-    r.rows.map(x => '<tr><td>' + act[x.action] + '</td><td>' + faE(x.name) + (x.code && x.code !== x.name ? ' <small>(' + faE(x.code) + ')</small>' : '') +
-      (x.known ? '' : ' <small class="hint">not in Inventory</small>') + '</td><td>' + faE(x.unit) + '</td><td>' +
-      (x.action === 'update' ? '<s>' + x.oldQty + '</s> → ' : '') + x.qty + '</td><td>' + (x.type === 'Non-inventory' ? 'Non-inv.' : 'Inventory') + '</td><td>' + (x.show === 'Y' ? 'Show' : 'Hide') + '</td></tr>').join('') +
-    '</table></div>' + (changes ? '<button type="button" class="btn-primary" id="faScopeCommit">✅ Save ' + changes + ' line' + (changes > 1 ? 's' : '') + ' to the scope</button>'
-      : '<p class="hint">Nothing new - the scope already matches.</p>') : '<p class="hint">No item lines found.</p>');
+  faScopePreview = r;
+  faScopePreviewRender();
+}
+
+function faScopeOverrides() {
+  const o = {};
+  document.querySelectorAll('#faScopePrevOut select.fa-ps').forEach(s => { o[s.dataset.k] = s.value; });
+  return o;
+}
+
+function faScopePreviewRender() {
+  const r = faScopePreview, out = document.getElementById('faScopePrevOut');
+  if (!r) return;
+  const issues = (r.issues || []).length ? '<ul class="fa-scope-issues">' + r.issues.map(i => '<li>⚠️ ' + faE(i) + '</li>').join('') + '</ul>' : '';
+  const act = { add: '➕ new', update: '✏️ change', same: '= same' };
+  const rem = r.remove || [];
+  const changes = r.rows.filter(x => x.action !== 'same').length + rem.length;
+  let lastSec = null;
+  out.innerHTML = issues + (r.rows.length ? '<p class="hint">Set <b>Show</b> for the lines the customer should see on the delivery note (usually only the quoted items).</p>' +
+    '<div class="fa-scope-wrap"><table class="fuel-table fa-scope-table"><tr><th></th><th>Item</th><th>Unit</th><th>Qty</th><th>Type</th><th>Customer DN</th></tr>' +
+    r.rows.map(x => { const sec = x.kind === 'TOOL' ? '🧰 ' + (x.section || 'Tools to carry') : (x.section || '');
+      const head = sec !== lastSec ? '<tr class="fa-scope-sec"><td colspan="5">' + faE(sec || 'No section') + '</td><td>' +
+        (x.kind === 'TOOL' ? '' : '<button type="button" class="fa-link fa-secall" data-v="Y">Show all</button> · <button type="button" class="fa-link fa-secall" data-v="N">Hide all</button>') + '</td></tr>' : ''; lastSec = sec;
+      return head + '<tr><td>' + act[x.action] + '</td><td>' + faE(x.name) + (x.code && x.code !== x.name ? ' <small>(' + faE(x.code) + ')</small>' : '') +
+      (x.known || x.kind === 'TOOL' ? '' : ' <small class="hint">not in Inventory</small>') + '</td><td>' + faE(x.unit) + '</td><td>' +
+      (x.action === 'update' && x.oldQty !== x.qty ? '<s>' + x.oldQty + '</s> → ' : '') + x.qty + '</td><td>' + (x.kind === 'TOOL' ? '🧰 Tool' : x.type === 'Non-inventory' ? 'Non-inv.' : 'Inventory') + '</td><td>' +
+      (x.kind === 'TOOL' ? 'never' : '<select class="fa-ps" data-k="' + faE(x.key) + '"><option value="Y"' + (x.show === 'Y' ? ' selected' : '') + '>Show</option><option value="N"' + (x.show === 'N' ? ' selected' : '') + '>Hide</option></select>') + '</td></tr>'; }).join('') +
+    rem.map(x => '<tr class="fa-scope-rm"><td>🗑️ remove</td><td><s>' + faE(x.name) + '</s></td><td></td><td>' + x.qty + '</td><td></td><td></td></tr>').join('') +
+    '</table></div>' + '<button type="button" class="btn-primary" id="faScopeCommit">✅ Save to the pick list</button>' : '<p class="hint">No item lines found.</p>');
+  // Show all / Hide all: every line under this section heading.
+  out.querySelectorAll('.fa-secall').forEach(btn => btn.onclick = () => {
+    for (let tr = btn.closest('tr').nextElementSibling; tr && !tr.classList.contains('fa-scope-sec'); tr = tr.nextElementSibling) { const sel = tr.querySelector('select.fa-ps'); if (sel) sel.value = btn.dataset.v; }
+  });
   const b = document.getElementById('faScopeCommit');
   if (b) b.onclick = () => faScopeImport(true);
+  // A changed Show / Hide counts as a change even when the rest is the same.
+  if (!changes && b) b.textContent = '✅ Save (only Show / Hide changes)';
+}
+
+// Today > Coming up: the next days' jobs (tasks, sub-tasks, pick list, tools)
+// so technicians can prepare - read-only, no buttons.
+function faDayLabel(date) {
+  const today = faTodayData ? faTodayData.date : bahrainToday();
+  const tom = new Date(new Date(today + 'T12:00:00Z').getTime() + 864e5).toISOString().slice(0, 10);
+  const loc = { ml: 'ml-IN', bn: 'bn-BD' }[faLang()] || 'en-GB';
+  let d = date;
+  try { d = new Date(date + 'T12:00:00Z').toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' }); } catch (e) { /* plain date */ }
+  return (date === tom ? faT('up_tomorrow') + ' · ' : '') + d;
+}
+
+function faUpcomingHtml() {
+  const up = faTodayData && faTodayData.upcoming;
+  if (!up || !up.jobs || !up.jobs.length) return '';
+  const today = faTodayData.date;
+  const tom = new Date(new Date(today + 'T12:00:00Z').getTime() + 864e5).toISOString().slice(0, 10);
+  let lastDate = '';
+  return '<div class="fa-upcoming"><h3>🗓️ ' + faE(faT('up_title')) + '</h3><p class="hint">' + faE(faT('up_hint')) + '</p>' +
+    up.jobs.map(j => {
+      const head = j.date !== lastDate ? '<div class="fa-up-day">' + faE(faDayLabel(j.date)) + '</div>' : '';
+      lastDate = j.date;
+      const subs = (up.subtasks || {})[j.projectId] || [];
+      const others = (j.crew || []).filter(n => n !== (faSession && faSession.name));
+      return head + '<details class="fa-up-card"' + (j.date === tom ? ' open' : '') + '><summary><b>' + faE(j.projectId) + '</b> <span>' + faE(faShortName(j.projectId, j.projectName)) + '</span>' +
+        (j.scheduledStart ? ' <span class="fa-up-time">🕗 ' + faE(j.scheduledStart) + '</span>' : '') + '</summary>' +
+        (j.location ? '<div class="fa-up-meta">📍 ' + faE(j.location) + '</div>' : '') +
+        (others.length ? '<div class="fa-up-meta">👥 ' + faE(others.join(', ')) + '</div>' : '') +
+        '<ol class="fa-up-tasks">' + j.tasks.map(t => '<li>' + faE(faTaskText(t)) + '</li>').join('') + '</ol>' +
+        (subs.length ? '<details class="fa-up-subs"><summary>📋 ' + faE(faT('up_subtasks')) + ' (' + subs.length + ')</summary><ul>' +
+          subs.map(s => '<li>' + (s.system ? '<small>' + faE(s.system) + ' › </small>' : '') + faE(s.path.join(' › ')) +
+            (s.status === 'On Hold' ? ' ⏸️' : s.status === 'In Progress' ? ' ▶️' : '') + '</li>').join('') + '</ul></details>' : '') +
+        faScopeCardHtml(j.projectId, up.scope) + '</details>';
+    }).join('') + '</div>';
 }
 
 // Job card: "Our scope" - items + quantities (quoted / delivered / left), no prices.
-function faScopeCardHtml(pid) {
-  const sc = (window._faScope || {})[pid];
-  if (!sc || !sc.length) return '';
+function faScopeCardHtml(pid, scopeMap) {
+  const all = (scopeMap || window._faScope || {})[pid];
+  if (!all || !all.length) return '';
+  const sc = all.filter(i => !i.tool), tools = all.filter(i => i.tool);
   const left = sc.filter(i => i.qty - (i.done || 0) > 0).length;
-  return '<details class="fa-ourscope"><summary>📋 ' + faE(faT('our_scope')) + ' <small>(' + sc.length + ' · ' + faE(faT('sc_open', { n: left })) + ')</small></summary>' +
-    '<table><tr><th></th><th>' + faE(faT('sc_quoted')) + '</th><th>' + faE(faT('sc_delivered')) + '</th><th>' + faE(faT('sc_left')) + '</th></tr>' +
-    sc.map(i => { const l = Math.max(0, i.qty - (i.done || 0)); return '<tr class="' + (l ? '' : 'done') + '"><td>' + faE(i.name || i.code) + '</td><td>' + i.qty + ' ' + faE(i.unit) +
-      '</td><td>' + (i.done || 0) + '</td><td>' + (l ? '<b>' + l + '</b>' : '✅') + '</td></tr>'; }).join('') + '</table></details>';
+  const secs = faScopeSections(sc);
+  let lastSec = null;
+  const rows = sc.map((i, n) => n).sort((a, b) => faScopeSecRank(sc[a], secs) - faScopeSecRank(sc[b], secs) || a - b).map(n => { const i = sc[n];
+    const l = Math.max(0, i.qty - (i.done || 0));
+    const head = i.section && i.section !== lastSec ? '<tr class="sec"><td colspan="4">' + faE(i.section || '') + '</td></tr>' : ''; lastSec = i.section || '';
+    return head + '<tr class="' + (l ? '' : 'done') + '"><td>' + faE(i.name || i.code) + '</td><td>' + i.qty + ' ' + faE(i.unit) +
+      '</td><td>' + (i.done || 0) + '</td><td>' + (l ? '<b>' + l + '</b>' : '✅') + '</td></tr>'; }).join('');
+  return '<details class="fa-ourscope"><summary>📋 ' + faE(faT('our_scope')) + ' <small>(' + sc.length + ' · ' + faE(faT('sc_open', { n: left })) +
+    (tools.length ? ' · 🧰 ' + tools.length : '') + ')</small></summary>' +
+    (sc.length ? '<table><tr><th></th><th>' + faE(faT('sc_quoted')) + '</th><th>' + faE(faT('sc_delivered')) + '</th><th>' + faE(faT('sc_left')) + '</th></tr>' + rows + '</table>' : '') +
+    (tools.length ? '<div class="fa-tools"><b>🧰 ' + faE(faT('sc_tools')) + '</b><ul>' + tools.map(i => '<li>' + faE(i.name || i.code) + (i.qty > 1 ? ' × ' + i.qty : '') + '</li>').join('') + '</ul></div>' : '') +
+    '</details>';
 }
 
 // Admin: everyone's month in one table (hours only; pay hours for hourly-paid).
@@ -1464,7 +1614,7 @@ async function faRenderAdminPanel() {
     '<div class="form-group"><label>Bengali (optional, same lines)</label><textarea id="faJobBn" rows="4"></textarea></div></div>' +
     '<button type="button" class="btn" id="faJobBtn">Assign</button><div id="faJobMsg" class="message"></div>' +
     '<hr>' +
-    faScopeAdminHtml() + '<hr>' +
+    faScopeAdminHtml() + '<hr>' + faProjOpenAdminHtml() + '<hr>' +
     (typeof wkAdminHtml === 'function' ? wkAdminHtml() + '<hr>' : '') +
     '<h3>📅 Month – everyone</h3>' +
     '<div class="form-row"><div class="form-group"><input type="month" id="faMonthSel" value="' + bahrainToday().slice(0, 7) + '"></div></div>' +
@@ -1530,7 +1680,8 @@ async function faRenderAdminPanel() {
         const cal = (r.calendar || []).filter(Boolean);
         const calErr = cal.filter(c => c.error);
         showMessage('faJobMsg', '✅ ' + r.message + (cal.length ? ' · 📅 ' + (cal.length - calErr.length) + ' calendar event(s)' : '') +
-          (calErr.length ? ' · ⚠️ calendar: ' + calErr[0].error : ''), calErr.length ? 'error' : 'success');
+          (calErr.length ? ' · ⚠️ calendar: ' + calErr[0].error : '') +
+          (r.shortNotice ? ' · ⚠️ Short notice: this job is for today – technicians normally see jobs a day before (Today > Coming up).' : ''), calErr.length || r.shortNotice ? 'error' : 'success');
         ['faJobEn', 'faJobMl', 'faJobBn'].forEach(id => { document.getElementById(id).value = ''; });
         faRefreshToday();
       } else showMessage('faJobMsg', '❌ ' + r.error, 'error');
@@ -1539,6 +1690,7 @@ async function faRenderAdminPanel() {
   };
   faCascadeInit(document.getElementById('faJobProject'));
   faScopeAdminInit();
+  faProjOpenAdminInit();
   if (typeof wkAdminInit === 'function') wkAdminInit();
   document.getElementById('faMonthSel').onchange = (e) => faLoadMonthAll(e.target.value);
   faLoadMonthAll(document.getElementById('faMonthSel').value);
