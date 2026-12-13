@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#0b5cad">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="fieldapp.css?v=52">
+  <link rel="stylesheet" href="fieldapp.css?v=53">
   <!-- ZXing: client-side barcode/QR decoding fallback for browsers without
        the native BarcodeDetector API (notably iOS Safari). Only used to
        read a barcode/QR straight off a photo before falling back to the
@@ -241,103 +241,10 @@
     <section id="tab-goods" class="tab-content">
       <!-- Goods (goods.js): receive (GRN), move, return to supplier, stock -->
       <div id="goodsApp"></div>
-      <!-- Old serial-number form (was the Serial tab): kept, folded -->
-      <details class="dl-old" id="serialOld"><summary>🔢 Old serial number form + lookup (still saves to Serial_Entries)</summary>
-      <form id="serialForm">
-        <div class="form-group">
-          <label>Transaction Type <span class="required">*</span></label>
-          <select id="serialTransactionType" required>
-            <option value="">Select...</option>
-            <option value="Goods Received">Goods Received</option>
-            <option value="Delivery Note">Delivery Note</option>
-          </select>
-        </div>
-
-        <!-- Goods Received: Supplier only, no "+" add button, plus optional Project -->
-        <div id="serialSupplierSection" class="form-row" style="display:none;">
-          <div class="form-group">
-            <label>Supplier <span class="required">*</span></label>
-            <div style="position:relative;">
-              <input type="text" id="serialSupplierSearch" placeholder="Search supplier..." class="search-input">
-              <select id="serialSupplier" style="display:none;"></select>
-              <div id="serialSupplierList" class="dropdown-list"></div>
-            </div>
-          </div>
-          <div class="form-group">
-            <label>Project <span class="hint">(optional)</span></label>
-            <div style="display:flex; gap:4px;">
-              <div style="flex:1; position:relative;">
-                <input type="text" id="serialGRProjectSearch" placeholder="Search project..." class="search-input">
-                <select id="serialGRProject" style="display:none;"></select>
-                <div id="serialGRProjectList" class="dropdown-list"></div>
-              </div>
-              <button type="button" class="btn-add-small" data-target-search="serialGRProjectSearch" data-target-hidden="serialGRProject" onclick="openAddModal('project', this)">+</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Delivery Note: Customer + Project (same cascading behavior as before) -->
-        <div id="serialCustomerSection" class="form-row" style="display:none;">
-          <div class="form-group">
-            <label>Customer <span class="required">*</span></label>
-            <div style="display:flex; gap:4px;">
-              <div style="flex:1; position:relative;">
-                <input type="text" id="serialCustomerSearch" placeholder="Search customer..." class="search-input">
-                <select id="serialCustomer" style="display:none;"></select>
-                <div id="serialCustomerList" class="dropdown-list"></div>
-              </div>
-              <button type="button" class="btn-add-small" data-target-search="serialCustomerSearch" data-target-hidden="serialCustomer" onclick="openAddModal('customer', this)">+</button>
-            </div>
-          </div>
-          <div class="form-group">
-            <label>Project <span class="required">*</span></label>
-            <div style="display:flex; gap:4px;">
-              <div style="flex:1; position:relative;">
-                <input type="text" id="serialProjectSearch" placeholder="Search project..." class="search-input">
-                <select id="serialProject" style="display:none;"></select>
-                <div id="serialProjectList" class="dropdown-list"></div>
-              </div>
-              <button type="button" class="btn-add-small" data-target-search="serialProjectSearch" data-target-hidden="serialProject" onclick="openAddModal('project', this)">+</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label>Project ID <span class="hint">(CUST-REF, e.g. BTEA-2601164B)</span></label>
-          <select id="serialProjectId" class="fa-projectid-select"><option value="">— none —</option></select>
-        </div>
-
-        <div class="form-group">
-          <label>Date <span class="required">*</span></label>
-          <input type="date" id="serialDate" required>
-        </div>
-
-        <!-- Repeatable item blocks: Serial (type or scan), Part Number, Brand, Item -->
-        <div class="form-group">
-          <label>Items <span class="required">*</span></label>
-          <div id="serialItemsContainer"></div>
-          <button type="button" class="add-material-btn" onclick="addSerialItemBlock()">+ Add Item</button>
-        </div>
-
-        <!-- Single responsible person (not multi-select) -->
-        <div class="form-group">
-          <label>Person <span class="required">*</span></label>
-          <div style="position:relative;">
-            <input type="text" id="serialPersonSearch" placeholder="Search person..." class="search-input">
-            <select id="serialPerson" style="display:none;"></select>
-            <div id="serialPersonList" class="dropdown-list"></div>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label>Notes</label>
-          <textarea id="serialNotes" placeholder="Additional notes..."></textarea>
-        </div>
-
-        <button type="submit" class="btn">Submit</button>
-        <div id="serialMessage" class="message"></div>
-      </form>
-      <hr>
+      <!-- The old serial-number form was removed at go-live: serials are now in Goods
+           (Receive / Delivery Note / Return from site). Its data stays in Serial_Entries. -->
+      <details id="serialLookup" class="card" style="margin-top:12px;">
+      <summary>🔍 Find a serial number (lookup only)</summary>
       <h3>🔍 Lookup Serial</h3>
       <div style="display:flex; gap:8px; align-items:end;">
         <input type="text" id="lookupSerial" placeholder="Enter serial number, or scan" style="flex:1;">
@@ -763,7 +670,7 @@
        browsers that cached an old copy pick up the new version immediately
        instead of silently running stale code. -->
   <script src="i18n.js?v=33"></script>
-  <script src="fieldapp.js?v=34"></script>
+  <script src="fieldapp.js?v=35"></script>
   <script src="fuel.js?v=1"></script>
   <script src="petty.js?v=10"></script>
   <script src="pclaim.js?v=2"></script>
@@ -779,7 +686,7 @@
   <script src="tasks.js?v=2"></script>
   <script src="export.js?v=1"></script>
   <script src="report.js?v=1"></script>
-  <script src="dashboard.js?v=10"></script>
-  <script src="script.js?v=21"></script>
+  <script src="dashboard.js?v=11"></script>
+  <script src="script.js?v=23"></script>
 </body>
 </html>

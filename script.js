@@ -2154,7 +2154,9 @@ document.addEventListener('DOMContentLoaded', function() {
 
   // Form events
   document.getElementById('dailyForm').addEventListener('submit', submitDailyReport);
-  document.getElementById('serialForm').addEventListener('submit', submitSerialForm);
+  // Old serial form removed (go-live); its code stays harmless.
+  const serialForm = document.getElementById('serialForm');
+  if (serialForm) serialForm.addEventListener('submit', submitSerialForm);
   document.getElementById('petrolForm').addEventListener('submit', submitPetrol);
   document.getElementById('petrolVatOn').addEventListener('change', (ev) => {
     document.getElementById('petrolVatAmountGroup').style.display = ev.target.value === '1' ? '' : 'none';
@@ -2174,8 +2176,9 @@ document.addEventListener('DOMContentLoaded', function() {
   });
 
   // Serial tab: transaction type toggle (Goods Received <-> Delivery Note)
-  document.getElementById('serialTransactionType').addEventListener('change', handleSerialTransactionTypeChange);
-  handleSerialTransactionTypeChange(); // sync required-ness on initial load
+  // (the old serial form was removed at go-live; these run only if it is on the page)
+  const serialTT = document.getElementById('serialTransactionType');
+  if (serialTT) { serialTT.addEventListener('change', handleSerialTransactionTypeChange); handleSerialTransactionTypeChange(); }
 
   // Serial tab: seed one empty item block so there's always at least one
   // to fill in.
@@ -2200,7 +2203,8 @@ document.addEventListener('DOMContentLoaded', function() {
     const code = getSearchDropdownValue('dailyCustomerSearch', 'dailyCustomer');
     filterProjectDropdownByCustomerCode(code, 'dailyProjectSearch', 'dailyProjectList', 'dailyProject');
   });
-  document.getElementById('serialCustomerSearch').addEventListener('change', function() {
+  const serialCust = document.getElementById('serialCustomerSearch');
+  if (serialCust) serialCust.addEventListener('change', function() {
     const code = getSearchDropdownValue('serialCustomerSearch', 'serialCustomer');
     filterProjectDropdownByCustomerCode(code, 'serialProjectSearch', 'serialProjectList', 'serialProject');
   });

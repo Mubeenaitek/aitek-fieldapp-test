@@ -1551,6 +1551,12 @@ async function faLoadMonthAll(month) {
     'technicians see it on their own card only when Script Property SHOW_PAY_HOURS = on (now: off unless set).</p>';
 }
 
+// Go-live reminders (GoLive.js): initial PIN still set, ENFORCE_AUTH countdown.
+function faGoLiveHtml(list) {
+  if (!Array.isArray(list) || !list.length) return '';
+  return list.map(a => '<div class="fa-golive ' + (a.level === 'err' ? 'err' : 'warn') + '">' + (a.level === 'err' ? '🚨 ' : '⏳ ') + faE(a.text) + '</div>').join('');
+}
+
 async function faRenderAdminPanel() {
   const el = document.getElementById('faAdminPanel');
   if (!el) return;
@@ -1560,7 +1566,9 @@ async function faRenderAdminPanel() {
   const env = getAppEnv();
   // Only people who work on site (tech, or admin + tech) can be given a job.
   const techs = faUsers.filter(u => u.role !== 'admin');
-  el.innerHTML =
+  let goLive = [];
+  try { const g = await callAPI('fa_admin_golive'); if (g && g.success) goLive = g.alerts; } catch (e) { /* offline */ }
+  el.innerHTML = faGoLiveHtml(goLive) +
     '<h3>🧪 Backend</h3>' +
     '<p>Now using: <b>' + faE(LOCAL_API_OVERRIDE ? 'LOCAL TEST (dev/server.js)' : env) + '</b></p>' +
     '<p class="hint">This is the phone-test copy: it only works on the TEST Sheet and TEST Drive folder.</p>' +

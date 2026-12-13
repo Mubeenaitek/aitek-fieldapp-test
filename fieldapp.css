@@ -824,3 +824,8 @@ tr.pc-late td { background: #fff3e0; }
 .rt-cond.on.missing { background: #c5221f; border-color: #c5221f; color: #fff; }
 .rt-sum { font-size: 14px; margin: 4px 0; line-height: 1.5; }
 .rt-rma .g-select { max-width: 160px; }
+
+/* Go-live reminders (admin) */
+.fa-golive { margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; font-size: 14px; line-height: 1.4; }
+.fa-golive.warn { background: #fff4e5; border: 2px solid #e37400; color: #5a2e00; }
+.fa-golive.err { background: #fdecea; border: 2px solid #c5221f; color: #6b0f0c; font-weight: bold; }
