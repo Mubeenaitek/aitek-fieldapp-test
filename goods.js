@@ -123,7 +123,8 @@ function goodsFormHtml() {
     '<span>' + faE(st.photo ? faT('g_photo_ok') : faT(req ? 'g_bill' : 'g_photo_opt')) + '</span></button>';
   if (st.mode === 'dn') {
     h += goodsStep(++n, faT('dn_project'), '<select id="goodsProjectId" class="fa-projectid-select"><option value="">— ' + faE(faT('g_choose')) + ' —</option></select>');
-    h += goodsStep(++n, faT('g_from'), goodsChips('gFrom', st.from, goodsHolders()));
+    // Part E: a technician delivers from the Store, a car or his own stock.
+    h += goodsStep(++n, faT('g_from'), goodsChips('gFrom', st.from, goodsHolders().filter(x => admin || !/^Person:/.test(x) || x === goodsMe())));
   } else if (st.mode === 'grn') {
     h += goodsStep(++n, faT('g_supplier'), supHtml());
     h += goodsStep(++n, faT('g_bill'), photoBtn(true));
@@ -157,11 +158,14 @@ function goodsFormHtml() {
       (st.lines.length > 1 ? '<button type="button" class="g-del" data-i="' + i + '" aria-label="remove">✖️</button>' : '') + '</div>' +
       (left && l.name && goodsOffScope(left, l) ? '<div class="g-appr">⏳ ' + faE(faT('dn_needs_ok')) + '</div>' : '') +
       (hv !== null ? '<div class="g-have' + (hv < l.qty ? ' low' : '') + '">' + faE(faT('g_there', { n: goodsQ(hv) })) + '</div>' : '') +
-      (st.mode === 'grn' && goodsIsSer(l) ? '<button type="button" class="fa-big fa-wide g-scan' + (l.sn.length === goodsQ(l.qty) ? ' ok' : '') + '" data-i="' + i + '">📷<span>' + faE(faT('sc_scan_serials')) +
+      (st.mode === 'dn' && !admin && l.name && hv !== null && hv < goodsQ(l.qty) && !(left && goodsOffScope(left, l)) ? '<div class="g-appr">⏳ ' + faE(faT('dn_not_enough')) + '</div>' : '') +
+      (st.mode === 'dn' && goodsIsSer(l) ? '<button type="button" class="fa-big fa-wide g-scan g-snpick' + (l.sn.length && l.sn.length === goodsQ(l.qty) ? ' ok' : '') + '" data-i="' + i + '">🔢<span>' + faE(faT('dn_pick_serials')) +
+        ' ' + l.sn.length + ' / ' + goodsQ(l.qty) + '</span></button>' + (l.sn.length ? '<div class="g-sns">' + l.sn.map(s => '<span>' + faE(s) + '</span>').join('') + '</div>' : '')
+      : (st.mode === 'grn' && goodsIsSer(l) ? '<button type="button" class="fa-big fa-wide g-scan' + (l.sn.length === goodsQ(l.qty) ? ' ok' : '') + '" data-i="' + i + '">📷<span>' + faE(faT('sc_scan_serials')) +
         ' ' + l.sn.length + ' / ' + goodsQ(l.qty) + '</span></button>' + (l.sn.length ? '<div class="g-sns">' + l.sn.map(s => '<span>' + (l.snManual.indexOf(s) !== -1 ? '✏️' : '') + faE(s) + '</span>').join('') + '</div>' : '')
       : st.mode === 'grn' ? '<button type="button" class="fa-link g-bar" data-i="' + i + '">📷 ' + faE(l.barcode ? l.barcode : faT('sc_barcode_opt')) + '</button>'
       : '<button type="button" class="fa-link g-ser-btn" data-i="' + i + '">🔢 ' + faE(faT('g_serials')) + (l.serials ? ' (' + l.serials.split(/[\s,;]+/).filter(Boolean).length + ')' : '') + '</button>' +
-      (l.showSer ? '<textarea class="g-ser" data-i="' + i + '" rows="2" placeholder="SN1, SN2 …">' + faE(l.serials) + '</textarea>' : '')) +
+      (l.showSer ? '<textarea class="g-ser" data-i="' + i + '" rows="2" placeholder="SN1, SN2 …">' + faE(l.serials) + '</textarea>' : ''))) +
       (admin && st.mode === 'grn' ? '<input type="number" min="0" step="0.001" class="g-cost" data-i="' + i + '" placeholder="Unit cost BHD (admin, optional)" value="' + faE(l.unitCost) + '">' : '') +
       '</div>';
   }).join('') + '<button type="button" class="fa-big fa-wide g-addline" id="gAddLine">➕<span>' + faE(faT('g_add_item')) + '</span></button>');
@@ -254,13 +258,53 @@ function goodsItemsFor() {
   const st = goodsState;
   const out = [], seen = {};
   const add = (i, extra) => { const k = goodsKey(i.code, i.name); if (seen[k]) return; seen[k] = true; out.push(Object.assign({ code: i.code || '', name: i.name || i.code, unit: i.unit || '' }, extra || {})); };
-  // What is at "from" first (with how many), then the project's scope, then everything.
-  if (st.from) Object.values(goodsHave(st.from)).filter(i => i.qty > 0).forEach(i => add(i, { have: i.qty }));
   const scope = st.projectId ? (window._faScope || {})[st.projectId] : null;
   const mats = scope ? scope.filter(i => !i.tool) : null; // tools are carried, never moved as goods
+  // Part E: a delivery note offers what "from" holds AND the project's scope has;
+  // everything else is still possible but waits for the admin.
+  if (st.mode === 'dn' && st.from) {
+    const have = goodsHave(st.from);
+    const inScope = (i) => !mats || !mats.length || mats.some(m => goodsKey(m.code, m.name) === goodsKey(i.code, i.name));
+    Object.values(have).filter(i => i.qty > 0 && inScope(i)).forEach(i => add(i, { have: i.qty }));
+    Object.values(have).filter(i => i.qty > 0 && !inScope(i)).forEach(i => add(i, { have: i.qty, wait: true }));
+    (mats || []).forEach(i => add(i, { have: 0, wait: true }));
+    return { items: out, scoped: !!(mats && mats.length), dn: true };
+  }
+  // What is at "from" first (with how many), then the project's scope, then everything.
+  if (st.from) Object.values(goodsHave(st.from)).filter(i => i.qty > 0).forEach(i => add(i, { have: i.qty }));
   if (mats && mats.length) mats.forEach(i => add(i, { scope: true }));
   else (window._inventoryData || []).forEach(i => add({ code: i.code, name: i.name, unit: i.unit || '' }));
   return { items: out, scoped: !!(mats && mats.length) };
+}
+
+// Part E: pick the serials of one DN line from what is In Stock at "from" (tick or scan).
+function goodsPickSerials(l) {
+  const st = goodsState;
+  const all = ((goodsInfoData && goodsInfoData.serialStock && goodsInfoData.serialStock[st.from]) || []);
+  const k = goodsKey(l.code, l.name), kn = goodsKey('', l.name);
+  const others = [].concat.apply([], st.lines.filter(x => x !== l).map(x => x.sn));
+  const avail = all.filter(x => (x.key === k || x.key === kn || String(x.name).toLowerCase() === String(l.name).toLowerCase()) && others.indexOf(x.sn) === -1).map(x => x.sn);
+  const chosen = l.sn.filter(s => avail.indexOf(s) !== -1);
+  const m = faOpenModal('<h3>🔢 ' + faE(l.name) + '</h3><p class="hint">' + faE(faT('dn_serials_at', { where: goodsLocLabel(st.from), n: avail.length })) + '</p>' +
+    '<button type="button" class="fa-big fa-wide g-scan" id="gSnScan">📷<span>' + faE(faT('dn_scan_select')) + '</span></button>' +
+    '<div class="g-snlist">' + (avail.length ? avail.map(s => '<label class="g-sn"><input type="checkbox" value="' + faE(s) + '"' + (chosen.indexOf(s) !== -1 ? ' checked' : '') + '> ' + faE(s) + '</label>').join('')
+      : '<p class="hint">' + faE(faT('dn_no_serials')) + '</p>') + '</div><div class="pt-msg" id="gSnMsg"></div>' +
+    '<div class="fa-modal-btns"><button class="fa-big fa-yes">✅<span>' + faE(faT('sc_done')) + '</span></button><button class="fa-big fa-no">✖️<span>' + faE(faT('cancel')) + '</span></button></div>');
+  const tick = (s) => { const c = m.querySelector('.g-sn input[value="' + s.replace(/"/g, '') + '"]'); if (c) c.checked = true; return !!c; };
+  m.querySelector('#gSnScan').onclick = async () => {
+    const r = await scanOpen({ title: l.name, list: [], others: others });
+    if (!r) return;
+    const bad = r.list.filter(s => !tick(s));
+    const msg = m.querySelector('#gSnMsg');
+    msg.textContent = bad.length ? '⚠️ ' + faT('dn_not_here', { list: bad.join(', ') }) : ''; msg.style.display = bad.length ? 'block' : 'none';
+  };
+  m.querySelector('.fa-no').onclick = () => faCloseModal(m);
+  m.querySelector('.fa-yes').onclick = () => {
+    l.sn = Array.from(m.querySelectorAll('.g-sn input:checked')).map(c => c.value);
+    l.qty = l.sn.length || l.qty;
+    faCloseModal(m);
+    goodsRender();
+  };
 }
 
 function goodsPickItem(i) {
@@ -269,7 +313,7 @@ function goodsPickItem(i) {
     (scoped ? '<p class="hint">📋 ' + faE(faT('g_scope_only')) + '</p>' : '') +
     '<input class="g-input" id="gSearch" placeholder="🔎 ' + faE(faT('g_search')) + '">' +
     '<div class="g-pick-list">' + items.map((it, n) => '<button type="button" class="g-pick" data-n="' + n + '"><b>' + faE(it.name) + '</b>' +
-      '<small>' + faE([it.code !== it.name ? it.code : '', it.have !== undefined ? faT('g_there', { n: goodsQ(it.have) }) : ''].filter(Boolean).join(' · ')) + '</small></button>').join('') + '</div>' +
+      '<small>' + faE([it.code !== it.name ? it.code : '', it.have !== undefined ? faT('g_there', { n: goodsQ(it.have) }) : '', it.wait ? '⏳ ' + faT('dn_needs_ok') : ''].filter(Boolean).join(' · ')) + '</small></button>').join('') + '</div>' +
     '<button type="button" class="fa-big fa-wide g-new-item">✏️<span>' + faE(faT('g_not_listed')) + '</span></button>' +
     '<button class="fa-big fa-wide fa-pp-cancel">✖️<span>' + faE(faT('cancel')) + '</span></button>');
   const setLine = (it) => { Object.assign(goodsState.lines[i], { code: it.code, name: it.name, unit: it.unit }); faCloseModal(m); goodsRender(); };
@@ -337,6 +381,7 @@ function goodsBind(el) {
     const r = await scanOpen({ title: l.name, target: Math.round(goodsQ(l.qty)), list: l.sn, manual: l.snManual, others: others, check: true });
     if (r) { l.sn = r.list; l.snManual = r.manual; goodsRender(); }
   });
+  el.querySelectorAll('.g-snpick').forEach(b => b.onclick = () => goodsPickSerials(st.lines[+b.dataset.i]));
   el.querySelectorAll('.g-bar').forEach(b => b.onclick = async () => {
     const l = st.lines[+b.dataset.i];
     const r = await scanOpen({ title: l.name + ' – ' + faT('sc_barcode_opt'), single: true });
@@ -505,6 +550,7 @@ async function goodsDnSave() {
   const lines = st.lines.filter(l => l.name);
   if (!lines.length) return goodsMsg('g_need_items');
   if (lines.some(l => !(goodsQ(l.qty) > 0))) return goodsMsg('g_need_qty');
+  if (lines.some(l => goodsIsSer(l) && l.sn.length !== goodsQ(l.qty))) return goodsMsg('dn_need_serials');
   if (!st.customerName.trim() || !st.designation.trim()) return goodsMsg('dn_need_customer');
   if (String(st.mobile).replace(/\D/g, '').length < 8) return goodsMsg('dn_need_mobile');
   if (!st.signature) return goodsMsg('dn_need_sign');
@@ -515,7 +561,7 @@ async function goodsDnSave() {
   const payload = {
     type: 'DN', projectId: st.projectId, from: st.from, customerName: st.customerName.trim(), designation: st.designation.trim(), mobile: st.mobile.trim(),
     signature: st.signature, lat: gps.lat === undefined ? '' : gps.lat, lng: gps.lng === undefined ? '' : gps.lng, accuracy: gps.accuracy === undefined ? '' : gps.accuracy,
-    lines: lines.map(l => ({ code: l.code, name: l.name, unit: l.unit, qty: goodsQ(l.qty), serials: l.serials })),
+    lines: lines.map(l => ({ code: l.code, name: l.name, unit: l.unit, qty: goodsQ(l.qty), serials: goodsIsSer(l) ? l.sn : l.serials })),
     note: (st.note || '').trim(),
     files: [st.photo].filter(Boolean)
   };

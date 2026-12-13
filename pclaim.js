@@ -128,7 +128,8 @@ function pcAdminHtml() {
   const t = pcTally;
   h += '<h3>📒 Petty tally <input type="month" id="pcMonth" value="' + faE((t && t.month) || pcMonth) + '"></h3>';
   if (t && t.people) {
-    h += '<p class="hint">Balance = opening + given − settled claims − other petty. + = holds AITEK cash, − = AITEK owes the person. Claims waiting are not in the balance yet.</p>' +
+    h += (t.from ? '<p class="hint">Counting from ' + faE(t.from) + ' (Script Property PETTY_TALLY_START).</p>' : '<p class="pt-neg">⚠️ All petty history is counted. Set the Script Property PETTY_TALLY_START (a date) and enter opening balances to start clean.</p>') +
+      '<p class="hint">Balance = opening + given − settled claims − other petty. + = holds AITEK cash, − = AITEK owes the person. Claims waiting are not in the balance yet.</p>' +
       '<table class="pt-table"><tr><th>Person</th><th>Opening</th><th>Given</th><th>Settled</th><th>Other</th><th>Balance</th><th>Waiting</th></tr>' +
       t.people.map(p => '<tr><td>' + faE(p.name) + '</td><td>' + pcF(p.opening) + '</td><td>' + pcF(p.advances) + '</td><td>' + pcF(p.settled) + '</td><td>' + pcF(p.other) +
         '</td><td><b' + (p.balance < 0 ? ' class="pt-neg"' : '') + '>' + pcF(p.balance) + '</b></td><td>' + (p.pending ? pcF(p.pending) : '') + '</td></tr>').join('') + '</table>';

@@ -807,3 +807,8 @@ body:not(.fa-admin) .tabs .tab-btn { padding: 8px 2px; font-size: 13px; white-sp
 .pc-move select, .pc-move input { min-width: 0; }
 .pc-admin .pt-table { width: 100%; overflow-x: auto; display: block; }
 tr.pc-late td { background: #fff3e0; }
+
+/* Part E: DN serial picking */
+.g-snlist { max-height: 45vh; overflow-y: auto; margin: 8px 0; }
+.g-sn { display: block; padding: 10px 8px; border-bottom: 1px solid #eee; font-family: monospace; font-size: 15px; overflow-wrap: anywhere; }
+.g-sn input { width: 22px; height: 22px; vertical-align: middle; margin-right: 8px; }
