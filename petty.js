@@ -62,6 +62,7 @@ function pettyShow() {
   if (!pettySum) { try { pettySum = JSON.parse(localStorage.getItem(pettyCacheKey()) || 'null'); } catch (e) { pettySum = null; } }
   pettyRender();
   pettyLoad();
+  pcLoad(true);
 }
 
 async function pettyLoad() {
@@ -88,6 +89,7 @@ function pettyOnQueueChange() {
   if (document.getElementById('tab-petty') && document.getElementById('tab-petty').classList.contains('active')) {
     pettyRender();
     pettyLoad();
+    if ((faQueueCache || []).some(r => r.action === 'fa_pclaim_save')) pcLoad(true);
   }
 }
 
@@ -139,6 +141,14 @@ function pettyRender() {
   h += '<div class="pt-step"><div class="pt-q"><b>1</b> ' + faE(faT('petty_what')) + '</div><div class="pt-cats">' +
     PETTY_CATS.map(c => '<button type="button" class="pt-cat' + (st.cat === c.key ? ' on' : '') + '" data-cat="' + c.key + '">' +
       '<span class="pt-ico">' + c.icon + '</span><span>' + faE(faT('cat_' + c.key)) + '</span></button>').join('') + '</div></div>';
+
+  // Part D: materials are claimed from GRN bills (pclaim.js) - no free entry.
+  if (st.cat === 'materials') {
+    h += pcClaimHtml() + '</form>' + pcBalanceHtml() + pettyRecentHtml() + (admin ? pettyAdminHtml() + pcAdminHtml() : '');
+    el.innerHTML = h;
+    pettyBind();
+    return;
+  }
 
   // 2. Project: required / optional (company tool, other) / none = which
   //    month the mobile bill is for.
@@ -198,8 +208,8 @@ function pettyRender() {
   h += faNoteBoxHtml('ptNotes', st.notes) + '<div id="ptMsg" class="pt-msg"></div>' +
     '<button type="button" class="fa-big fa-wide fa-start pt-save" id="ptSave">✅<span>' + faE(faT('petty_save')) + '</span></button></form>';
 
-  h += pettyRecentHtml();
-  if (admin) h += pettyAdminHtml();
+  h += pcBalanceHtml() + pettyRecentHtml();
+  if (admin) h += pettyAdminHtml() + pcAdminHtml();
   if (admin) h += '<p class="pt-classic"><a href="#" id="ptClassicLink">Open the old Petty Cash form</a></p>';
   el.innerHTML = h;
   pettyBind();
@@ -278,7 +288,9 @@ function pettyBind() {
   if (np) np.onclick = () => { st.projectId = ''; pettyRender(); };
   const note = document.getElementById('ptNote');
   if (note) note.oninput = () => { st.note = note.value; };
+  pcBind();
   const total = document.getElementById('ptTotal');
+  if (!total) return; // materials: the claim list, no form
   total.oninput = () => { st.total = total.value; st.reading = ''; pettyUpdateVatLine(); };
   total.onchange = () => pettyRender();
   const pb = document.getElementById('ptProjectBtn');
