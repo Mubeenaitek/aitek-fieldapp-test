@@ -8,11 +8,11 @@
 // the purchase cost of GRN lines.
 
 const GOODS_MODES = [
-  { k: 'dn', icon: '🧾', type: 'DN' },
+  { k: 'dn', icon: '🧾', type: 'DN' }, { k: 'site', icon: '🔙', type: 'SITE_RETURN' }, // part F: ret.js
   { k: 'grn', icon: '📥', type: 'GRN' }, { k: 'transfer', icon: '🔄', type: 'TRANSFER' },
   { k: 'return', icon: '↩️', type: 'RETURN' }, { k: 'stock', icon: '📦' }
 ];
-const GOODS_TYPE_ICON = { GRN: '📥', TRANSFER: '🔄', RETURN: '↩️', DN: '🧾', PETTY_PURCHASE: '💵' };
+const GOODS_TYPE_ICON = { GRN: '📥', TRANSFER: '🔄', RETURN: '↩️', DN: '🧾', PETTY_PURCHASE: '💵', SITE_RETURN: '🔙' };
 let goodsState = null;
 let goodsInfoData = null;
 let goodsAdminData = null;
@@ -23,7 +23,7 @@ const goodsLine = () => ({ code: '', name: '', unit: '', qty: 1, serials: '', un
 const goodsNew = (mode) => ({ mode: mode || 'grn', from: (mode || 'grn') === 'grn' ? '' : goodsMe(),
   // A GRN goes to me (technician) or the Store (admin) unless changed.
   to: (mode || 'grn') === 'grn' ? (faIsAdmin() && !faIsTech() ? 'Store' : goodsMe()) : '', supplier: '', supplierOther: false, projectId: '', lines: [goodsLine()], photo: null,
-  customerName: '', designation: '', mobile: '', signature: '',
+  customerName: '', designation: '', mobile: '', signature: '', dnNo: '', ret: [],
   // Part C (GRN): payment, bill no / total, reason for typed serials.
   payment: '', billNo: '', billTotal: '', billVat: '', manualReason: '' });
 const goodsMe = () => 'Person:' + (faSession ? faSession.name : '');
@@ -57,6 +57,7 @@ async function goodsLoad() {
   if (navigator.onLine) {
     try { const r = await callAPI('fa_goods_info'); if (r && r.success) { goodsInfoData = r; localStorage.setItem(key, JSON.stringify(r)); } } catch (e) { /* cache */ }
     try { const d = await callAPI('fa_dn_list'); if (d && d.success) goodsDnData = d.notes; } catch (e) { /* offline */ }
+    if (typeof retLoad === 'function') await retLoad();
     if (faIsAdmin()) { try { const a = await callAPI('fa_admin_goods'); if (a && a.success) goodsAdminData = a; } catch (e) { /* offline */ } }
   }
   if (!goodsInfoData) { try { goodsInfoData = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { goodsInfoData = null; } }
@@ -95,9 +96,10 @@ function goodsRender() {
   const el = document.getElementById('goodsApp');
   if (!el || !faSession) return;
   const st = goodsState;
-  let h = (faIsAdmin() ? goodsPendingHtml() : '') + '<div class="g-modes">' + GOODS_MODES.map(m => '<button type="button" class="g-mode' + (st.mode === m.k ? ' on' : '') + '" data-mode="' + m.k + '">' +
+  let h = (faIsAdmin() ? goodsPendingHtml() + retRmaHtml() : '') + '<div class="g-modes">' + GOODS_MODES.map(m => '<button type="button" class="g-mode' + (st.mode === m.k ? ' on' : '') + '" data-mode="' + m.k + '">' +
     '<span class="g-mode-ico">' + m.icon + '</span><span>' + faE(faT('g_' + m.k)) + '</span></button>').join('') + '</div>';
   if (st.mode === 'stock') h += goodsStockHtml();
+  else if (st.mode === 'site') h += retFormHtml() + retListHtml();
   else h += goodsFormHtml();
   if (st.mode === 'dn' || st.mode === 'stock') h += goodsDnListHtml();
   h += goodsRecentHtml();
@@ -417,6 +419,8 @@ function goodsBind(el) {
       goodsLoad();
     } catch (e) { faToast('📴 ' + faT('offline'), 'warn'); }
   });
+  // Part F (ret.js) last: its lines share the .g-qin / .g-minus / .g-del look, its handlers win.
+  retBind(el); retRmaBind(el);
 }
 
 function goodsMsg2() { const m = document.getElementById('gMsg'); if (m) m.textContent = goodsMsgText; }
