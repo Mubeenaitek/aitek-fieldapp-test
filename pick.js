@@ -113,11 +113,12 @@ async function pkPickProject(pid, key) {
       (r.withStock.length ? '<p class="hint">' + faE(faT('pk_from_stock')) + '</p><div class="pk-menu">' + r.withStock.map(p =>
         '<button type="button" class="pk-choice" data-p="' + faE(p.projectId) + '"><span class="pk-ci">♻️</span><span><b>' + faE(p.projectId) + '</b> ' + faE(p.qty + ' ' + (p.unit || '')) +
         '<br><small>' + faE(p.name) + '</small></span></button>').join('') + '</div>' : '') +
-      '<p class="hint">' + faE(faT('pk_other')) + '</p><select class="pk-other"><option value="">—</option>' +
-      r.all.map(p => '<option value="' + faE(p.projectId) + '">' + faE(p.projectId + ' – ' + faShortName(p.projectId, p.name)) + '</option>').join('') + '</select>' +
-      '<div class="fa-modal-btns"><button class="fa-big fa-yes">✅<span>OK</span></button><button class="fa-big fa-no">✖️<span>' + faE(faT('cancel')) + '</span></button></div>');
+      // Never a list of all projects (part A): another site = ➕ Request a project.
+      (r.withStock.length ? '' : '<p class="hint">' + faE(faT('pk_no_site')) + '</p>') +
+      '<button type="button" class="fa-big fa-wide pk-req">➕<span>' + faE(faT('req_title')) + '</span></button>' +
+      '<div class="fa-modal-btns"><button class="fa-big fa-no">✖️<span>' + faE(faT('cancel')) + '</span></button></div>');
     m.querySelectorAll('.pk-choice').forEach(b => b.onclick = () => { faCloseModal(m); resolve(b.dataset.p); });
-    m.querySelector('.fa-yes').onclick = () => { const v = m.querySelector('.pk-other').value; if (!v) return; faCloseModal(m); resolve(v); };
+    m.querySelector('.pk-req').onclick = () => { faCloseModal(m); resolve(null); visRequestProject(''); };
     m.querySelector('.fa-no').onclick = () => { faCloseModal(m); resolve(null); };
   });
 }

@@ -659,7 +659,8 @@ async function faLoadProjectsForForms() {
   if (r && r.success) localStorage.setItem(key, JSON.stringify(r));
   else { try { r = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { r = null; } }
   if (!r || !r.success) return;
-  window._faProjects = r.projects.slice().sort((a, b) => a.projectId.localeCompare(b.projectId));
+  // Admin: A-Z. Technicians / engineer: the server's order (today's job first).
+  window._faProjects = faIsAdmin() ? r.projects.slice().sort((a, b) => a.projectId.localeCompare(b.projectId)) : r.projects.slice();
   window._faCustomers = r.customers || [];
   window._faScope = r.scope || {};
   faCascadeAll();
@@ -709,6 +710,7 @@ function faCascadeInit(sel) {
   faFillProjects(sel, cust, false);
   sel.value = cur;
   faScopeApply(sel);
+  visPickerRequestLink(sel);
 }
 
 // Put a project into a (freshly drawn) picker, customer included.
@@ -926,6 +928,7 @@ function faRenderToday() {
   const lvBtn = document.getElementById('faLeaveBtn');
   if (lvBtn) { lvBtn.style.display = faIsTech() ? '' : 'none'; lvBtn.innerHTML = '🗓️<span>' + faE(faT('leave_btn')) + '</span>'; }
   faRenderLeave();
+  visRenderRequests();
 
   // Cards: assigned jobs, then projects started without a job.
   const cards = (faTodayData && faTodayData.jobs || []).map(j => Object.assign({ adhoc: false }, j));
@@ -1209,13 +1212,23 @@ function faRenderLeave() {
     faE(faT('lr_' + x.reason.toLowerCase())) + ' <span>' + faE(st[x.status] || x.status) + '</span></div>').join('');
 }
 
+// My projects only (server: jobs 7 days back .. 7 ahead + crew), today's first;
+// search inside this short list; ➕ Request a project for anything else.
 function faPickOtherProject() {
-  const projects = ((faTodayData && faTodayData.projects) || window._faProjects || []).slice().sort((a, b) => a.projectId.localeCompare(b.projectId));
-  const m = faOpenModal('<h3>➕ ' + faE(faT('choose_project')) + '</h3><div class="fa-proj-list">' +
-    projects.map((p, i) => '<button class="fa-proj-btn" data-i="' + i + '"><b>' + faE(p.projectId) + '</b><span>' +
+  const projects = (window._faProjects || (faTodayData && faTodayData.projects) || []).slice();
+  if (faIsAdmin()) projects.sort((a, b) => a.projectId.localeCompare(b.projectId));
+  const m = faOpenModal('<h3>➕ ' + faE(faT('choose_project')) + '</h3>' +
+    (projects.length > 6 ? '<input class="g-input fa-pp-q" placeholder="🔎 ' + faE(faT('g_search')) + '">' : '') + '<div class="fa-proj-list">' +
+    projects.map((p, i) => '<button class="fa-proj-btn" data-i="' + i + '"><b>' + faE(p.projectId) + (p.why === 'today' ? ' 📍' : '') + '</b><span>' +
       faE(faShortName(p.projectId, p.name)) + '</span></button>').join('') + '</div>' +
+    (projects.length ? '' : '<p class="hint">' + faE(faT('req_none')) + '</p>') +
+    (faIsAdmin() ? '' : '<button type="button" class="fa-big fa-wide fa-pp-req">➕<span>' + faE(faT('req_title')) + '</span></button>') +
     '<div class="fa-modal-btns"><button class="fa-big fa-pp-cancel">✖️<span>' + faE(faT('cancel')) + '</span></button></div>');
   m.querySelector('.fa-pp-cancel').onclick = () => faCloseModal(m);
+  const rq = m.querySelector('.fa-pp-req');
+  if (rq) rq.onclick = () => { faCloseModal(m); visRequestProject(''); };
+  const q = m.querySelector('.fa-pp-q');
+  if (q) q.oninput = () => { const v = q.value.trim().toLowerCase(); m.querySelectorAll('.fa-proj-btn').forEach(b => { b.style.display = !v || b.textContent.toLowerCase().indexOf(v) !== -1 ? '' : 'none'; }); };
   m.querySelectorAll('.fa-proj-btn').forEach(b => b.onclick = () => {
     const pid = projects[+b.dataset.i].projectId;
     const ids = faAdhocList();
@@ -1286,61 +1299,9 @@ function faRenderAdminToday() {
 let faScopeRows = [];
 let faScopePreview = null;
 
-// Admin: only open projects appear in lists; closed ones can be reopened here.
-function faProjOpenAdminHtml() {
-  return '<h3>📁 Open / closed projects</h3>' +
-    '<p class="hint">Technicians, the engineer and every list see only <b>open</b> projects. A project is closed when Manager.io marks it inactive, or it is Closed / Completed. Reopen one here to show it again (who and when is recorded). Records are never deleted.</p>' +
-    '<div class="form-row"><div class="form-group"><select id="faCloseProject" class="fa-projectid-select"><option value="">— open project —</option></select></div>' +
-    '<div class="form-group"><button type="button" class="btn-secondary" id="faCloseBtn">🔒 Close this project</button></div></div>' +
-    '<details id="faClosedBox"><summary>📂 Closed projects – reopen</summary><input class="g-input" id="faClosedSearch" placeholder="🔎 Search"><div id="faClosedList"><p class="hint">Open to load…</p></div></details>' +
-    '<span id="faProjOpenMsg"></span>';
-}
-
-let faClosedRows = [];
-function faProjOpenAdminInit() {
-  const sel = document.getElementById('faCloseProject');
-  if (!sel) return;
-  faCascadeInit(sel);
-  document.getElementById('faCloseBtn').onclick = async () => {
-    if (!sel.value) return;
-    if (!(await faConfirm('🔒', 'Close ' + sel.value + '? It disappears from every list until you reopen it.'))) return;
-    await faProjOpenSet(sel.value, false);
-  };
-  document.getElementById('faClosedBox').addEventListener('toggle', (e) => { if (e.target.open) faClosedLoad(); });
-  document.getElementById('faClosedSearch').oninput = faClosedRender;
-}
-
-async function faClosedLoad() {
-  const el = document.getElementById('faClosedList');
-  el.innerHTML = '<p class="hint">Loading…</p>';
-  let r;
-  try { r = await callAPI('fa_admin_projectsClosed', { body: {} }); } catch (e) { r = { success: false, error: e.message }; }
-  if (!r || !r.success) { el.innerHTML = '<p class="hint">❌ ' + faE((r && r.error) || 'failed') + '</p>'; return; }
-  faClosedRows = r.closed || [];
-  faClosedRender();
-}
-
-function faClosedRender() {
-  const el = document.getElementById('faClosedList');
-  const q = document.getElementById('faClosedSearch').value.trim().toLowerCase();
-  const rows = faClosedRows.filter(p => !q || (p.projectId + ' ' + p.name).toLowerCase().indexOf(q) !== -1).slice(0, 50);
-  el.innerHTML = rows.length ? '<div class="fa-scope-wrap"><table class="fuel-table fa-scope-table"><tr><th>Project</th><th>Status</th><th></th></tr>' +
-    rows.map(p => '<tr><td><b>' + faE(p.projectId) + '</b><br><small>' + faE(p.name) + '</small></td><td>' + faE(p.status) + (p.by ? '<br><small>' + faE(p.by + ' ' + p.at) + '</small>' : '') +
-      '</td><td><button type="button" class="btn-secondary fa-reopen" data-p="' + faE(p.projectId) + '">🔓 Reopen</button></td></tr>').join('') + '</table></div>' +
-    (faClosedRows.length > rows.length && !q ? '<p class="hint">Showing 50 of ' + faClosedRows.length + ' – search to find others.</p>' : '')
-    : '<p class="hint">' + (q ? 'Nothing found.' : 'No closed projects.') + '</p>';
-  el.querySelectorAll('.fa-reopen').forEach(b => b.onclick = () => faProjOpenSet(b.dataset.p, true));
-}
-
-async function faProjOpenSet(pid, open) {
-  const msg = document.getElementById('faProjOpenMsg');
-  let r;
-  try { r = await callAPI('fa_admin_projectOpen', { body: { projectId: pid, open: open } }); } catch (e) { r = { success: false, error: e.message }; }
-  if (!r || !r.success) { msg.textContent = '❌ ' + ((r && r.error) || 'failed'); return; }
-  msg.textContent = (open ? '✅ Reopened ' : '🔒 Closed ') + pid;
-  faLoadProjectsForForms();
-  if (document.getElementById('faClosedBox').open) faClosedLoad();
-}
+// Admin: projects – requests, all projects, open / close, crew (vis.js).
+function faProjOpenAdminHtml() { return visAdminHtml(); }
+function faProjOpenAdminInit() { visAdminInit(); }
 
 function faScopeAdminHtml() {
   return '<h3>📋 Project pick list (items + tools)</h3>' +

@@ -735,3 +735,14 @@ body:not(.fa-admin) .tabs .tab-btn { padding: 8px 2px; font-size: 13px; white-sp
 .pk-a-line { padding-left: 8px; }
 .fa-eng-ready { margin: 14px 0; padding: 10px 12px; background: #fff; border-radius: 14px; border: 1px solid #e3e6ea; }
 .fa-eng-ready > details > summary { font-weight: 700; cursor: pointer; }
+
+/* Part A: ➕ Request a project, admin crew list */
+.vis-req-link { display: inline-block; margin: 4px 0 2px; padding: 6px 10px; border: 1px dashed #8aa4c8; border-radius: 10px; background: #f5f8fd; color: #1f4e8c; font-size: 14px; }
+.fa-pp-q { margin-bottom: 8px; }
+.fa-pp-req, .pk-req { margin-top: 10px; background: #f5f8fd; border: 1px dashed #8aa4c8; color: #1f4e8c; }
+.vis-req-voice { margin: 6px 0; background: #eef3fb; border: 2px solid #1f4e8c; color: #1f4e8c; }
+.vis-req-msg { min-height: 1.2em; color: #a15c00; }
+.fa-leave-item.vis-req.pending { background: #fff7e6; }
+.vis-crew-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 8px 0; }
+.vis-crew-row { display: flex; align-items: center; gap: 8px; padding: 8px; border: 1px solid #dde3ec; border-radius: 10px; font-size: 16px; }
+.vis-req-row { padding: 8px 0; border-bottom: 1px solid #eee; }

@@ -321,7 +321,11 @@ function pettyPickProject() {
     '<div class="fa-proj-list">' +
     ordered.map((p, i) => '<button class="fa-proj-btn" data-c="' + faE(p.customer || '') + '" data-i="' + i + '"><b>' + (todayIds.indexOf(p.projectId) !== -1 ? '⭐ ' : '') + (p.country === 'SA' ? '🇸🇦 ' : '') + faE(p.projectId) + '</b><span>' +
       faE(faShortName(p.projectId, p.name)) + '</span></button>').join('') + '</div>' +
+    // Only my projects (part A); anything else: ➕ Request a project.
+    (faIsAdmin() ? '' : '<button type="button" class="fa-big fa-wide fa-pp-req">➕<span>' + faE(faT('req_title')) + '</span></button>') +
     '<button class="fa-big fa-wide fa-pp-cancel">✖️<span>' + faE(faT('cancel')) + '</span></button>');
+  const rq = m.querySelector('.fa-pp-req');
+  if (rq) rq.onclick = () => { faCloseModal(m); visRequestProject(''); };
   m.querySelectorAll('.fa-proj-btn').forEach(b => b.onclick = () => {
     pettyState.projectId = ordered[+b.dataset.i].projectId;
     pettyState.currency = pettyCurrencyFor(pettyState.projectId);
