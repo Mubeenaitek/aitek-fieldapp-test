@@ -746,3 +746,31 @@ body:not(.fa-admin) .tabs .tab-btn { padding: 8px 2px; font-size: 13px; white-sp
 .vis-crew-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 8px 0; }
 .vis-crew-row { display: flex; align-items: center; gap: 8px; padding: 8px; border: 1px solid #dde3ec; border-radius: 10px; font-size: 16px; }
 .vis-req-row { padding: 8px 0; border-bottom: 1px solid #eee; }
+
+/* Part B: smart receipt review */
+.rc-modal { max-height: 92vh; overflow-y: auto; }
+.rc-spin { animation: rcPulse 1.2s ease-in-out infinite; }
+@keyframes rcPulse { 50% { transform: scale(1.2); } }
+.rc-photo { width: 100%; max-height: 220px; object-fit: contain; border-radius: 10px; background: #f3f3f5; margin-bottom: 8px; }
+.rc-head { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 6px; margin-bottom: 8px; }
+.rc-head label, .rc-nums label, .rc-tot label { font-size: 13px; color: #555; display: block; }
+.rc-line { border: 1px solid #dde3ec; border-radius: 12px; padding: 10px; margin: 8px 0; }
+.rc-raw { font-size: 13px; color: #555; display: flex; justify-content: space-between; gap: 8px; overflow-wrap: anywhere; }
+.rc-del { background: none; border: 0; font-size: 16px; }
+.rc-chosen { padding: 8px; border-radius: 10px; margin: 6px 0; overflow-wrap: anywhere; }
+.rc-chosen.ok { background: #e6f4ea; } .rc-chosen.wait { background: #fff7e6; }
+.rc-pick { display: grid; gap: 6px; margin: 6px 0; }
+.rc-sug { text-align: left; padding: 10px; border: 1px solid #c9d6ea; border-radius: 10px; background: #f5f8fd; font-size: 15px; overflow-wrap: anywhere; }
+.rc-none { background: #fff7e6; border-color: #e8c98a; } .rc-search { background: #fff; }
+.rc-score { float: right; font-size: 12px; color: #1f4e8c; }
+.rc-new { display: grid; gap: 6px; margin: 6px 0; }
+.rc-nums { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; }
+.rc-nums input, .rc-small { width: 100%; font-size: 17px; padding: 8px; border: 1px solid #c9d6ea; border-radius: 8px; box-sizing: border-box; }
+.rc-lt { font-weight: 600; padding-bottom: 10px; }
+.rc-tot { border-radius: 12px; padding: 10px; margin: 10px 0; display: grid; gap: 6px; }
+.rc-tot.ok { background: #e6f4ea; } .rc-tot.bad { background: #fdecea; }
+.rc-warn { background: #fdecea; border-radius: 10px; padding: 8px; margin-bottom: 8px; }
+.rc-msg { min-height: 1.2em; color: #a15c00; }
+.rc-read { background: #eef3fb; border: 2px solid #1f4e8c; color: #1f4e8c; }
+.rc-card { display: block; width: 100%; text-align: left; border: 0; background: #fff7e6; }
+.rc-adm { padding: 8px 0; border-bottom: 1px solid #eee; }

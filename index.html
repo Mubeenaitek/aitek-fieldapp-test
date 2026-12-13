@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#0b5cad">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="fieldapp.css?v=47">
+  <link rel="stylesheet" href="fieldapp.css?v=48">
   <!-- ZXing: client-side barcode/QR decoding fallback for browsers without
        the native BarcodeDetector API (notably iOS Safari). Only used to
        read a barcode/QR straight off a photo before falling back to the
@@ -65,6 +65,7 @@
       <button type="button" id="faLeaveBtn" class="fa-big fa-wide fa-leave" onclick="faLeaveFlow()" style="display:none">🗓️<span></span></button>
       <div id="faLeaveList"></div>
       <div id="faReqList"></div>
+      <div id="faRcList"></div>
       <div id="faSrList"></div>
     </section>
 
@@ -761,14 +762,15 @@
   <!-- Cache-busting query param: bump this whenever script.js changes so
        browsers that cached an old copy pick up the new version immediately
        instead of silently running stale code. -->
-  <script src="i18n.js?v=28"></script>
-  <script src="fieldapp.js?v=32"></script>
+  <script src="i18n.js?v=29"></script>
+  <script src="fieldapp.js?v=33"></script>
   <script src="fuel.js?v=1"></script>
   <script src="petty.js?v=9"></script>
   <script src="car.js?v=3"></script>
-  <script src="goods.js?v=11"></script>
+  <script src="goods.js?v=12"></script>
   <script src="pick.js?v=4"></script>
   <script src="vis.js?v=1"></script>
+  <script src="receipt.js?v=1"></script>
   <script src="workers.js?v=2"></script>
   <script src="daily.js?v=4"></script>
   <script src="tasks.js?v=2"></script>

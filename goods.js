@@ -119,6 +119,9 @@ function goodsFormHtml() {
     h += goodsStep(++n, faT('g_supplier'), supHtml());
     h += goodsStep(++n, faT('g_bill'), photoBtn(true));
     h += goodsStep(++n, faT('g_project'), '<select id="goodsProjectId" class="fa-projectid-select"><option value="">— ' + faE(faT('g_store_stock')) + ' —</option></select>');
+    // 🤖 Smart receipt (receipt.js): read the bill -> the items below are filled in.
+    if (st.photo || st.receiptId) h += goodsStep(++n, faT('rc_read'), st.receiptId ? '<div class="rc-chosen ok">✅ ' + faE(st.receiptId) + ' · ' + faE(faT('rc_done')) + '</div>'
+      : '<button type="button" class="fa-big fa-wide rc-read" id="gRead">🤖<span>' + faE(faT('rc_read')) + '</span></button>');
     h += goodsStep(++n, faT('g_to'), goodsChips('gTo', st.to, goodsHolders()));
   } else if (st.mode === 'transfer') {
     h += goodsStep(++n, faT('g_from'), goodsChips('gFrom', st.from, goodsHolders()));
@@ -283,7 +286,16 @@ function goodsBind(el) {
   const supO = el.querySelector('#gSupplierOther');
   if (supO) supO.oninput = () => { st.supplier = supO.value; };
   const ph = el.querySelector('#gPhoto');
-  if (ph) ph.onclick = async () => { const p = await faPickPhoto(); if (p) { st.photo = p; goodsRender(); } };
+  if (ph) ph.onclick = async () => { const p = await faPickPhoto(); if (p) { st.photo = p; st.receiptId = ''; goodsRender(); } };
+  const rd = el.querySelector('#gRead');
+  if (rd) rd.onclick = async () => {
+    const c = await rcScanFlow({ source: 'GRN', projectId: st.projectId, photo: Object.assign({ dataUrl: 'data:' + st.photo.mime + ';base64,' + st.photo.base64 }, st.photo) });
+    if (!c) return;
+    st.receiptId = c.receiptId;
+    if (c.supplier && !st.supplier) { st.supplier = c.supplier; st.supplierOther = goodsSuppliers().indexOf(c.supplier) === -1; }
+    st.lines = c.lines.map(l => Object.assign(goodsLine(), { code: l.code, name: l.name, unit: l.unit, qty: l.qty }));
+    goodsRender();
+  };
   const ps = el.querySelector('#goodsProjectId');
   if (ps) {
     if (typeof faCascadeSet === 'function') faCascadeSet(ps, st.projectId);
@@ -335,7 +347,7 @@ async function goodsSave() {
   const type = (GOODS_MODES.find(m => m.k === st.mode) || {}).type;
   if (type === 'DN') return goodsDnSave();
   if ((type === 'GRN' || type === 'RETURN') && !String(st.supplier || '').trim()) return goodsMsg('g_need_supplier');
-  if (type === 'GRN' && !st.photo) return goodsMsg('g_need_bill');
+  if (type === 'GRN' && !st.photo && !st.receiptId) return goodsMsg('g_need_bill');
   if (type !== 'GRN' && !st.from) return goodsMsg('g_need_from');
   if (type !== 'RETURN' && !st.to) return goodsMsg('g_need_to');
   const lines = st.lines.filter(l => l.name);
@@ -347,6 +359,7 @@ async function goodsSave() {
     projectId: type === 'GRN' ? st.projectId : '',
     lines: lines.map(l => ({ code: l.code, name: l.name, unit: l.unit, qty: goodsQ(l.qty), serials: l.serials, unitCost: faIsAdmin() ? l.unitCost : '' })),
     note: (st.note || '').trim(),
+    receiptId: type === 'GRN' ? (st.receiptId || '') : '',
     files: [st.photo].filter(Boolean)
   };
   goodsState = goodsNew(st.mode);
