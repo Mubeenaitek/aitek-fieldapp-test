@@ -1586,7 +1586,7 @@ async function faRenderAdminPanel() {
     '<div class="form-group"><label>Bengali (optional, same lines)</label><textarea id="faJobBn" rows="4"></textarea></div></div>' +
     '<button type="button" class="btn" id="faJobBtn">Assign</button><div id="faJobMsg" class="message"></div>' +
     '<hr>' +
-    faScopeAdminHtml() + '<hr>' + faProjOpenAdminHtml() + '<hr>' + rcAdminHtml() + '<hr>' +
+    faScopeAdminHtml() + '<hr>' + faProjOpenAdminHtml() + '<hr>' + rcAdminHtml() + '<hr>' + scanAdminHtml() + '<hr>' +
     (typeof wkAdminHtml === 'function' ? wkAdminHtml() + '<hr>' : '') +
     '<h3>📅 Month – everyone</h3>' +
     '<div class="form-row"><div class="form-group"><input type="month" id="faMonthSel" value="' + bahrainToday().slice(0, 7) + '"></div></div>' +
@@ -1664,6 +1664,7 @@ async function faRenderAdminPanel() {
   faScopeAdminInit();
   faProjOpenAdminInit();
   rcAdminLoad();
+  scanAdminBind();
   if (typeof wkAdminInit === 'function') wkAdminInit();
   document.getElementById('faMonthSel').onchange = (e) => faLoadMonthAll(e.target.value);
   faLoadMonthAll(document.getElementById('faMonthSel').value);

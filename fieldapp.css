@@ -774,3 +774,20 @@ body:not(.fa-admin) .tabs .tab-btn { padding: 8px 2px; font-size: 13px; white-sp
 .rc-read { background: #eef3fb; border: 2px solid #1f4e8c; color: #1f4e8c; }
 .rc-card { display: block; width: 100%; text-align: left; border: 0; background: #fff7e6; }
 .rc-adm { padding: 8px 0; border-bottom: 1px solid #eee; }
+
+/* Part C: GRN scanning + payment */
+.sc-modal { max-height: 94vh; overflow-y: auto; }
+.sc-cam { width: 100%; min-height: 220px; background: #111; border-radius: 12px; overflow: hidden; }
+.sc-cam video { width: 100% !important; border-radius: 12px; }
+.sc-status { margin: 8px 0; padding: 8px; border-radius: 10px; background: #eef3fb; font-size: 15px; overflow-wrap: anywhere; }
+.sc-status.ok { background: #e6f4ea; } .sc-status.warn { background: #fff7e6; } .sc-status.bad { background: #fdecea; }
+.sc-count { font-size: 18px; margin: 6px 0; } .sc-count b.ok { color: #1e7e34; }
+.sc-list, .g-sns { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.sc-sn, .g-sns span { background: #f3f3f5; border-radius: 8px; padding: 4px 8px; font-family: monospace; font-size: 14px; overflow-wrap: anywhere; }
+.sc-sn button { border: 0; background: none; font-size: 12px; }
+.sc-type { display: flex; gap: 6px; margin: 8px 0; } .sc-type input { flex: 1; min-width: 0; }
+.g-scan, .g-scan span { color: #8a4b00 !important; } .g-scan { background: #fff7e6 !important; border: 2px solid #e8a33d; }
+.g-scan.ok, .g-scan.ok span { color: #1e7e34 !important; } .g-scan.ok { background: #e6f4ea !important; border-color: #1e7e34; }
+.g-pay .g-chip { flex: 1 1 100%; text-align: left; }
+.g-bill { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.g-bill label { font-size: 13px; color: #555; }

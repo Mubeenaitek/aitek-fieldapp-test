@@ -19,14 +19,23 @@ let goodsAdminData = null;
 let goodsMsgText = '';
 let goodsDnData = null; // my delivery notes (fa_dn_list)
 
-const goodsLine = () => ({ code: '', name: '', unit: '', qty: 1, serials: '', unitCost: '', showSer: false });
+const goodsLine = () => ({ code: '', name: '', unit: '', qty: 1, serials: '', unitCost: '', showSer: false, sn: [], snManual: [], barcode: '' });
 const goodsNew = (mode) => ({ mode: mode || 'grn', from: (mode || 'grn') === 'grn' ? '' : goodsMe(),
   // A GRN goes to me (technician) or the Store (admin) unless changed.
   to: (mode || 'grn') === 'grn' ? (faIsAdmin() && !faIsTech() ? 'Store' : goodsMe()) : '', supplier: '', supplierOther: false, projectId: '', lines: [goodsLine()], photo: null,
-  customerName: '', designation: '', mobile: '', signature: '' });
+  customerName: '', designation: '', mobile: '', signature: '',
+  // Part C (GRN): payment, bill no / total, reason for typed serials.
+  payment: '', billNo: '', billTotal: '', billVat: '', manualReason: '' });
 const goodsMe = () => 'Person:' + (faSession ? faSession.name : '');
 const goodsKey = (code, name) => String(code || '').trim() ? 'c:' + String(code).trim().toUpperCase() : 'n:' + String(name || '').trim().toLowerCase();
 const goodsQ = (n) => Math.round((Number(n) || 0) * 1000) / 1000;
+// Part C: serialized items (ItemFlags / Inventory "Serialized", sent by fa_goods_info).
+function goodsIsSer(l) {
+  const keys = (goodsInfoData && goodsInfoData.serialized) || [];
+  if (!l || !l.name) return false;
+  return (String(l.code || '').trim() && keys.indexOf('c:' + String(l.code).trim().toUpperCase()) !== -1) || keys.indexOf('n:' + String(l.name).trim().toLowerCase()) !== -1;
+}
+const GOODS_PAY = [{ k: 'PAID_BY_PERSON', icon: '💵', t: 'g_pay_me' }, { k: 'AITEK', icon: '🏢', t: 'g_pay_aitek' }, { k: 'SUPPLIER_CREDIT', icon: '🧾', t: 'g_pay_credit' }];
 
 function goodsLocLabel(loc) {
   const s = String(loc || '');
@@ -123,6 +132,11 @@ function goodsFormHtml() {
     if (st.photo || st.receiptId) h += goodsStep(++n, faT('rc_read'), st.receiptId ? '<div class="rc-chosen ok">✅ ' + faE(st.receiptId) + ' · ' + faE(faT('rc_done')) + '</div>'
       : '<button type="button" class="fa-big fa-wide rc-read" id="gRead">🤖<span>' + faE(faT('rc_read')) + '</span></button>');
     h += goodsStep(++n, faT('g_to'), goodsChips('gTo', st.to, goodsHolders()));
+    const pays = GOODS_PAY.filter(p => !(p.k === 'PAID_BY_PERSON' && goodsInfoData && goodsInfoData.noPersonPay));
+    h += goodsStep(++n, faT('g_pay'), '<div class="g-chips g-pay" id="gPay">' + pays.map(p => '<button type="button" class="g-chip' + (st.payment === p.k ? ' on' : '') + '" data-v="' + p.k + '">' +
+      p.icon + ' ' + faE(faT(p.t)) + '</button>').join('') + '</div>' +
+      '<div class="g-bill"><label>' + faE(faT('g_billno')) + '<input id="gBillNo" class="g-input" autocomplete="off" value="' + faE(st.billNo) + '"></label>' +
+      '<label>' + faE(faT('g_billtotal')) + '<input id="gBillTotal" class="g-input" type="number" inputmode="decimal" step="0.001" min="0" value="' + faE(st.billTotal) + '"></label></div>');
   } else if (st.mode === 'transfer') {
     h += goodsStep(++n, faT('g_from'), goodsChips('gFrom', st.from, goodsHolders()));
     h += goodsStep(++n, faT('g_to2'), goodsChips('gTo', st.to, goodsHolders().filter(x => x !== st.from)));
@@ -143,8 +157,11 @@ function goodsFormHtml() {
       (st.lines.length > 1 ? '<button type="button" class="g-del" data-i="' + i + '" aria-label="remove">✖️</button>' : '') + '</div>' +
       (left && l.name && goodsOffScope(left, l) ? '<div class="g-appr">⏳ ' + faE(faT('dn_needs_ok')) + '</div>' : '') +
       (hv !== null ? '<div class="g-have' + (hv < l.qty ? ' low' : '') + '">' + faE(faT('g_there', { n: goodsQ(hv) })) + '</div>' : '') +
-      '<button type="button" class="fa-link g-ser-btn" data-i="' + i + '">🔢 ' + faE(faT('g_serials')) + (l.serials ? ' (' + l.serials.split(/[\s,;]+/).filter(Boolean).length + ')' : '') + '</button>' +
-      (l.showSer ? '<textarea class="g-ser" data-i="' + i + '" rows="2" placeholder="SN1, SN2 …">' + faE(l.serials) + '</textarea>' : '') +
+      (st.mode === 'grn' && goodsIsSer(l) ? '<button type="button" class="fa-big fa-wide g-scan' + (l.sn.length === goodsQ(l.qty) ? ' ok' : '') + '" data-i="' + i + '">📷<span>' + faE(faT('sc_scan_serials')) +
+        ' ' + l.sn.length + ' / ' + goodsQ(l.qty) + '</span></button>' + (l.sn.length ? '<div class="g-sns">' + l.sn.map(s => '<span>' + (l.snManual.indexOf(s) !== -1 ? '✏️' : '') + faE(s) + '</span>').join('') + '</div>' : '')
+      : st.mode === 'grn' ? '<button type="button" class="fa-link g-bar" data-i="' + i + '">📷 ' + faE(l.barcode ? l.barcode : faT('sc_barcode_opt')) + '</button>'
+      : '<button type="button" class="fa-link g-ser-btn" data-i="' + i + '">🔢 ' + faE(faT('g_serials')) + (l.serials ? ' (' + l.serials.split(/[\s,;]+/).filter(Boolean).length + ')' : '') + '</button>' +
+      (l.showSer ? '<textarea class="g-ser" data-i="' + i + '" rows="2" placeholder="SN1, SN2 …">' + faE(l.serials) + '</textarea>' : '')) +
       (admin && st.mode === 'grn' ? '<input type="number" min="0" step="0.001" class="g-cost" data-i="' + i + '" placeholder="Unit cost BHD (admin, optional)" value="' + faE(l.unitCost) + '">' : '') +
       '</div>';
   }).join('') + '<button type="button" class="fa-big fa-wide g-addline" id="gAddLine">➕<span>' + faE(faT('g_add_item')) + '</span></button>');
@@ -294,6 +311,9 @@ function goodsBind(el) {
     st.receiptId = c.receiptId;
     if (c.supplier && !st.supplier) { st.supplier = c.supplier; st.supplierOther = goodsSuppliers().indexOf(c.supplier) === -1; }
     st.lines = c.lines.map(l => Object.assign(goodsLine(), { code: l.code, name: l.name, unit: l.unit, qty: l.qty }));
+    if (c.billNo) st.billNo = c.billNo;
+    if (c.total) st.billTotal = c.total;
+    if (c.vat) st.billVat = c.vat;
     goodsRender();
   };
   const ps = el.querySelector('#goodsProjectId');
@@ -308,6 +328,20 @@ function goodsBind(el) {
   el.querySelectorAll('.g-del').forEach(b => b.onclick = () => { st.lines.splice(+b.dataset.i, 1); goodsRender(); });
   el.querySelectorAll('.g-ser-btn').forEach(b => b.onclick = () => { const l = st.lines[+b.dataset.i]; l.showSer = !l.showSer; goodsRender(); });
   el.querySelectorAll('.g-ser').forEach(t => t.oninput = () => { st.lines[+t.dataset.i].serials = t.value; });
+  el.querySelectorAll('#gPay .g-chip').forEach(b => b.onclick = () => { st.payment = b.dataset.v; goodsRender(); });
+  const bn = el.querySelector('#gBillNo'); if (bn) bn.oninput = () => { st.billNo = bn.value; };
+  const bt = el.querySelector('#gBillTotal'); if (bt) bt.oninput = () => { st.billTotal = bt.value; };
+  el.querySelectorAll('.g-scan').forEach(b => b.onclick = async () => {
+    const l = st.lines[+b.dataset.i];
+    const others = [].concat.apply([], st.lines.filter(x => x !== l).map(x => x.sn));
+    const r = await scanOpen({ title: l.name, target: Math.round(goodsQ(l.qty)), list: l.sn, manual: l.snManual, others: others, check: true });
+    if (r) { l.sn = r.list; l.snManual = r.manual; goodsRender(); }
+  });
+  el.querySelectorAll('.g-bar').forEach(b => b.onclick = async () => {
+    const l = st.lines[+b.dataset.i];
+    const r = await scanOpen({ title: l.name + ' – ' + faT('sc_barcode_opt'), single: true });
+    if (r) { l.barcode = r.code; goodsRender(); }
+  });
   el.querySelectorAll('.g-cost').forEach(t => t.oninput = () => { st.lines[+t.dataset.i].unitCost = t.value; });
   [['gCustName', 'customerName'], ['gCustDes', 'designation'], ['gCustMob', 'mobile']].forEach(([id, k]) => { const i = el.querySelector('#' + id); if (i) i.oninput = () => { st[k] = i.value; }; });
   const sig = el.querySelector('#gSig');
@@ -340,6 +374,26 @@ function goodsBind(el) {
   });
 }
 
+function goodsMsg2() { const m = document.getElementById('gMsg'); if (m) m.textContent = goodsMsgText; }
+
+// SHA-256 of the photo bytes (same as the server) for the duplicate-bill check.
+async function goodsHash(b64) {
+  const bin = atob(b64), u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  const d = await crypto.subtle.digest('SHA-256', u);
+  return Array.from(new Uint8Array(d)).map(b => ('0' + b.toString(16)).slice(-2)).join('');
+}
+
+// Serials typed by hand: one reason for the GRN (AuditLog).
+function goodsAskReason() {
+  return new Promise(resolve => {
+    const m = faOpenModal('<h3>✏️ ' + faE(faT('sc_reason_title')) + '</h3><textarea class="g-input" id="gWhy" rows="3" placeholder="' + faE(faT('sc_reason_ph')) + '"></textarea>' +
+      '<div class="fa-modal-btns"><button class="fa-big fa-yes">✅<span>' + faE(faT('rc_confirm')) + '</span></button><button class="fa-big fa-no">✖️<span>' + faE(faT('cancel')) + '</span></button></div>');
+    m.querySelector('.fa-yes').onclick = () => { const v = m.querySelector('#gWhy').value.trim(); if (v.length < 3) return; faCloseModal(m); resolve(v); };
+    m.querySelector('.fa-no').onclick = () => { faCloseModal(m); resolve(''); };
+  });
+}
+
 function goodsMsg(key) { goodsMsgText = key ? faT(key) : ''; const m = document.getElementById('gMsg'); if (m) m.textContent = goodsMsgText; return false; }
 
 async function goodsSave() {
@@ -353,17 +407,40 @@ async function goodsSave() {
   const lines = st.lines.filter(l => l.name);
   if (!lines.length) return goodsMsg('g_need_items');
   if (lines.some(l => !(goodsQ(l.qty) > 0))) return goodsMsg('g_need_qty');
+  if (type === 'GRN') {
+    const ser = lines.filter(goodsIsSer);
+    if (ser.some(l => Math.round(goodsQ(l.qty)) !== goodsQ(l.qty) || l.sn.length !== goodsQ(l.qty))) return goodsMsg('sc_need_serials');
+    if (!st.payment) return goodsMsg('g_need_pay');
+    if (!String(st.billNo || '').trim()) return goodsMsg('g_need_billno');
+    if (!(Number(st.billTotal) > 0)) return goodsMsg('g_need_total');
+    if (ser.some(l => l.snManual.length) && String(st.manualReason || '').trim().length < 3) {
+      const why = await goodsAskReason();
+      if (!why) return goodsMsg('sc_need_reason');
+      st.manualReason = why;
+    }
+    // Same bill already on a GRN? (online only - the server checks again)
+    if (navigator.onLine) {
+      try {
+        const hash = st.photo ? await goodsHash(st.photo.base64) : '';
+        const c = await callAPI('fa_grn_check', { body: { supplier: st.supplier.trim(), billNo: st.billNo.trim(), photoHash: hash } });
+        if (c && c.success && c.duplicate) { goodsMsgText = '⛔ ' + faT('g_dup_bill', { doc: c.duplicate }); goodsMsg2(); return false; }
+      } catch (e) { /* offline: the server checks */ }
+    }
+  }
   goodsMsg('');
   const payload = {
     type: type, from: type === 'GRN' ? '' : st.from, to: type === 'RETURN' ? '' : st.to, supplier: st.supplier.trim(),
     projectId: type === 'GRN' ? st.projectId : '',
-    lines: lines.map(l => ({ code: l.code, name: l.name, unit: l.unit, qty: goodsQ(l.qty), serials: l.serials, unitCost: faIsAdmin() ? l.unitCost : '' })),
+    lines: lines.map(l => ({ code: l.code, name: l.name, unit: l.unit, qty: goodsQ(l.qty), serials: type === 'GRN' && goodsIsSer(l) ? l.sn : l.serials,
+      manualSerials: type === 'GRN' ? l.snManual : [], barcode: type === 'GRN' ? l.barcode : '', unitCost: faIsAdmin() ? l.unitCost : '' })),
     note: (st.note || '').trim(),
     receiptId: type === 'GRN' ? (st.receiptId || '') : '',
+    payment: type === 'GRN' ? st.payment : '', billNo: type === 'GRN' ? String(st.billNo || '').trim() : '', billTotal: type === 'GRN' ? st.billTotal : '',
+    billVat: type === 'GRN' ? st.billVat : '', manualReason: type === 'GRN' ? (st.manualReason || '') : '',
     files: [st.photo].filter(Boolean)
   };
   goodsState = goodsNew(st.mode);
-  if (st.mode === 'grn') { goodsState.to = st.to; goodsState.supplier = st.supplier; goodsState.supplierOther = st.supplierOther; }
+  if (st.mode === 'grn') { goodsState.to = st.to; goodsState.supplier = st.supplier; goodsState.supplierOther = st.supplierOther; goodsState.payment = st.payment; }
   else goodsState.from = st.from;
   await faEnqueue(payload, 'fa_goods_save');
   goodsRender();

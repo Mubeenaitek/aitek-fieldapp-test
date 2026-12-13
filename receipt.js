@@ -187,6 +187,7 @@ function rcToGrn(c) {
   goodsState.receiptId = c.receiptId;
   goodsState.billPhotoUrl = c.fileUrl || '';
   goodsState.lines = c.lines.map(l => Object.assign(goodsLine(), { code: l.code, name: l.name, unit: l.unit, qty: l.qty }));
+  goodsState.billNo = c.billNo || ''; goodsState.billTotal = c.total || ''; goodsState.billVat = c.vat || '';
   faSelectTab('goods');
   goodsRender();
 }
