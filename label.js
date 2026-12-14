@@ -304,3 +304,25 @@ async function lblLookup() {
   if (i) i.value = r.units[0].serial;
   if (typeof lookupSerial === 'function') lookupSerial();
 }
+
+// Admin: serialized items (was in scan.js, removed with the live scanner).
+// Run again after every Manager.io re-import (it replaces Inventory).
+function scanAdminHtml() {
+  return '<h3>🔢 Serialized items</h3>' +
+    '<p class="hint">The list of items that need one serial per unit lives in the ItemFlags tab (Serialized = Y). After a Manager.io re-import of Inventory, tap this to copy the flags back.</p>' +
+    '<button type="button" class="btn-secondary" id="scSync">🔄 Copy ItemFlags → Inventory</button> <span id="scSyncMsg" class="hint"></span>';
+}
+
+function scanAdminBind() {
+  const b = document.getElementById('scSync');
+  if (!b) return;
+  b.onclick = async () => {
+    const m = document.getElementById('scSyncMsg');
+    b.disabled = true; m.textContent = '⏳';
+    try {
+      const r = await callAPI('fa_admin_serializedSync', { body: {} });
+      m.textContent = r && r.success ? '✅ ' + r.serialized + ' of ' + r.items + ' items marked Serialized' : '❌ ' + ((r && r.error) || 'failed');
+    } catch (e) { m.textContent = '❌ ' + e.message; }
+    b.disabled = false;
+  };
+}

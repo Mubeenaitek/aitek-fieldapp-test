@@ -1552,6 +1552,61 @@ async function faLoadMonthAll(month) {
 }
 
 // Go-live reminders (GoLive.js): initial PIN still set, ENFORCE_AUTH countdown.
+// 📥 Approved proposals waiting (Setup.js): rows the Claude skill put in the
+// ProjectSetupQueue tab. Admin checks the preview, then ✅ Set up or ✖️ Reject.
+async function faSetupQLoad() {
+  const el = document.getElementById('faSetupQ');
+  if (!el) return;
+  let r = null;
+  try { r = await callAPI('fa_admin_setupQueue'); } catch (e) { r = null; }
+  if (!r || !r.success) { el.innerHTML = ''; return; }
+  const bhd = (v) => v === '' || v === null || v === undefined ? '' : Number(v).toFixed(3);
+  const card = (q) => {
+    const p = q.plan || {};
+    const bill = p.billing ? [p.billing.billingType, p.billing.fixedAmount !== '' ? 'Fixed BHD ' + bhd(p.billing.fixedAmount) : '', p.billing.dayRate !== '' ? 'Day ' + bhd(p.billing.dayRate) : '',
+      p.billing.hourRate !== '' ? 'Hour ' + bhd(p.billing.hourRate) : '', p.billing.calloutFee !== '' ? 'Call-out ' + bhd(p.billing.calloutFee) : '', p.billing.progressReport ? 'Progress: ' + p.billing.progressReport : ''].filter(Boolean).join(' · ') : '–';
+    return '<details class="fa-sq' + (q.ok ? '' : ' bad') + '" open><summary><b>' + faE(p.projectId || '?') + '</b> – ' + faE(p.name || '') +
+      ' <small>' + faE([p.quoteRef, q.createdAt, q.createdBy, q.status === 'FAILED' ? '❌ FAILED before' : ''].filter(Boolean).join(' · ')) + '</small></summary>' +
+      (q.status === 'FAILED' && q.result ? '<div class="fa-golive err">' + faE(q.result) + '</div>' : '') +
+      q.errors.map(e => '<div class="fa-golive err">❌ ' + faE(e) + '</div>').join('') +
+      q.warnings.map(w => '<div class="fa-golive warn">⚠️ ' + faE(w) + '</div>').join('') +
+      '<p>Customer <b>' + faE(p.customer || '') + '</b>' + (p.country ? ' · ' + faE(p.country) : '') + (p.location ? ' · 📍 ' + faE(p.location) : '') + (p.poRef ? ' · PO ' + faE(p.poRef) : '') +
+      (p.attachToExisting ? ' · <i>existing project row – folder will be attached</i>' : '') + '</p>' +
+      '<p>💰 ' + faE(bill) + ' &nbsp; 👷 ' + faE((p.crew || []).join(', ') || '–') + '</p>' +
+      ((p.scope || []).length ? '<div class="fa-scope-wrap"><table class="fuel-table"><tr><th>Item</th><th>Qty</th><th>Section</th></tr>' + p.scope.map(s =>
+        '<tr><td>' + faE(s.name) + (s.code && s.code !== s.name ? ' <small>' + faE(s.code) + '</small>' : '') + (s.known ? '' : ' <small>🆕 no code yet</small>') + (s.kind === 'TOOL' ? ' 🔧' : '') +
+        '</td><td>' + faE(s.qty) + ' ' + faE(s.unit) + '</td><td>' + faE(s.section || '') + '</td></tr>').join('') + '</table></div>' : '<p class="hint">No pick list.</p>') +
+      '<div class="fa-sq-btns"><button type="button" class="btn btn-success fa-sq-run" data-id="' + faE(q.queueId) + '"' + (q.ok ? '' : ' disabled') + '>✅ Set up project</button>' +
+      '<input class="g-input fa-sq-note" placeholder="Reason (if rejecting)"><button type="button" class="btn fa-sq-rej" data-id="' + faE(q.queueId) + '">✖️ Reject</button></div>' +
+      '<div class="message fa-sq-msg"></div></details>';
+  };
+  el.innerHTML = '<h3>📥 Approved proposals waiting' + (r.waiting.length ? ' (' + r.waiting.length + ')' : '') + '</h3>' +
+    (r.waiting.length ? r.waiting.map(card).join('') : '<p class="hint">Nothing waiting. The Claude skill "aitek-proposal-to-fieldapp" adds a row here when a proposal is approved.</p>') +
+    (r.recent.length ? '<details><summary>Recently done</summary>' + r.recent.map(x => '<div class="db-row"><b>' + faE(x.projectId) + '</b> ' + faE(x.status) + ' <small>' +
+      faE([x.quoteRef, x.decidedBy, x.decidedAt].filter(Boolean).join(' · ')) + '</small><br><small>' + faE(x.result) + '</small></div>').join('') + '</details>' : '') + '<hr>';
+  const go = async (b, body) => {
+    const box = b.closest('details'), msg = box.querySelector('.fa-sq-msg');
+    box.querySelectorAll('button').forEach(x => { x.disabled = true; });
+    msg.textContent = '⏳ ' + (body.do === 'run' ? 'Creating the project, folder and pick list…' : 'Rejecting…'); msg.className = 'message info'; msg.style.display = 'block';
+    let res;
+    try { res = await callAPI('fa_admin_setupRun', { body: body }); } catch (e) { res = { error: e.message }; }
+    if (res && res.success) {
+      faToast('✅ ' + (res.projectId ? res.projectId + ' set up' : body.queueId + ' rejected'), 'ok');
+      if (res.projectId && typeof faLoadProjectsForForms === 'function') faLoadProjectsForForms();
+      faSetupQLoad();
+    } else {
+      msg.textContent = '❌ ' + ((res && res.error) || 'Error'); msg.className = 'message error';
+      setTimeout(faSetupQLoad, 2500);
+    }
+  };
+  el.querySelectorAll('.fa-sq-run').forEach(b => b.onclick = () => go(b, { queueId: b.dataset.id, do: 'run' }));
+  el.querySelectorAll('.fa-sq-rej').forEach(b => b.onclick = () => {
+    const note = b.parentNode.querySelector('.fa-sq-note').value.trim();
+    if (!note) { faToast('⚠️ Type the reason first', 'warn'); return; }
+    go(b, { queueId: b.dataset.id, do: 'reject', note: note });
+  });
+}
+
 function faGoLiveHtml(list) {
   if (!Array.isArray(list) || !list.length) return '';
   return list.map(a => '<div class="fa-golive ' + (a.level === 'err' ? 'err' : 'warn') + '">' + (a.level === 'err' ? '🚨 ' : '⏳ ') + faE(a.text) + '</div>').join('');
@@ -1568,7 +1623,7 @@ async function faRenderAdminPanel() {
   const techs = faUsers.filter(u => u.role !== 'admin');
   let goLive = [];
   try { const g = await callAPI('fa_admin_golive'); if (g && g.success) goLive = g.alerts; } catch (e) { /* offline */ }
-  el.innerHTML = faGoLiveHtml(goLive) +
+  el.innerHTML = faGoLiveHtml(goLive) + '<div id="faSetupQ"></div>' +
     '<h3>🧪 Backend</h3>' +
     '<p>Now using: <b>' + faE(LOCAL_API_OVERRIDE ? 'LOCAL TEST (dev/server.js)' : env) + '</b></p>' +
     '<p class="hint">This is the phone-test copy: it only works on the TEST Sheet and TEST Drive folder.</p>' +
@@ -1671,6 +1726,7 @@ async function faRenderAdminPanel() {
   faCascadeInit(document.getElementById('faJobProject'));
   faScopeAdminInit();
   faProjOpenAdminInit();
+  faSetupQLoad();
   rcAdminLoad();
   scanAdminBind();
   if (typeof wkAdminInit === 'function') wkAdminInit();
