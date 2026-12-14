@@ -30,7 +30,7 @@ function retFormHtml() {
   h += goodsStep(++n, faT('rt_dn'), (dns.length ? '<select id="rDn" class="g-select"><option value="">— ' + faE(faT('g_choose')) + ' —</option>' +
       dns.map(d => '<option value="' + faE(d.docNo) + '"' + (d.docNo === st.dnNo ? ' selected' : '') + '>' + faE(d.docNo + ' · ' + d.date + ' · ' + d.projectId + (d.customer ? ' · ' + d.customer : '')) + '</option>').join('') + '</select>'
     : '<p class="hint">' + faE(faT('rt_none')) + '</p>') +
-    '<button type="button" class="fa-big fa-wide g-scan" id="rScanDn">📷<span>' + faE(faT('rt_scan_find')) + '</span></button>');
+    '<button type="button" class="fa-big fa-wide g-scan" id="rScanDn">📷<span>' + faE(faT('lb_find_dn')) + '</span></button>');
   const dn = retDn();
   if (dn) {
     // What the DN delivered and can still come back: tap ➕ to return it.
@@ -82,15 +82,15 @@ function retPickSerials(l) {
   const others = [].concat.apply([], goodsState.ret.filter(r => r !== l).map(r => r.sn));
   const avail = x.serials.filter(s => others.indexOf(s) === -1);
   const m = faOpenModal('<h3>🔢 ' + faE(l.name) + '</h3><p class="hint">' + faE(faT('rt_serials_on', { dn: dn.docNo, n: avail.length })) + '</p>' +
-    '<button type="button" class="fa-big fa-wide g-scan" id="gSnScan">📷<span>' + faE(faT('dn_scan_select')) + '</span></button>' +
+    '<button type="button" class="fa-big fa-wide g-scan" id="gSnScan">📷<span>' + faE(faT('lb_by_photo')) + '</span></button>' +
     '<div class="g-snlist">' + avail.map(s => '<label class="g-sn"><input type="checkbox" value="' + faE(s) + '"' + (l.sn.indexOf(s) !== -1 ? ' checked' : '') + '> ' + faE(s) + '</label>').join('') +
     '</div><div class="pt-msg" id="gSnMsg"></div>' +
     '<div class="fa-modal-btns"><button class="fa-big fa-yes">✅<span>' + faE(faT('sc_done')) + '</span></button><button class="fa-big fa-no">✖️<span>' + faE(faT('cancel')) + '</span></button></div>');
   const tick = (s) => { const c = Array.from(m.querySelectorAll('.g-sn input')).find(i => i.value === s); if (c) c.checked = true; return !!c; };
   m.querySelector('#gSnScan').onclick = async () => {
-    const r = await scanOpen({ title: l.name, list: [], others: others });
+    const r = await lblScan({ mode: 'ret', title: l.name, pickable: avail.map(s => ({ sn: s })), taken: others, multi: true });
     if (!r) return;
-    const bad = r.list.filter(s => !tick(String(s).trim().toUpperCase()) && !tick(s));
+    const bad = r.units.map(u => u.serial).filter(s => !tick(s));
     const msg = m.querySelector('#gSnMsg');
     msg.textContent = bad.length ? '⚠️ ' + faT('rt_not_on_dn', { list: bad.join(', ') }) : ''; msg.style.display = bad.length ? 'block' : 'none';
   };
@@ -105,9 +105,10 @@ function retPickSerials(l) {
 
 // 📷 Scan a serial -> the DN it was delivered on (and the line, ticked).
 async function retScanFindDn() {
-  const r = await scanOpen({ title: faT('rt_scan_find'), single: true });
-  if (!r || !r.code) return;
-  const sn = String(r.code).trim().toUpperCase();
+  const all = [].concat.apply([], (retDnsData || []).map(d => [].concat.apply([], d.lines.map(y => y.serials))));
+  const r = await lblScan({ mode: 'ret', title: faT('lb_find_dn'), pickable: all.map(s => ({ sn: s })) });
+  if (!r || !r.units.length) return;
+  const sn = String(r.units[0].serial).trim().toUpperCase();
   for (const d of (retDnsData || [])) {
     const x = d.lines.find(y => y.serials.indexOf(sn) !== -1);
     if (!x) continue;

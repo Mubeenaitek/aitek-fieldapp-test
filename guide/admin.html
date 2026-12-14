@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
+<title>AITEK Field App – Admin guide</title>
+<style>
+@page{size:A4;margin:12mm}
+body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:#eef2f7;color:#1b2430;line-height:1.45}
+main{max-width:200mm;margin:12px auto;background:#fff;padding:10mm 12mm;border-radius:6px}
+h1{color:#0b5cad;margin:0 0 4px;font-size:26px}
+h2{color:#0b5cad;border-bottom:2px solid #d4dce8;padding-bottom:3px;margin:22px 0 8px;font-size:19px;break-after:avoid}
+h3{margin:14px 0 4px;font-size:15px}
+p,li{font-size:14px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:6px 0}
+th,td{border:1px solid #d4dce8;padding:4px 6px;text-align:left;vertical-align:top}
+th{background:#f1f5fb}
+.warn{background:#fff4e5;border:2px solid #e37400;border-radius:8px;padding:8px 10px}
+.err{background:#fdecea;border:2px solid #c5221f;border-radius:8px;padding:8px 10px}
+.tip{background:#e8f0fe;border-radius:8px;padding:8px 10px}
+code{background:#f1f3f4;border-radius:4px;padding:0 4px}
+.sub{color:#5f6b7a;font-size:13px}
+@media print{body{background:#fff}main{margin:0;padding:0}}
+</style></head><body><main>
+<h1>AITEK Field App – Admin guide</h1>
+<p class="sub">For Mohamed (admin). App: <b>https://mubeenaitek.github.io/Manager_io/</b> · Sheet: <b>Manager_io</b> · Version: Field App v2 (go-live December 2026)</p>
+
+<h2>1. What the app does</h2>
+<p>One app for daily site work. Each record carries a <b>Project ID</b> (<code>CUST-REF</code>, e.g. <code>BTEA-2601164B</code>), so everything (jobs, start/finish, photos, voice notes, site changes, goods, bills) can be found again years later.</p>
+<ul>
+<li>Technicians tap big buttons in their own language (Moideen Malayalam, Ariful Bengali). Voice is translated to English for you.</li>
+<li>Everything is saved in the Google Sheet, and the files go to the project's Drive folder (<i>Aitek › Projects › CUST-REF – Name</i>).</li>
+<li>No internet on site? The phone keeps the work and sends it later: ✅ Saved · ⏳ Waiting · ❌ Not saved.</li>
+<li>Manager.io is never called. The app makes <b>CSV files</b> that you import into Manager.io.</li>
+</ul>
+
+<h2>2. First day after go-live (do in this order)</h2>
+<table>
+<tr><th>#</th><th>What</th><th>Where</th></tr>
+<tr><td>1</td><td>Log in as <b>Admin</b> with the initial PIN, then set your own PIN.</td><td>⚙️ Admin › 🔑 Users &amp; PINs</td></tr>
+<tr><td>2</td><td><b>Delete <code>ADMIN_PIN_INITIAL</code></b>. The red banner on the Dashboard stays until it is gone.</td><td>Apps Script › ⚙️ Project Settings › Script Properties › 🗑️</td></tr>
+<tr><td>3</td><td>Set PINs for Moideen, Ariful and Mubeen. Tell each person their PIN face to face. Never send PINs by WhatsApp or email.</td><td>⚙️ Admin › 🔑 Users &amp; PINs</td></tr>
+<tr><td>4</td><td>Check that each person has logged in once on their own phone.</td><td>📊 Dashboard › Crew today</td></tr>
+<tr><td>5</td><td><b>Set <code>ENFORCE_AUTH = true</code> within 3 days.</b> The orange banner counts down from <code>GO_LIVE_DATE</code>. It turns red when the deadline is reached. After that the old no-login app stops working.</td><td>Apps Script › Script Properties</td></tr>
+</table>
+<div class="warn">⏳ The two banners at the top of 📊 Dashboard and ⚙️ Admin are reminders. They disappear on their own once each step is done.</div>
+
+<h2>3. Every day</h2>
+<h3>Morning</h3>
+<ul>
+<li><b>📊 Dashboard</b>: who is working, who has not started, what needs attention, unbilled hours.</li>
+<li><b>08:00</b>: if an assigned person has no ▶️ Start and no 🚫 Absent, you get an email.</li>
+<li>Assign tomorrow's work in <b>⚙️ Admin › 📋 Assign job</b>: date, project, person(s), tasks. Tasks can be typed in English; give the Malayalam / Bengali text where you can. Joint jobs are credited to the <b>Team</b>, and attendance is still recorded per person.</li>
+</ul>
+<h3>During the day: approvals (⏳ Needs approval)</h3>
+<ul>
+<li><b>📨 Project requests</b>: a technician asks for a project that is not in their list. Approve or refuse it. Staff only see their own projects.</li>
+<li><b>Leave requests</b>: approve or refuse. Approved leave goes to the AITEK Jobs calendar.</li>
+<li><b>Delivery notes waiting</b>: a technician delivered more than the place they took it from holds, or something outside the project scope. Approve, or refuse (reserved serials go back In Stock).</li>
+<li><b>🧾 Bills to verify / Bill lines to check</b>: the AI reads receipts. Check supplier, bill number, total and VAT before you confirm.</li>
+<li><b>🆕 New items to confirm</b>: items bought that are not yet in the item list.</li>
+<li><b>⚠️ Faulty goods – RMA</b>: goods returned from site as faulty. Set the status as they go back to the supplier.</li>
+<li><b>Voice notes flagged CHECK</b>: the translation was unsure, or it mentions quantities or names. Listen to the original audio and correct the English if needed.</li>
+</ul>
+<h3>Site changes (⚠️ Change on site)</h3>
+<p>When a technician reports a change (photo + voice), the app makes an <b>SIR</b> document <code>SIR-&lt;CUST&gt;-NNN</code> in <i>03 Site Instructions</i> and emails <b>you</b> a draft confirmation text for the customer. <b>Nothing is ever sent to the customer automatically.</b> You check it and send it yourself.</p>
+<h3>Evening (automatic)</h3>
+<ul>
+<li><b>21:00</b>: a Site Diary PDF for each project worked that day, saved in <i>02 Site Diary</i>. An existing diary is never overwritten; a new version is made instead.</li>
+<li><b>21:15</b>: Billable Time CSV for Manager.io in the <i>Exports</i> folder. Download it from the 📤 Export tab.</li>
+</ul>
+
+<h2>4. Projects</h2>
+<ul>
+<li><b>+ New Project</b> (⚙️ Admin › 🏗️ New Project): makes the Projects row and copies the Drive template folder as <i>CUST-REF – Name</i>.</li>
+<li><b>📂 All projects – open / close / crew</b>: Status "Active" or "Open" counts as open; "Closed" or "Completed" counts as closed. Crew decides who can see a project.</li>
+<li><b>📋 Project pick list</b>: paste the items from the Manager.io quote. Technicians tick them off as they pick from the store. A Delivery Note outside the scope waits for your approval.</li>
+</ul>
+
+<h2>5. Goods (📦 Goods)</h2>
+<table>
+<tr><th>Mode</th><th>What it is</th></tr>
+<tr><td>Receive (GRN)</td><td>Goods in from a supplier. Photo of the bill, who paid (I paid / AITEK / supplier credit), serials scanned one by one.</td></tr>
+<tr><td>Transfer</td><td>Store ↔ person ↔ car. Custody always shows who holds what.</td></tr>
+<tr><td>Delivery Note (DN)</td><td>Goods to the customer's site, with the customer's signature, GPS and serials. You get a PDF for the customer and an internal one.</td></tr>
+<tr><td>Return from site (RN)</td><td>Back from site against a DN. Good → back in stock; Faulty → RMA list; Missing → email to you.</td></tr>
+<tr><td>Stock</td><td>What is where, by item and serial (📦 Stock everywhere).</td></tr>
+</table>
+<p>The old serial-number form has been removed. Its old data stays in <i>Serial_Entries</i>. To look up an old or new serial, use <b>🔍 Find a serial number</b> at the bottom of the Goods tab.</p>
+
+<h2>6. Money</h2>
+<ul>
+<li><b>💰 Petty</b>: staff claim bills they paid. The tally starts on <b>1 Dec 2026</b>; opening balances (💵 Advance / reimburse › Opening) are dated <b>30 Nov 2026</b>. Script Property <code>PETTY_TALLY_START</code> can change the start date (<code>NONE</code> shows all history).</li>
+<li><b>🚗 Car</b>: fuel and maintenance, km per litre. Only people marked "Uses car" see it.</li>
+<li><b>📤 Export</b>: Manager.io CSVs (billable time, petty claims, supplier-credit purchase invoices). Amounts in the CSV exclude VAT and carry the tax code.</li>
+<li><b>Rates</b> sheet: BillRate (what the customer pays) and CostRate (what it costs AITEK). Outside workers' hours are counted only as cost on Service Reports.</li>
+</ul>
+
+<h2>7. Security rules</h2>
+<ul>
+<li>PINs: 4 digits. After too many wrong tries the account waits. Reset a PIN in 🔑 Users &amp; PINs.</li>
+<li>The AI key (<code>GEMINI_API_KEY</code>, the only AI provider) is stored only in Apps Script › Script Properties. Never put it in the code, the Sheet, or a chat.</li>
+<li>Worker CPR copies are kept in a restricted Drive folder. They are never shown to technicians.</li>
+<li>Every admin action is written to the <b>AuditLog</b> tab.</li>
+</ul>
+
+<h2>8. If something goes wrong</h2>
+<div class="err">Follow the <b>Rollback</b> section in <code>docs/deploy-log.md</code>. It puts the backend back to version @24 and the website back to the tag <code>pre-field-app-v2</code>. No data is deleted.</div>
+<p class="tip">Phone shows ⏳ for a long time: open the app with internet, tap the status chip, then <b>Try again</b>. ❌ items are kept on the phone until they are sent or deleted.</p>
+</main></body></html>

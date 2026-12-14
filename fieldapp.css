@@ -829,3 +829,24 @@ tr.pc-late td { background: #fff3e0; }
 .fa-golive { margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; font-size: 14px; line-height: 1.4; }
 .fa-golive.warn { background: #fff4e5; border: 2px solid #e37400; color: #5a2e00; }
 .fa-golive.err { background: #fdecea; border: 2px solid #c5221f; color: #6b0f0c; font-weight: bold; }
+
+/* 📷 Scan label (label.js) */
+.fa-modal.lb-modal { max-height: 92vh; overflow-y: auto; }
+.lb-thumbs { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+.lb-thumb { position: relative; } .lb-thumb img { width: 84px; height: 84px; object-fit: cover; border-radius: 8px; border: 1px solid #ccc; }
+.lb-thumb button { position: absolute; top: -6px; right: -6px; border: 0; background: #fff; border-radius: 50%; padding: 2px 4px; }
+.lb-item, .lb-count { margin: 6px 0; } .lb-count { color: #1b7a33; font-size: 14px; word-break: break-all; }
+.lb-status { font-size: 18px; text-align: center; padding: 24px 0; }
+.lb-sn { font-size: 20px; padding: 10px; border-radius: 8px; background: #eef7ee; word-break: break-all; margin: 6px 0; }
+.lb-q { font-weight: bold; margin: 10px 0 4px; }
+.lb-cands .lb-cand span, .lb-items .lb-itembtn span { font-size: 17px; word-break: break-all; text-align: left; }
+.lb-cand.bad { opacity: .6; } .lb-itembtn.pre { outline: 3px solid #2e7d32; }
+.lb-facts { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 14px; } .lb-facts small { color: #777; }
+.lb-bad { color: #b3261e; font-weight: bold; margin: 6px 0; }
+.lb-msg { background: #fff4e5; border-radius: 8px; padding: 8px; margin: 8px 0; }
+.lb-modal button[disabled] { opacity: .45; }
+.g-sns .g-snx { border: 0; background: none; padding: 0 2px; font-size: 12px; }
+.fa-big.lb-take, .fa-big.lb-newitem, .fa-big.lb-next { background: #e8f1fb; color: #0b3a75; }
+.fa-big.lb-cand, .fa-big.lb-itembtn { background: #fff; color: #1d1d1f; border: 2px solid #c7c7cc; min-height: 56px; }
+.fa-big.lb-itembtn.pre { border-color: #2e7d32; background: #e6f4ea; }
+.lb-cands, .lb-items { display: flex; flex-direction: column; gap: 6px; }

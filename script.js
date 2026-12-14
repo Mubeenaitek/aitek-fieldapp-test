@@ -715,7 +715,7 @@ async function handlePhotoUpload(fileInput, hiddenFieldId, previewContainerId, e
 }
 
 // ======================================================
-// AI RECEIPT EXTRACTION (Qwen VL, via Code.gs 'extractReceipt')
+// AI RECEIPT EXTRACTION (Gemini, via Apps Script 'extractReceipt')
 // ======================================================
 /**
  * Sends a receipt photo (already-uploaded base64) to the backend for

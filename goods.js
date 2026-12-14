@@ -19,7 +19,9 @@ let goodsAdminData = null;
 let goodsMsgText = '';
 let goodsDnData = null; // my delivery notes (fa_dn_list)
 
-const goodsLine = () => ({ code: '', name: '', unit: '', qty: 1, serials: '', unitCost: '', showSer: false, sn: [], snManual: [], barcode: '' });
+const goodsLine = () => ({ code: '', name: '', unit: '', qty: 1, serials: '', unitCost: '', showSer: false, sn: [], snManual: [], barcode: '', labels: [], request: '' });
+// GRN: a line takes serials when the item is flagged, or once a label was scanned for it.
+const goodsSnLine = (l) => goodsIsSer(l) || !!(l && l.labels && l.labels.length);
 const goodsNew = (mode) => ({ mode: mode || 'grn', from: (mode || 'grn') === 'grn' ? '' : goodsMe(),
   // A GRN goes to me (technician) or the Store (admin) unless changed.
   to: (mode || 'grn') === 'grn' ? (faIsAdmin() && !faIsTech() ? 'Store' : goodsMe()) : '', supplier: '', supplierOther: false, projectId: '', lines: [goodsLine()], photo: null,
@@ -163,14 +165,17 @@ function goodsFormHtml() {
       (st.mode === 'dn' && !admin && l.name && hv !== null && hv < goodsQ(l.qty) && !(left && goodsOffScope(left, l)) ? '<div class="g-appr">⏳ ' + faE(faT('dn_not_enough')) + '</div>' : '') +
       (st.mode === 'dn' && goodsIsSer(l) ? '<button type="button" class="fa-big fa-wide g-scan g-snpick' + (l.sn.length && l.sn.length === goodsQ(l.qty) ? ' ok' : '') + '" data-i="' + i + '">🔢<span>' + faE(faT('dn_pick_serials')) +
         ' ' + l.sn.length + ' / ' + goodsQ(l.qty) + '</span></button>' + (l.sn.length ? '<div class="g-sns">' + l.sn.map(s => '<span>' + faE(s) + '</span>').join('') + '</div>' : '')
-      : (st.mode === 'grn' && goodsIsSer(l) ? '<button type="button" class="fa-big fa-wide g-scan' + (l.sn.length === goodsQ(l.qty) ? ' ok' : '') + '" data-i="' + i + '">📷<span>' + faE(faT('sc_scan_serials')) +
-        ' ' + l.sn.length + ' / ' + goodsQ(l.qty) + '</span></button>' + (l.sn.length ? '<div class="g-sns">' + l.sn.map(s => '<span>' + (l.snManual.indexOf(s) !== -1 ? '✏️' : '') + faE(s) + '</span>').join('') + '</div>' : '')
-      : st.mode === 'grn' ? '<button type="button" class="fa-link g-bar" data-i="' + i + '">📷 ' + faE(l.barcode ? l.barcode : faT('sc_barcode_opt')) + '</button>'
+      : (st.mode === 'grn' && goodsSnLine(l) ? '<button type="button" class="fa-big fa-wide g-scan g-lbl' + (l.sn.length === goodsQ(l.qty) ? ' ok' : '') + '" data-i="' + i + '">📷<span>' + faE(faT('lb_scan')) +
+        ' ' + l.sn.length + ' / ' + goodsQ(l.qty) + '</span></button>' + (l.request ? '<div class="g-appr">⏳ ' + faE(l.request) + '</div>' : '') +
+        (l.sn.length ? '<div class="g-sns">' + l.sn.map((s, k) => '<span>' + (l.snManual.indexOf(s) !== -1 ? '✏️' : '') + faE(s) + ((l.labels.find(x => x.serial === s) || {}).mac ? ' <small>' + faE(l.labels.find(x => x.serial === s).mac) + '</small>' : '') +
+          ' <button type="button" class="g-snx" data-i="' + i + '" data-k="' + k + '" aria-label="remove">✖️</button></span>').join('') + '</div>' : '')
+      : st.mode === 'grn' ? ''
       : '<button type="button" class="fa-link g-ser-btn" data-i="' + i + '">🔢 ' + faE(faT('g_serials')) + (l.serials ? ' (' + l.serials.split(/[\s,;]+/).filter(Boolean).length + ')' : '') + '</button>' +
       (l.showSer ? '<textarea class="g-ser" data-i="' + i + '" rows="2" placeholder="SN1, SN2 …">' + faE(l.serials) + '</textarea>' : ''))) +
       (admin && st.mode === 'grn' ? '<input type="number" min="0" step="0.001" class="g-cost" data-i="' + i + '" placeholder="Unit cost BHD (admin, optional)" value="' + faE(l.unitCost) + '">' : '') +
       '</div>';
-  }).join('') + '<button type="button" class="fa-big fa-wide g-addline" id="gAddLine">➕<span>' + faE(faT('g_add_item')) + '</span></button>');
+  }).join('') + (st.mode === 'grn' ? '<button type="button" class="fa-big fa-wide g-scan" id="gLblNew">📷<span>' + faE(faT('lb_scan')) + '</span></button>' : '') +
+    '<button type="button" class="fa-big fa-wide g-addline" id="gAddLine">➕<span>' + faE(faT('g_add_item')) + '</span></button>');
   if (st.mode === 'dn') {
     h += goodsStep(++n, faT('g_photo_opt'), photoBtn(false));
     h += goodsStep(++n, faT('dn_customer'),
@@ -242,6 +247,18 @@ function goodsAdminHtml() {
     '<div class="g-newitem-row"><input type="text" class="g-input g-newcode" placeholder="Item code (optional)" data-name="' + faE(n.name) + '">' +
     '<button type="button" class="btn-secondary g-newok" data-name="' + faE(n.name) + '">✅ Confirm</button></div></div>').join('') +
     '<p class="hint">Add the item in Manager.io yourself if you want it there; the app never writes to Manager.io.</p>' : '<p class="hint">Nothing to confirm.</p>');
+  // New items from 📷 Scan label: the code is made in Manager.io (outside the app), imported, then linked here.
+  const irq = a.itemRequests || [];
+  h += '<h3>🆕 ' + 'New item requests (from labels)' + (irq.length ? ' (' + irq.length + ')' : '') + '</h3>' + (irq.length ? irq.map(q =>
+    '<div class="db-row g-newitem"><b>' + faE(q.requestId) + '</b> ' + faE([q.brand, q.description, q.model].filter(Boolean).join(' ')) +
+    ' <small>' + faE([q.partNumber ? 'P/N ' + q.partNumber : '', q.ean ? 'EAN ' + q.ean : '', q.person, q.at, q.projectId, q.status, q.waiting + ' waiting'].filter(Boolean).join(' · ')) + '</small>' +
+    q.photoUrls.map((u, k) => ' <a href="' + faE(u) + '" target="_blank" rel="noopener">📷' + (k + 1) + '</a>').join('') +
+    '<div class="g-newitem-row"><input type="text" class="g-input g-irqcode" placeholder="' + 'Item code from Manager.io' + '">' +
+    '<button type="button" class="btn-secondary g-irq" data-id="' + faE(q.requestId) + '" data-do="link">🔗 ' + 'Link to item code' + '</button>' +
+    (q.status === 'REQUESTED' ? '<button type="button" class="btn-secondary g-irq" data-id="' + faE(q.requestId) + '" data-do="approve">✅ ' + 'Approve' + '</button>' : '') +
+    '<button type="button" class="btn-secondary g-irq" data-id="' + faE(q.requestId) + '" data-do="reject">✖️ ' + 'Reject' + '</button></div></div>').join('') +
+    '<p class="hint">Create the item in Manager.io (AITEK inventory code standard v2), import the item list, then link: the waiting GRN lines and serials get the code. The app never creates item codes.</p>'
+    : '<p class="hint">Nothing waiting.</p>');
   h += '<h3>🧾 Recent documents</h3>' + (a.recent.length ? a.recent.map((d, di) => {
     const needCost = d.type === 'GRN' && d.lines.some(l => l.unitCost === null);
     return '<details class="g-doc"><summary>' + (GOODS_TYPE_ICON[d.type] || '') + ' <b>' + faE(d.docNo) + '</b> · ' + faE(d.date) + ' · ' + faE(goodsLocLabel(d.from)) + ' → ' + faE(goodsLocLabel(d.to)) +
@@ -288,15 +305,16 @@ function goodsPickSerials(l) {
   const avail = all.filter(x => (x.key === k || x.key === kn || String(x.name).toLowerCase() === String(l.name).toLowerCase()) && others.indexOf(x.sn) === -1).map(x => x.sn);
   const chosen = l.sn.filter(s => avail.indexOf(s) !== -1);
   const m = faOpenModal('<h3>🔢 ' + faE(l.name) + '</h3><p class="hint">' + faE(faT('dn_serials_at', { where: goodsLocLabel(st.from), n: avail.length })) + '</p>' +
-    '<button type="button" class="fa-big fa-wide g-scan" id="gSnScan">📷<span>' + faE(faT('dn_scan_select')) + '</span></button>' +
+    '<button type="button" class="fa-big fa-wide g-scan" id="gSnScan">📷<span>' + faE(faT('lb_by_photo')) + '</span></button>' +
     '<div class="g-snlist">' + (avail.length ? avail.map(s => '<label class="g-sn"><input type="checkbox" value="' + faE(s) + '"' + (chosen.indexOf(s) !== -1 ? ' checked' : '') + '> ' + faE(s) + '</label>').join('')
       : '<p class="hint">' + faE(faT('dn_no_serials')) + '</p>') + '</div><div class="pt-msg" id="gSnMsg"></div>' +
     '<div class="fa-modal-btns"><button class="fa-big fa-yes">✅<span>' + faE(faT('sc_done')) + '</span></button><button class="fa-big fa-no">✖️<span>' + faE(faT('cancel')) + '</span></button></div>');
   const tick = (s) => { const c = m.querySelector('.g-sn input[value="' + s.replace(/"/g, '') + '"]'); if (c) c.checked = true; return !!c; };
   m.querySelector('#gSnScan').onclick = async () => {
-    const r = await scanOpen({ title: l.name, list: [], others: others });
+    const macs = all.filter(x => avail.indexOf(x.sn) !== -1).map(x => ({ sn: x.sn, mac: x.mac || '' }));
+    const r = await lblScan({ mode: 'dn', projectId: st.projectId, title: l.name, pickable: macs, taken: others, multi: true });
     if (!r) return;
-    const bad = r.list.filter(s => !tick(s));
+    const bad = r.units.map(u => u.serial).filter(s => !tick(s));
     const msg = m.querySelector('#gSnMsg');
     msg.textContent = bad.length ? '⚠️ ' + faT('dn_not_here', { list: bad.join(', ') }) : ''; msg.style.display = bad.length ? 'block' : 'none';
   };
@@ -377,18 +395,14 @@ function goodsBind(el) {
   el.querySelectorAll('#gPay .g-chip').forEach(b => b.onclick = () => { st.payment = b.dataset.v; goodsRender(); });
   const bn = el.querySelector('#gBillNo'); if (bn) bn.oninput = () => { st.billNo = bn.value; };
   const bt = el.querySelector('#gBillTotal'); if (bt) bt.oninput = () => { st.billTotal = bt.value; };
-  el.querySelectorAll('.g-scan').forEach(b => b.onclick = async () => {
-    const l = st.lines[+b.dataset.i];
-    const others = [].concat.apply([], st.lines.filter(x => x !== l).map(x => x.sn));
-    const r = await scanOpen({ title: l.name, target: Math.round(goodsQ(l.qty)), list: l.sn, manual: l.snManual, others: others, check: true });
-    if (r) { l.sn = r.list; l.snManual = r.manual; goodsRender(); }
+  el.querySelectorAll('.g-lbl').forEach(b => b.onclick = () => goodsLabelScan(st.lines[+b.dataset.i]));
+  const lblNew = el.querySelector('#gLblNew'); if (lblNew) lblNew.onclick = () => goodsLabelScan(null);
+  el.querySelectorAll('.g-snx').forEach(b => b.onclick = () => {
+    const l = st.lines[+b.dataset.i], s = l.sn[+b.dataset.k];
+    l.sn.splice(+b.dataset.k, 1); l.snManual = l.snManual.filter(x => x !== s); l.labels = l.labels.filter(x => x.serial !== s);
+    goodsRender();
   });
   el.querySelectorAll('.g-snpick').forEach(b => b.onclick = () => goodsPickSerials(st.lines[+b.dataset.i]));
-  el.querySelectorAll('.g-bar').forEach(b => b.onclick = async () => {
-    const l = st.lines[+b.dataset.i];
-    const r = await scanOpen({ title: l.name + ' – ' + faT('sc_barcode_opt'), single: true });
-    if (r) { l.barcode = r.code; goodsRender(); }
-  });
   el.querySelectorAll('.g-cost').forEach(t => t.oninput = () => { st.lines[+t.dataset.i].unitCost = t.value; });
   [['gCustName', 'customerName'], ['gCustDes', 'designation'], ['gCustMob', 'mobile']].forEach(([id, k]) => { const i = el.querySelector('#' + id); if (i) i.oninput = () => { st[k] = i.value; }; });
   const sig = el.querySelector('#gSig');
@@ -407,6 +421,14 @@ function goodsBind(el) {
     b.disabled = true;
     const r = await callAPI('fa_admin_newItem', { body: { name: b.dataset.name, code: inp.value.trim() } }).catch(e => ({ error: e.message }));
     faToast(r && r.success ? '✅ ' + b.dataset.name + ' confirmed' + (r.updated ? ' · ' + r.updated + ' line(s) coded' : '') : '❌ ' + ((r && r.error) || 'Error'), r && r.success ? 'ok' : 'err');
+    goodsLoad();
+  });
+  el.querySelectorAll('.g-irq').forEach(b => b.onclick = async () => {
+    const code = (b.parentNode.querySelector('.g-irqcode') || {}).value || '';
+    if (b.dataset.do === 'link' && !code.trim()) { faToast('⚠️ ' + 'Item code from Manager.io', 'warn'); return; }
+    b.disabled = true;
+    const r = await callAPI('fa_admin_itemReq', { body: { requestId: b.dataset.id, do: b.dataset.do, itemCode: code.trim() } }).catch(e => ({ error: e.message }));
+    faToast(r && r.success ? '✅ ' + b.dataset.id + (r.moves !== undefined ? ' · ' + r.moves + ' line(s), ' + r.serials + ' serial(s)' : '') : '❌ ' + ((r && r.error) || 'Error'), r && r.success ? 'ok' : 'err');
     goodsLoad();
   });
   el.querySelectorAll('.g-dcost-save').forEach(b => b.onclick = async () => {
@@ -445,6 +467,34 @@ function goodsAskReason() {
 
 function goodsMsg(key) { goodsMsgText = key ? faT(key) : ''; const m = document.getElementById('gMsg'); if (m) m.textContent = goodsMsgText; return false; }
 
+// 📷 Scan label on Receive. l = the line (its item is known), or null = a new
+// item from the label (matched by the server, or a new-item request).
+async function goodsLabelScan(l) {
+  const st = goodsState;
+  const taken = [].concat.apply([], st.lines.map(x => x.sn));
+  const r = await lblScan({ mode: 'grn', projectId: st.projectId || '', title: l ? l.name : faT('lb_title'), multi: true, taken: taken,
+    item: l ? { code: l.code, name: l.name, unit: l.unit, request: l.request || '' } : null });
+  if (!r || !r.units.length || !r.item) return;
+  if (!l) {
+    const it = r.item;
+    l = st.lines.find(x => x.name && (it.code ? x.code === it.code : x.name === it.name) && (x.request || '') === (it.request || ''));
+    if (!l) {
+      l = st.lines.find(x => !x.name);
+      if (!l) { l = goodsLine(); st.lines.push(l); }
+      Object.assign(l, { code: it.code || '', name: it.name, unit: it.unit || l.unit || '', request: it.request || '', qty: 0 });
+    }
+  }
+  r.units.forEach(u => {
+    if (l.sn.indexOf(u.serial) !== -1) return;
+    l.sn.push(u.serial);
+    if (u.manual) l.snManual.push(u.serial);
+    l.labels.push({ serial: u.serial, mac: u.mac, ean: u.ean, partNumber: u.partNumber, photoUrl: u.photoUrl, photo: u.photo || undefined });
+    if (!l.barcode && u.ean) l.barcode = u.ean;
+  });
+  if (goodsQ(l.qty) < l.sn.length) l.qty = l.sn.length;
+  goodsRender();
+}
+
 async function goodsSave() {
   const st = goodsState;
   const type = (GOODS_MODES.find(m => m.k === st.mode) || {}).type;
@@ -457,7 +507,7 @@ async function goodsSave() {
   if (!lines.length) return goodsMsg('g_need_items');
   if (lines.some(l => !(goodsQ(l.qty) > 0))) return goodsMsg('g_need_qty');
   if (type === 'GRN') {
-    const ser = lines.filter(goodsIsSer);
+    const ser = lines.filter(goodsSnLine);
     if (ser.some(l => Math.round(goodsQ(l.qty)) !== goodsQ(l.qty) || l.sn.length !== goodsQ(l.qty))) return goodsMsg('sc_need_serials');
     if (!st.payment) return goodsMsg('g_need_pay');
     if (!String(st.billNo || '').trim()) return goodsMsg('g_need_billno');
@@ -480,8 +530,9 @@ async function goodsSave() {
   const payload = {
     type: type, from: type === 'GRN' ? '' : st.from, to: type === 'RETURN' ? '' : st.to, supplier: st.supplier.trim(),
     projectId: type === 'GRN' ? st.projectId : '',
-    lines: lines.map(l => ({ code: l.code, name: l.name, unit: l.unit, qty: goodsQ(l.qty), serials: type === 'GRN' && goodsIsSer(l) ? l.sn : l.serials,
-      manualSerials: type === 'GRN' ? l.snManual : [], barcode: type === 'GRN' ? l.barcode : '', unitCost: faIsAdmin() ? l.unitCost : '' })),
+    lines: lines.map(l => ({ code: l.code, name: l.name, unit: l.unit, qty: goodsQ(l.qty), serials: type === 'GRN' && goodsSnLine(l) ? l.sn : l.serials,
+      manualSerials: type === 'GRN' ? l.snManual : [], barcode: type === 'GRN' ? l.barcode : '', unitCost: faIsAdmin() ? l.unitCost : '',
+      labels: type === 'GRN' ? l.labels : [], request: type === 'GRN' ? (l.request || '') : '' })),
     note: (st.note || '').trim(),
     receiptId: type === 'GRN' ? (st.receiptId || '') : '',
     payment: type === 'GRN' ? st.payment : '', billNo: type === 'GRN' ? String(st.billNo || '').trim() : '', billTotal: type === 'GRN' ? st.billTotal : '',
