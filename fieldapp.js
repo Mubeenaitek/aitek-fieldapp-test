@@ -69,6 +69,8 @@ function faOpenModal(html, cls) {
   const wrap = document.createElement('div');
   wrap.className = 'fa-modal-wrap';
   wrap.innerHTML = '<div class="fa-modal ' + (cls || '') + '">' + html + '</div>';
+  // Bottom sheets close when tapping outside them.
+  if (/\bfa-sheet\b/.test(cls || '')) wrap.addEventListener('click', e => { if (e.target === wrap) faCloseModal(wrap); });
   document.body.appendChild(wrap);
   return wrap;
 }
@@ -238,6 +240,7 @@ function faRenderQueueChip() {
   chip.className = 'fa-chip ' + (failed ? 'fa-chip-bad' : pending ? 'fa-chip-wait' : 'fa-chip-ok');
   chip.textContent = failed ? '❌ ' + faT('n_failed', { n: failed }) :
     pending ? '⏳ ' + faT('n_waiting', { n: pending }) : '✅ ' + faT('all_saved');
+  if (typeof faBadgeSet === 'function') faBadgeSet('user', failed ? '!' : pending);
 }
 
 async function faShowQueue() {
@@ -456,7 +459,8 @@ function faShowNames(message) {
   faLangPreview = null;
   const box = document.getElementById('faLogin');
   const avatar = { ml: '👷', bn: '👷', en: '🛠️' };
-  box.innerHTML = '<h2>👋 ' + faE(FA_I18N.en.who) + ' · ' + faE(FA_I18N.ml.who) + ' · ' + faE(FA_I18N.bn.who) + '</h2>' +
+  box.innerHTML = '<div class="ip-login-brand"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-logo"/></svg><b>AITEK <span>InstallPro</span></b></div>' +
+    '<h2>👋 ' + faE(FA_I18N.en.who) + ' · ' + faE(FA_I18N.ml.who) + ' · ' + faE(FA_I18N.bn.who) + '</h2>' +
     (message ? '<div class="fa-login-msg">' + faE(message) + '</div>' : '') +
     (faUsers.length ? '' : '<div class="fa-login-msg">📶 ' + faE(FA_I18N.en.need_internet_login) + '</div>') +
     '<div class="fa-names">' + faUsers.map((u, i) =>
@@ -587,8 +591,10 @@ function faStartApp() {
   document.documentElement.lang = lang;
   document.body.dataset.lang = lang;
   document.body.classList.toggle('fa-admin', faIsAdmin());
-  document.getElementById('faTitle').textContent = faT('app_title');
-  document.getElementById('faUserChip').textContent = '👤 ' + faSession.name;
+  document.getElementById('faTitle').innerHTML = 'AITEK <span>InstallPro</span>';
+  const uc = document.getElementById('faUserChip');
+  uc.textContent = (faSession.name || '?').trim().charAt(0).toUpperCase();
+  uc.setAttribute('aria-label', faSession.name);
   faRenderLangSwitch();
   faSendLangChoice();
 
@@ -597,10 +603,12 @@ function faStartApp() {
   document.querySelectorAll('.tab-btn').forEach(b => {
     const tab = b.dataset.tab;
     // Car tab: only technicians marked UsesCar in the Users sheet (admins always)
-    const show = faIsAdmin() || (FA_TECH_TABS.indexOf(tab) !== -1 && (tab !== 'petrol' || (faSession && faSession.usesCar))) || (faIsEngineer() && tab === 'tasks');
+    // Technicians: Today, Petty, Goods (+ Car only if UsesCar). Engineer: + Tasks and Car. Admin: all.
+    const show = faIsAdmin() || (FA_TECH_TABS.indexOf(tab) !== -1 && (tab !== 'petrol' || (faSession && faSession.usesCar))) || (faIsEngineer() && (tab === 'tasks' || tab === 'petrol'));
     b.style.display = show ? '' : 'none';
     if (!faIsAdmin() && FA_I18N[lang]['tab_' + tab]) b.textContent = faT('tab_' + tab);
   });
+  faTabBar();
   // Admin home = Dashboard (Mubeen: his own Job Card is one tap away on Today).
   faSelectTab(faIsAdmin() ? 'dash' : 'today');
 
@@ -610,16 +618,71 @@ function faStartApp() {
   if (typeof loadDropdowns === 'function') loadDropdowns(); // old tabs' lists
   if (typeof fuelInit === 'function') fuelInit();          // cars, fuel prices, mileage
   if (faIsAdmin()) faRenderAdminPanel();
+  // Badges for the tab bar (admin: from the dashboard numbers).
+  if (!faIsAdmin()) {
+    if (typeof pettyLoad === 'function') pettyLoad();
+    const car = document.querySelector('.tab-btn[data-tab="petrol"]');
+    if (car && car.style.display !== 'none' && typeof carBadgeLoad === 'function') carBadgeLoad();
+  }
 }
 
 // ML / BN / EN switch (top of every screen). Remembered on this phone and in
 // the Users sheet (UiLang); the person's own language stays the default.
 const FA_LANGS = [['ml', 'മ ML', 'മലയാളം'], ['bn', 'বা BN', 'বাংলা'], ['en', 'EN', 'English']];
+// Header: one small chip with the language now in use; tapping it shows the three languages
+// in their own script (big buttons).
 function faRenderLangSwitch() {
   const box = document.getElementById('faLangSwitch');
   if (!box) return;
-  box.innerHTML = FA_LANGS.map(([k, label, full]) => '<button type="button" class="fa-lang-btn' + (k === faLang() ? ' active' : '') + '" data-lang="' + k + '" title="' + full + '" aria-label="' + full + '">' + label + '</button>').join('');
-  box.querySelectorAll('.fa-lang-btn').forEach(b => b.onclick = () => faSetLang(b.dataset.lang));
+  const cur = FA_LANGS.find(l => l[0] === faLang()) || FA_LANGS[2];
+  box.innerHTML = '<button type="button" class="fa-lang-cur" aria-label="Language: ' + cur[2] + '">' + cur[0].toUpperCase() + '</button>';
+  box.querySelector('.fa-lang-cur').onclick = () => {
+    const m = faOpenModal('<div class="fa-lang-pick">' + FA_LANGS.map(([k, label, full]) => '<button type="button" class="fa-lang-btn' + (k === faLang() ? ' active' : '') +
+      '" data-lang="' + k + '" title="' + full + '" aria-label="' + full + '"><b>' + full + '</b><small>' + k.toUpperCase() + '</small></button>').join('') + '</div>', 'fa-sheet');
+    m.querySelectorAll('.fa-lang-btn').forEach(b => b.onclick = () => { faCloseModal(m); faSetLang(b.dataset.lang); });
+  };
+}
+
+// Header user circle: name, refresh, waiting list, switch user.
+function faUserMenu() {
+  if (!faSession) return;
+  const pending = (faQueueCache || []).filter(r => r.status !== 'saved').length;
+  const m = faOpenModal('<div class="ip-menu"><div class="ip-menu-who"><span class="ip-av">' + faE(faSession.name.charAt(0).toUpperCase()) + '</span><b>' + faE(faSession.name) + '</b></div>' +
+    '<button type="button" class="ip-mi" data-m="refresh">🔄<span>' + faE(faT('refresh')) + '</span></button>' +
+    '<button type="button" class="ip-mi" data-m="queue">📤<span>' + faE(faT(pending ? 'n_waiting' : 'all_saved', { n: pending })) + '</span></button>' +
+    '<button type="button" class="ip-mi" data-m="user">👤<span>' + faE(faT('switch_user')) + '</span></button>' +
+    '<button type="button" class="ip-mi ip-mi-close" data-m="close">✖️<span>' + faE(faT('cancel')) + '</span></button></div>', 'fa-sheet');
+  m.querySelectorAll('.ip-mi').forEach(b => b.onclick = () => {
+    faCloseModal(m);
+    const k = b.dataset.m;
+    if (k === 'refresh') { faRefreshToday(); if (typeof loadDropdowns === 'function') loadDropdowns(); }
+    if (k === 'queue') faShowQueue();
+    if (k === 'user') faConfirm('👤', faT('switch_user') + '?').then(ok => ok && faLogout());
+  });
+}
+
+// Bottom tab bar: at most 5 places. Admin: Dashboard, Today, Goods, Admin + More (the rest).
+const FA_BAR_ADMIN = ['dash', 'today', 'goods', 'admin'];
+function faTabBar() {
+  const nav = document.getElementById('tabNav');
+  if (!nav) return;
+  const vis = [...nav.querySelectorAll('.tab-btn')].filter(b => b.style.display !== 'none');
+  const inMore = vis.length > 5 ? vis.filter(b => FA_BAR_ADMIN.indexOf(b.dataset.tab) === -1) : [];
+  nav.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('tab-in-more', inMore.indexOf(b) !== -1));
+  let more = nav.querySelector('.tab-more');
+  if (!inMore.length) { if (more) more.remove(); return; }
+  if (!more) {
+    more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'tab-more';
+    more.innerHTML = '<span class="ic" aria-hidden="true"><svg viewBox="0 0 48 48"><use href="#ic-other"/></svg></span>' + faE(faT('more'));
+    nav.appendChild(more);
+  }
+  more.onclick = () => {
+    const m = faOpenModal('<div class="ip-more">' + [...nav.querySelectorAll('.tab-btn.tab-in-more')].map(b =>
+      '<button type="button" class="ip-more-btn" data-go="' + b.dataset.tab + '">' + b.innerHTML + '</button>').join('') + '</div>', 'fa-sheet');
+    m.querySelectorAll('.ip-more-btn').forEach(x => x.onclick = () => { faCloseModal(m); faSelectTab(x.dataset.go); });
+  };
 }
 
 function faSetLang(lang) {
@@ -642,6 +705,9 @@ async function faSendLangChoice() {
 
 function faSelectTab(tab) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  const more = document.querySelector('.tab-more');
+  if (more) more.classList.toggle('active', !!document.querySelector('.tab-btn.tab-in-more[data-tab="' + tab + '"]'));
+  window.scrollTo(0, 0);
   document.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('active', c.id === 'tab-' + tab));
   if (tab === 'petty' && typeof pettyShow === 'function') pettyShow();
   if (tab === 'petrol' && typeof carShow === 'function') carShow();
@@ -906,6 +972,14 @@ function faEventsToday() {
 function faAdhocKey() { return faStoreKey('fa_adhoc_' + (faSession ? faSession.name : '') + '_' + bahrainToday()); }
 function faAdhocList() { try { return JSON.parse(localStorage.getItem(faAdhocKey()) || '[]'); } catch (e) { return []; } }
 
+// Badge on the Today tab: ! = a task has a problem, number = tasks still open, ✓ = all done.
+function faTodayBadge(list) {
+  if (typeof faBadgeSet !== 'function' || (typeof faEveryone === 'function' && faEveryone())) return;
+  const tasks = list.querySelectorAll('.fa-task');
+  const open = list.querySelectorAll('.fa-task:not(.is-done)').length;
+  faBadgeSet('today', list.querySelector('.fa-task.is-problem') ? '!' : open ? open : tasks.length ? 'ok' : '');
+}
+
 function faRenderToday() {
   const list = document.getElementById('faTodayList');
   if (!list || !faSession) return;
@@ -1016,6 +1090,7 @@ function faRenderToday() {
   html += faUpcomingHtml();
   if (faIsEngineer()) html += '<div id="faEngReady" class="fa-eng-ready"></div>';
   list.innerHTML = html;
+  faTodayBadge(list);
   if (faIsEngineer() && typeof pkEngLoad === 'function') pkEngLoad();
   pkWire(list);
   if (faMonthData) faRenderMyMonth();

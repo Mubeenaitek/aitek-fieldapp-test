@@ -170,7 +170,7 @@ function renderDropdownList(listId, options) {
   const list = document.getElementById(listId);
   if (!list) return;
   if (options.length === 0) {
-    list.innerHTML = '<div class="dropdown-item" style="color:#999;">No results</div>';
+    list.innerHTML = '<div class="dropdown-item" style="color: #5A6270;">No results</div>';
     return;
   }
   list.innerHTML = options.map(opt =>
@@ -1869,7 +1869,7 @@ async function loadProjectTasks(project) {
   const container = document.getElementById('taskTreeContainer');
   const msgEl = document.getElementById('taskTreeMessage');
   clearMessage('taskTreeMessage');
-  container.innerHTML = '<p style="color:#8e8e93;">Loading scope of work…</p>';
+  container.innerHTML = '<p style="color: #5A6270;">Loading scope of work…</p>';
   taskDrillPath = [];
   const requestId = ++taskLoadRequestId;
   try {
@@ -1884,7 +1884,7 @@ async function loadProjectTasks(project) {
     }
     taskTreeData = result.systems || [];
     if (taskTreeData.length === 0) {
-      container.innerHTML = '<p style="color:#8e8e93;">No scope of work has been set up for this project yet.</p>';
+      container.innerHTML = '<p style="color: #5A6270;">No scope of work has been set up for this project yet.</p>';
       document.getElementById('taskBreadcrumb').style.display = 'none';
       return;
     }
@@ -1947,7 +1947,7 @@ function renderTaskLevel() {
   }
 
   if (items.length === 0) {
-    container.innerHTML = '<p style="color:#8e8e93;">Nothing here.</p>';
+    container.innerHTML = '<p style="color: #5A6270;">Nothing here.</p>';
     return;
   }
 

@@ -5,9 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>AITEK TEST</title>
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#0b5cad">
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="fieldapp.css?v=57">
+  <meta name="theme-color" content="#12305A">
+  <meta name="application-name" content="AITEK InstallPro">
+  <meta name="apple-mobile-web-app-title" content="AITEK InstallPro">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="app-icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="app-icon-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Bengali:wght@400;600;700&family=Noto+Sans+Malayalam:wght@400;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="fieldapp.css?v=59">
+  <link rel="stylesheet" href="theme.css?v=2">
   <!-- ZXing: client-side barcode/QR decoding fallback for browsers without
        the native BarcodeDetector API (notably iOS Safari). Only used to
        read a barcode/QR straight off a photo before falling back to the
@@ -15,21 +25,16 @@
   <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.20.0/umd/index.min.js" defer></script>
 </head>
 <body>
-  <header>
-    <div class="mac-titlebar">
-      <span class="tl-red"></span><span class="tl-yellow"></span><span class="tl-green"></span>
-    </div>
-    <div style="display:flex; justify-content:space-between; align-items:center;">
-      <div>
-        <h1 id="faTitle">🛠️ AITEK Field App</h1>
-        <p><span id="faEnvBadge" class="fa-env-badge" style="display:none"></span></p>
-      </div>
-      <button class="btn-refresh" onclick="faRefreshToday(); loadDropdowns()" title="Refresh">🔄</button>
-    </div>
-    <div class="fa-statusbar">
+  <header class="ip-head">
+    <div class="ip-bar">
+      <svg class="ip-logo" viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="22" width="8" height="20" rx="2" fill="#00A2F4"/><rect x="18" y="14" width="8" height="28" rx="2" fill="#fff"/><rect x="30" y="6" width="8" height="36" rx="2" fill="#00A2F4"/></svg>
+      <h1 id="faTitle" class="ip-title">AITEK <span>InstallPro</span></h1>
       <div class="fa-lang-switch" id="faLangSwitch"></div>
-      <button class="fa-chip fa-user" id="faUserChip" onclick="faConfirm('👤', faT('switch_user') + '?').then(ok => ok && faLogout())"></button>
-      <button class="fa-chip fa-chip-ok" id="faQueueChip" onclick="faShowQueue()"></button>
+      <button type="button" class="fa-chip fa-user" id="faUserChip" onclick="faUserMenu()" aria-label="Menu"></button>
+    </div>
+    <div class="fa-statusbar ip-strip">
+      <span id="faEnvBadge" class="fa-env-badge" style="display:none"></span>
+      <button type="button" class="fa-chip fa-chip-ok" id="faQueueChip" onclick="faShowQueue()"></button>
     </div>
   </header>
 
@@ -669,13 +674,14 @@
   <!-- Cache-busting query param: bump this whenever script.js changes so
        browsers that cached an old copy pick up the new version immediately
        instead of silently running stale code. -->
-  <script src="i18n.js?v=34"></script>
-  <script src="fieldapp.js?v=36"></script>
-  <script src="fuel.js?v=1"></script>
-  <script src="petty.js?v=10"></script>
+  <script src="i18n.js?v=35"></script>
+  <script src="icons.js?v=2"></script>
+  <script src="fieldapp.js?v=37"></script>
+  <script src="fuel.js?v=2"></script>
+  <script src="petty.js?v=11"></script>
   <script src="pclaim.js?v=2"></script>
   <script src="ret.js?v=2"></script>
-  <script src="car.js?v=3"></script>
+  <script src="car.js?v=4"></script>
   <script src="goods.js?v=17"></script>
   <script src="pick.js?v=4"></script>
   <script src="vis.js?v=1"></script>
@@ -686,7 +692,7 @@
   <script src="tasks.js?v=2"></script>
   <script src="export.js?v=1"></script>
   <script src="report.js?v=1"></script>
-  <script src="dashboard.js?v=11"></script>
-  <script src="script.js?v=23"></script>
+  <script src="dashboard.js?v=12"></script>
+  <script src="script.js?v=24"></script>
 </body>
 </html>

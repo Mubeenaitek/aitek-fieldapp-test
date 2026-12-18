@@ -21,8 +21,21 @@ async function dashLoad() {
     const r = await callAPI('fa_admin_dashboard', { body: {} });
     if (!r || !r.success) throw new Error((r && r.error) || 'Error');
     dashData = r;
+    dashBadges(r);
   } catch (e) { el.innerHTML = '<p class="hint">' + (navigator.onLine ? '❌ ' + faE(e.message) : '📴 ' + faE(faT('offline'))) + '</p>'; return; }
   dashRender();
+}
+
+// Tab badges from the dashboard numbers (admin). ! = needs a look, number = waiting.
+function dashBadges(r) {
+  if (typeof faBadgeSet !== 'function') return;
+  const n = (v) => (typeof v === 'number' ? v : 0);
+  faBadgeSet('dash', r.jobs && n(r.jobs.problems) ? '!' : '');
+  faBadgeSet('admin', r.leave ? n(r.leave.pending) : 0);
+  faBadgeSet('goods', r.waiting ? n(r.waiting.deliveryNotes) : 0);
+  faBadgeSet('tasks', r.waiting && n(r.waiting.blockedTasks) ? '!' : '');
+  faBadgeSet('petty', r.petty && n(r.petty.noReceipt) ? '!' : 'ok');
+  faBadgeSet('petrol', r.fuel && n(r.fuel.count) ? '!' : '');
 }
 
 function dashGo(tab) {

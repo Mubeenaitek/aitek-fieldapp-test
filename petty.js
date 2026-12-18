@@ -72,6 +72,8 @@ async function pettyLoad() {
     const r = await callAPI('fa_petty');
     if (r && r.success) {
       pettySum = r;
+      // Petty tab badge: ! = a recent bill has no receipt photo, ✓ = all have one.
+      if (typeof faBadgeSet === 'function' && !faIsAdmin()) faBadgeSet('petty', (r.recent || []).some(x => (x.warnings || []).indexOf('NO_RECEIPT') !== -1) ? '!' : (r.recent || []).length ? 'ok' : '');
       try { localStorage.setItem(pettyCacheKey(), JSON.stringify(r)); } catch (e) { /* full */ }
       pettyRender();
     }

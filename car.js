@@ -23,8 +23,8 @@ const carKm = (n) => (n === null || n === undefined ? '—' : Number(n).toLocale
 
 function carCompanyCars() {
   const list = (typeof fuelCarsList !== 'undefined' && fuelCarsList.length ? fuelCarsList : []).filter(c => c.company);
-  if (list.length) return list.map(c => ({ plateNo: String(c.plateNo), makeModel: c.makeModel || '' }));
-  return ((carInfo && carInfo.cars) || []).map(c => ({ plateNo: String(c.plateNo), makeModel: c.makeModel || '' }));
+  if (list.length) return list.map(c => ({ plateNo: String(c.plateNo), makeModel: c.makeModel || '', vehicleType: c.vehicleType || '' }));
+  return ((carInfo && carInfo.cars) || []).map(c => ({ plateNo: String(c.plateNo), makeModel: c.makeModel || '', vehicleType: c.vehicleType || '' }));
 }
 
 function carNewState(keep) {
@@ -42,6 +42,7 @@ async function carShow() {
     const r = await callAPI('fa_car_info');
     if (r && r.success) {
       carInfo = r;
+      carBadge(r);
       try { localStorage.setItem(faStoreKey('fa_car_info'), JSON.stringify(r)); } catch (e) { /* full */ }
     }
   } catch (e) { /* offline */ }
@@ -52,6 +53,15 @@ async function carShow() {
 }
 
 // The fuel form starts on the same car as the chips (if none chosen there yet).
+// Car tab badge: ! when a car is due for service.
+function carBadge(info) {
+  if (typeof faBadgeSet === 'function' && info && info.cars) faBadgeSet('petrol', info.cars.some(c => c.serviceDue) ? '!' : '');
+}
+// At start-up (no need to open the Car tab first).
+async function carBadgeLoad() {
+  try { const r = await callAPI('fa_car_info'); if (r && r.success) { carInfo = carInfo || r; carBadge(r); } } catch (e) { /* offline */ }
+}
+
 function carSyncFuelCar() {
   const sel = document.getElementById('petrolCarSel');
   if (!sel || sel.value || !carState.plate || ![...sel.options].some(o => o.value === carState.plate)) return;
@@ -81,7 +91,7 @@ function carRender() {
 
   // Car chips (insights + maintenance form)
   h += '<div class="car-chips">' + cars.map(c => '<button type="button" data-plate="' + faE(c.plateNo) + '" class="' +
-    (String(st.plate) === c.plateNo ? 'on' : '') + '">🚗 <b>' + faE(c.plateNo) + '</b><small>' + faE(c.makeModel) + '</small></button>').join('') + '</div>';
+    (String(st.plate) === c.plateNo ? 'on' : '') + '">' + (typeof faIco === 'function' ? faIco(faCarIcon(c.vehicleType)) : '🚗 ') + '<b>' + faE(c.plateNo) + '</b><small>' + faE(c.makeModel) + '</small></button>').join('') + '</div>';
 
   h += carStrip(admin);
 

@@ -55,7 +55,7 @@ async function fuelInit() {
 // getDropdownData also returns cars (with fuel type / company)
 function fuelSetCarsFromDropdowns(cars) {
   if (fuelData && fuelData.cars) return; // fa_fuel has the fuller list
-  fuelCarsList = cars.map(c => ({ plateNo: c.plateNo, makeModel: c.makeModel, fuelType: c.fuelType || '91', company: !!c.company }));
+  fuelCarsList = cars.map(c => ({ plateNo: c.plateNo, makeModel: c.makeModel, fuelType: c.fuelType || '91', company: !!c.company, vehicleType: c.vehicleType || '' }));
   fuelRenderCarSelect();
 }
 

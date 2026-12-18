@@ -59,7 +59,7 @@ header {
 .tl-green  { background: #28c840; }
 
 header h1 { font-size: 19px; font-weight: 700; letter-spacing: -0.2px; color: #1d1d1f; }
-header p  { font-size: 13px; color: #6e6e73; margin-top: 2px; }
+header p  { font-size: 13px; color: #5A6270; margin-top: 2px; }
 
 .btn-refresh {
   background: rgba(0,0,0,0.06);
@@ -139,7 +139,7 @@ hr { border: none; border-top: 1px solid rgba(60,60,67,0.15); margin: 20px 0; }
 .form-group { margin-bottom: 16px; }
 .form-group label { display: block; font-weight: 600; font-size: 12.5px; color: #3a3a3c; margin-bottom: 5px; }
 .form-group .required { color: #ff3b30; }
-.form-group .hint { color: #86868b; font-weight: 400; font-size: 12px; }
+.form-group .hint { color: #5A6270; font-weight: 400; font-size: 12px; }
 
 /* Serial tab: repeatable item blocks (serial/part number/brand/item) */
 .serial-item-block {
@@ -152,7 +152,7 @@ hr { border: none; border-top: 1px solid rgba(60,60,67,0.15); margin: 20px 0; }
 .serial-item-block .serial-item-title {
   font-weight: 600;
   font-size: 13px;
-  color: #6e6e73;
+  color: #5A6270;
   margin-bottom: 8px;
   display: flex;
   justify-content: space-between;
@@ -181,7 +181,7 @@ hr { border: none; border-top: 1px solid rgba(60,60,67,0.15); margin: 20px 0; }
 .scan-btn:active { transform: scale(0.92); }
 .scan-status {
   font-size: 12px;
-  color: #6e6e73;
+  color: #5A6270;
   margin: -4px 0 8px 0;
 }
 .scan-status.scanning { color: #0071e3; }
@@ -422,7 +422,7 @@ hr { border: none; border-top: 1px solid rgba(60,60,67,0.15); margin: 20px 0; }
   gap: 4px;
   font-size: 12.5px;
   font-weight: 600;
-  color: #6e6e73;
+  color: #5A6270;
   margin-bottom: 14px;
   padding: 8px 12px;
   background: rgba(118,118,128,0.08);
@@ -471,7 +471,7 @@ hr { border: none; border-top: 1px solid rgba(60,60,67,0.15); margin: 20px 0; }
 }
 .task-card-sub {
   font-size: 12px;
-  color: #8e8e93;
+  color: #5A6270;
   margin-top: 2px;
 }
 
@@ -483,7 +483,7 @@ hr { border: none; border-top: 1px solid rgba(60,60,67,0.15); margin: 20px 0; }
   border-radius: 20px;
   white-space: nowrap;
 }
-.task-status-notstarted { background: rgba(118,118,128,0.14); color: #6e6e73; }
+.task-status-notstarted { background: rgba(118,118,128,0.14); color: #5A6270; }
 .task-status-inprogress  { background: rgba(0,113,227,0.14);  color: #0071e3; }
 .task-status-onhold      { background: rgba(255,149,0,0.16);  color: #c76b00; }
 .task-status-completed   { background: rgba(52,199,89,0.16);  color: #1f8838; }

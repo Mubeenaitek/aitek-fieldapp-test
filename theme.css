@@ -1,0 +1,215 @@
+/* =========================================================
+   AITEK InstallPro look (Phase 1). Loaded after style.css and fieldapp.css: it only
+   restyles. Every id / class / data-* the JavaScript uses is unchanged (docs/selectors.md).
+   Colours: navy #12305A, deep blue #1B4A86, sky #00A2F4, steel #4E7EBA, silver #A7A8AE,
+   page #EEF0F3, cards #FFFFFF, text #1B1E24. No black fills.
+   ========================================================= */
+:root {
+  --ip-navy: #12305A; --ip-deep: #1B4A86; --ip-sky: #00A2F4; --ip-steel: #4E7EBA; --ip-silver: #A7A8AE;
+  --ip-page: #EEF0F3; --ip-card: #FFFFFF; --ip-text: #1B1E24; --ip-muted: #5A6270; --ip-line: #DDE1E7; --ip-tile: #F5F6F8;
+  --ip-sky-text: #0072B1;            /* sky, dark enough for text on white (AA) */
+  --ip-green: #127A47; --ip-green-bg: #E6F5EC; --ip-orange: #D9480F; --ip-amber-bg: #FFF4E0; --ip-red: #C62828; --ip-red-bg: #FDECEC;
+  --ip-title: 'Space Grotesk', 'Noto Sans Malayalam', 'Noto Sans Bengali', system-ui, sans-serif;
+  --ip-body: Inter, 'Noto Sans Malayalam', 'Noto Sans Bengali', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --ip-bar-h: 64px;
+}
+
+body {
+  font-family: var(--ip-body);
+  color: var(--ip-text);
+  background: var(--ip-page);
+  padding: 0 12px calc(var(--ip-bar-h) + 24px + env(safe-area-inset-bottom));
+  max-width: 820px;
+}
+body.fa-logged-out { padding-bottom: 24px; }
+h1, h2, h3, .fa-pid, .db-card h3 { font-family: var(--ip-title); letter-spacing: -0.2px; }
+h3 { color: var(--ip-navy); }
+main p, .hint { color: var(--ip-muted); }
+a { color: var(--ip-deep); }
+
+/* ---------- Header: slim navy bar ---------- */
+header.ip-head {
+  position: sticky; top: 0; z-index: 900;
+  margin: 0 -12px 14px; padding: 0; border-radius: 0;
+  background: var(--ip-navy); color: #fff; box-shadow: 0 2px 10px rgba(18,48,90,0.25);
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+.ip-bar { height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 12px; }
+.ip-logo { width: 28px; height: 28px; flex: 0 0 auto; }
+header h1.ip-title { flex: 1; min-width: 0; font-family: var(--ip-title); font-size: 18px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0; }
+.ip-title span, .ip-login-brand span { color: var(--ip-sky); }
+.ip-strip { display: flex; gap: 6px; flex-wrap: wrap; margin: 0; padding: 0 12px; }
+.ip-strip:has(> :not([style*="none"]):not(.fa-chip-ok)) { padding: 0 12px 8px; }
+#faQueueChip.fa-chip-ok { display: none; }                 /* all saved: nothing to show */
+.ip-strip .fa-chip { font-size: 13px; padding: 4px 10px; min-height: 0; border: none; }
+.fa-env-badge { background: #FFD23F; color: var(--ip-navy); border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 700; }
+
+/* Language chip + user circle */
+.fa-lang-switch { display: flex; gap: 0; margin: 0; background: none; padding: 0; }
+.fa-lang-cur {
+  height: 30px; min-width: 40px; padding: 0 10px; border-radius: 999px; cursor: pointer;
+  background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.35);
+  font: 700 13px var(--ip-body); letter-spacing: 0.5px;
+}
+.fa-chip.fa-user {
+  width: 34px; height: 34px; min-width: 34px; padding: 0; border-radius: 50%; position: relative;
+  background: var(--ip-deep); color: #fff; border: 2px solid var(--ip-sky); font: 700 16px var(--ip-title);
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.fa-chip.fa-user .fa-bdg { top: -6px; right: -8px; }
+.fa-lang-pick { display: grid; gap: 10px; }
+.fa-lang-btn {
+  display: flex; align-items: center; justify-content: space-between; padding: 16px 18px; border-radius: 16px;
+  border: 1px solid var(--ip-line); background: #fff; color: var(--ip-text); cursor: pointer; font-family: var(--ip-body);
+}
+.fa-lang-btn b { font-size: 22px; }
+.fa-lang-btn small { font-weight: 700; color: var(--ip-muted); }
+.fa-lang-btn.active { border: 2px solid var(--ip-sky); background: #EAF7FE; }
+
+/* Bottom sheet (menus) */
+.fa-modal-wrap:has(> .fa-sheet) { align-items: flex-end; padding: 0; }
+.fa-modal.fa-sheet { max-width: 520px; border-radius: 22px 22px 0 0; padding: 18px 14px calc(18px + env(safe-area-inset-bottom)); text-align: left; }
+.ip-menu-who { display: flex; align-items: center; gap: 10px; font-size: 18px; margin-bottom: 12px; }
+.ip-av { width: 40px; height: 40px; border-radius: 50%; background: var(--ip-deep); color: #fff; display: inline-flex; align-items: center; justify-content: center; font: 700 18px var(--ip-title); }
+.ip-mi, .ip-more-btn {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; margin-bottom: 8px;
+  border-radius: 16px; border: 1px solid var(--ip-line); background: #fff; color: var(--ip-text);
+  font: 600 17px var(--ip-body); cursor: pointer; text-align: left;
+}
+.ip-mi .ic, .ip-more-btn .ic { width: 40px; height: 40px; }
+.ip-more { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ip-more-btn { flex-direction: column; align-items: center; text-align: center; margin: 0; font-size: 15px; }
+.ip-more-btn .ic { width: 48px; height: 48px; }
+
+/* Login */
+.ip-login-brand { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 4px 0 14px; }
+.ip-login-brand svg { width: 64px; height: 64px; background: var(--ip-navy); border-radius: 18px; padding: 8px; }
+.ip-login-brand b { font: 700 24px var(--ip-title); color: var(--ip-navy); }
+.fa-login { background: #fff; border-radius: 20px; box-shadow: 0 4px 18px rgba(18,48,90,0.08); }
+.fa-name-btn { background: #fff; border: 1px solid var(--ip-line); color: var(--ip-text); }
+.fa-key { background: var(--ip-tile); border: 1px solid var(--ip-line); color: var(--ip-navy); font-family: var(--ip-title); }
+.fa-pin-dots i.on { background: var(--ip-deep); }
+
+/* ---------- Icon tiles (S3·A) ---------- */
+.ic {
+  display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; position: relative;
+  width: 1.6em; height: 1.6em; vertical-align: middle;
+  background: var(--ip-tile); border: 1px solid var(--ip-line); border-radius: 36%;
+}
+.ic + .ic { margin-left: 4px; }
+.ic svg { width: 72%; height: 72%; display: block; }
+button .ic { margin-right: 6px; }
+.fa-big .ic, .fa-mid .ic, .tab-btn .ic, .tab-more .ic, .g-mode .ic, .ip-mi .ic, .ip-more-btn .ic, .pt-ico .ic, .car-modes .ic, .fa-ok .ic, .fa-bad .ic, .fa-tnote .ic, .fa-undo .ic { margin-right: 0; }
+.fa-big .ic { width: 46px; height: 46px; margin-bottom: 4px; }
+.fa-mid .ic { width: 42px; height: 42px; margin-bottom: 4px; }
+.fa-absent .ic { width: 34px; height: 34px; }
+.fa-ok .ic, .fa-bad .ic { width: 36px; height: 36px; border: none; background: transparent; }
+.fa-tnote .ic, .fa-undo .ic { width: 28px; height: 28px; }
+.pt-ico .ic { width: 44px; height: 44px; }
+.fa-key .ic { width: 30px; height: 30px; border: none; background: transparent; }
+
+/* ---------- Badges (D2) ---------- */
+.fa-bdg {
+  position: absolute; top: -7px; right: -7px; min-width: 20px; height: 20px; padding: 0 5px;
+  border-radius: 999px; border: 2px solid #fff; box-sizing: content-box;
+  font: 800 12px/20px var(--ip-body); color: #fff; text-align: center; pointer-events: none;
+}
+.fa-bdg-warn { background: var(--ip-orange); }
+.fa-bdg-n { background: var(--ip-deep); }
+.fa-bdg-ok { background: var(--ip-green); }
+
+/* ---------- Bottom tab bar ---------- */
+nav.tabs#tabNav {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 950; margin: 0; border-radius: 0;
+  display: flex; justify-content: space-around; gap: 0; padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+  background: #fff; border-top: 1px solid var(--ip-line); box-shadow: 0 -4px 16px rgba(18,48,90,0.08);
+  backdrop-filter: none; -webkit-backdrop-filter: none; overflow: visible;
+}
+body.fa-logged-out nav.tabs#tabNav { display: none; }
+#tabNav .tab-btn, #tabNav .tab-more {
+  flex: 1 1 0; min-width: 0; max-width: 120px; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 2px 2px; background: none; border: none; box-shadow: none; border-radius: 12px; cursor: pointer;
+  font: 600 11.5px var(--ip-body); color: var(--ip-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#tabNav .tab-btn .ic, #tabNav .tab-more .ic { width: 34px; height: 34px; border-radius: 12px; }
+#tabNav .tab-btn.active, #tabNav .tab-more.active { color: var(--ip-navy); background: none; box-shadow: none; }
+#tabNav .tab-btn.active .ic, #tabNav .tab-more.active .ic { border: 2px solid var(--ip-sky); background: #EAF7FE; }
+#tabNav .tab-btn.tab-in-more { display: none !important; }
+#tabNav .tab-btn[data-tab="dash"] { order: 0; } #tabNav .tab-btn[data-tab="today"] { order: 1; }
+#tabNav .tab-btn[data-tab="tasks"] { order: 2; } #tabNav .tab-btn[data-tab="petty"] { order: 3; }
+#tabNav .tab-btn[data-tab="goods"] { order: 4; } #tabNav .tab-btn[data-tab="petrol"] { order: 5; }
+#tabNav .tab-btn[data-tab="daily"] { order: 6; } #tabNav .tab-btn[data-tab="export"] { order: 7; }
+#tabNav .tab-btn[data-tab="admin"] { order: 8; } #tabNav .tab-more { order: 9; }
+
+/* ---------- Panels and cards ---------- */
+.tab-content {
+  background: transparent; box-shadow: none; padding: 0; border-radius: 0;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+.fa-card, .db-card, .pt-step, .g-step {
+  background: var(--ip-card); border: 1px solid var(--ip-line); box-shadow: 0 2px 8px rgba(18,48,90,0.05); border-radius: 18px;
+}
+.fa-pid { color: var(--ip-deep); }
+.fa-pname { color: var(--ip-muted); }
+.fa-task { background: var(--ip-tile); }
+.fa-task-text b { background: var(--ip-deep); }
+.fa-today-top h2 { color: var(--ip-navy); }
+
+/* Big buttons: green Start, deep-blue Finish, white cards for Voice / Photo / Note, amber Change, navy Report */
+.fa-big, .fa-mid { border-radius: 18px; font-family: var(--ip-body); }
+.fa-big span, .fa-mid span { font-weight: 700; }
+.fa-start { background: var(--ip-green); }
+.fa-finish { background: var(--ip-deep); }
+.fa-mid { background: #fff; color: var(--ip-navy); border: 1px solid var(--ip-line); box-shadow: 0 1px 4px rgba(18,48,90,0.06); }
+.fa-mid.fa-warn, .fa-warn { background: var(--ip-amber-bg); color: #7A3E00; border: 1px solid #F5A524; }
+.sr-btn, .fa-big.sr-btn { background: var(--ip-navy); color: #fff; }
+.wk-btn, .fa-other, .fa-leave { background: #fff; color: var(--ip-deep); border: 1px solid var(--ip-line); }
+.fa-other { border: 2px dashed var(--ip-steel); }
+.fa-absent { background: #fff; color: var(--ip-red); border: 2px solid var(--ip-red); }
+.fa-yes, .fa-rec-send, .fa-ch-send { background: var(--ip-green); }
+.fa-no, .fa-rec-cancel, .fa-ch-cancel, .fa-pp-cancel, .fa-q-close { background: #5A6270; }
+.fa-rec-redo, .fa-q-send, .fa-ch-photo, .fa-ch-voice { background: var(--ip-deep); }
+.fa-big.pt-save:not(.fa-start) { background: var(--ip-green); }
+.fa-ok { background: var(--ip-green-bg); }
+.fa-bad { background: var(--ip-red-bg); }
+.fa-toast { background: var(--ip-navy); }
+.fa-toast.ok { background: var(--ip-green); }
+
+/* Mode tiles (Goods, Car, Petty) */
+.g-mode, .car-modes button, .pt-cat { background: #fff; border: 1px solid var(--ip-line); color: var(--ip-text); }
+.g-mode.on, .car-modes button.on, .pt-cat.on { border: 2px solid var(--ip-sky); background: #EAF7FE; color: var(--ip-navy); }
+
+/* Car chips with the car drawing by type */
+.car-chips button .ic { width: 40px; height: 40px; margin-right: 6px; }
+
+/* Forms */
+input, select, textarea { font-family: var(--ip-body); color: var(--ip-text); border-color: #C9CFD8; }
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--ip-sky); outline-offset: 1px; }
+button:focus-visible, .tab-btn:focus-visible, a:focus-visible { outline: 3px solid var(--ip-sky); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+body.fa-logged-out .fa-user, body.fa-logged-out .fa-lang-switch { display: none !important; }
+.g-mode-ico .ic { width: 40px; height: 40px; margin: 0; }
+.fa-modal-icon .ic { width: 72px; height: 72px; }
+.pt-rec-ico .ic { width: 36px; height: 36px; }
+
+/* Older forms (script.js: petrol, daily, export ...) on the InstallPro colours */
+.form-group input, .form-group select, .form-group textarea, .search-input {
+  background: #fff; border: 1px solid #C9CFD8; color: var(--ip-text); font-size: 16px; min-height: 44px;
+}
+.form-group label { color: var(--ip-navy); font-size: 14px; }
+.btn, .btn-add-small, .scan-btn {
+  background: var(--ip-deep); color: #fff; box-shadow: none; font-family: var(--ip-body);
+}
+.btn:hover, .btn-add-small:hover, .scan-btn:hover { background: var(--ip-navy); box-shadow: none; }
+.btn { min-height: 52px; border-radius: 16px; font-size: 17px; }
+.dropdown-list .dropdown-item.active, .task-status-btn.task-status-inprogress.active { background: var(--ip-deep); border-color: var(--ip-deep); }
+.tab-btn.active, .crew-checkboxes input[type="checkbox"] { color: var(--ip-navy); accent-color: var(--ip-deep); }
+.message.info { background: #EAF7FE; color: var(--ip-deep); }
+#exportFileLink, .task-status-inprogress { color: var(--ip-deep); }
+.fa-rec-skip, .task-status-btn.task-status-notstarted.active, .fa-sq .fa-sq-rej { background: #5A6270; border-color: #5A6270; }
+.ip-login-brand b span { color: var(--ip-sky-text); }   /* sky on white is too light; on the navy header it stays #00A2F4 */
+.add-material-btn { color: var(--ip-deep); }
+.fuel-ok, .fuel-delta.up { color: var(--ip-green); }
