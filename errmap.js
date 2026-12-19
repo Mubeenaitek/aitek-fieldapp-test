@@ -136,6 +136,7 @@ const FA_ERRS = {
   PUSH_OFF: ['Phone alerts are not set up yet. The owner has to finish the setup first', 'ഫോൺ അലർട്ടുകൾ ഇതുവരെ സജ്ജമായിട്ടില്ല', 'ফোন অ্যালার্ট এখনো চালু হয়নি', ''],
   NO_DEVICE: ['This phone has no alerts on yet. Turn them on first', 'ഈ ഫോണിൽ അലർട്ട് ഓണല്ല. ആദ്യം ഓണാക്കുക', 'এই ফোনে অ্যালার্ট চালু নেই। আগে চালু করুন', ''],
   BAD_DEVICE: ['This phone could not be registered. Try again', 'ഈ ഫോൺ രജിസ്റ്റർ ചെയ്യാനായില്ല. വീണ്ടും ശ്രമിക്കുക', 'এই ফোন নিবন্ধন করা যায়নি। আবার চেষ্টা করুন', ''],
+  MISSING_COLUMN: ['The sheet is missing a column, so nothing was saved. Please tell the office', 'ഷീറ്റിൽ ഒരു കോളം ഇല്ല, അതിനാൽ ഒന്നും സേവ് ചെയ്തില്ല. ഓഫീസിനെ അറിയിക്കുക', 'শিটে একটি কলাম নেই, তাই কিছু সংরক্ষণ হয়নি। অফিসকে জানান', ''],
   BAD_SETTING: ['Check the setting: use a whole number', 'ക്രമീകരണം പരിശോധിക്കുക: പൂർണ്ണ സംഖ്യ ഉപയോഗിക്കുക', 'সেটিং দেখুন: পূর্ণ সংখ্যা দিন', ''],
   NEED_THANKS: ['Write or record a thank-you first', 'ആദ്യം ഒരു നന്ദി എഴുതുക അല്ലെങ്കിൽ റെക്കോർഡ് ചെയ്യുക', 'আগে ধন্যবাদ লিখুন বা রেকর্ড করুন', ''],
   NOT_LATE: ['No reason is needed', 'കാരണം ആവശ്യമില്ല', 'কারণ লাগবে না', ''],
