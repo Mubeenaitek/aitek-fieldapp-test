@@ -81,12 +81,14 @@ async function callAPI(action, data = {}) {
 
   let json;
   try {
+    const t0 = Date.now();
     const response = await fetch(API_BASE, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(body)
     });
     json = await response.json();
+    if (typeof window !== 'undefined') (window.faTimings = window.faTimings || []).push({ action: action, ms: Date.now() - t0 });   // for measuring the slow start (no data kept)
   } catch (netErr) {
     // No signal, or Google sent a page instead of JSON. Say it plainly (errmap.js);
     // callers still treat a throw as "keep it waiting and try again".

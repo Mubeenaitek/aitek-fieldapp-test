@@ -111,7 +111,23 @@ const FA_ERRS = {
   // --- Not from the server: the phone's own cases ---
   NOT_STARTED: ['Press Start first', 'ആദ്യം Start അമർത്തുക', 'আগে Start চাপুন', 'start'],
   NETWORK: ['No signal. It is saved on the phone and will send by itself', 'സിഗ്നൽ ഇല്ല. ഫോണിൽ സേവ് ആയി, തനിയെ അയക്കും', 'সিগন্যাল নেই। ফোনে সেভ আছে, নিজে থেকে পাঠানো হবে', ''],
-  ERROR: ['Something went wrong. Nothing is lost – tell the admin', 'എന്തോ പിശക് പറ്റി. ഒന്നും നഷ്ടപ്പെട്ടിട്ടില്ല – അഡ്മിനോട് പറയുക', 'কিছু একটা ভুল হয়েছে। কিছু হারায়নি – অ্যাডমিনকে বলুন', '']
+  ERROR: ['Something went wrong. Nothing is lost – tell the admin', 'എന്തോ പിശക് പറ്റി. ഒന്നും നഷ്ടപ്പെട്ടിട്ടില്ല – അഡ്മിനോട് പറയുക', 'কিছু একটা ভুল হয়েছে। কিছু হারায়নি – অ্যাডমিনকে বলুন', ''],
+  // --- Transport (pickups) ---
+  NEED_TIME: ['Pick the pickup time', 'പിക്കപ്പ് സമയം തിരഞ്ഞെടുക്കുക', 'পিকআপের সময় বেছে নিন', ''],
+  NEED_PLACE: ['Say where to pick them up', 'എവിടെ നിന്ന് കയറ്റണം എന്ന് പറയുക', 'কোথা থেকে তুলতে হবে বলুন', ''],
+  BAD_DRIVER: ['Choose the driver', 'ഡ്രൈവറെ തിരഞ്ഞെടുക്കുക', 'ড্রাইভার বেছে নিন', ''],
+  BAD_PASSENGER: ['One of the people is not on the team list', 'ഒരാൾ ടീം ലിസ്റ്റിൽ ഇല്ല', 'একজন টিম তালিকায় নেই', ''],
+  NEED_PASSENGERS: ['Choose who is picked up', 'ആരെയാണ് കയറ്റുന്നത് എന്ന് തിരഞ്ഞെടുക്കുക', 'কাকে তোলা হবে বেছে নিন', ''],
+  UNKNOWN_TRANSPORT: ['This pickup was not found', 'ഈ പിക്കപ്പ് കണ്ടില്ല', 'এই পিকআপ পাওয়া যায়নি', ''],
+  TRANSPORT_CANCELLED: ['This pickup is cancelled', 'ഈ പിക്കപ്പ് റദ്ദാക്കി', 'এই পিকআপ বাতিল হয়েছে', ''],
+  NOT_DRIVER: ['You are not the driver of this pickup', 'ഈ പിക്കപ്പിന്റെ ഡ്രൈവർ നിങ്ങളല്ല', 'এই পিকআপের ড্রাইভার আপনি নন', ''],
+  NOT_PASSENGER: ['You are not on this pickup', 'ഈ പിക്കപ്പിൽ നിങ്ങൾ ഇല്ല', 'এই পিকআপে আপনি নেই', ''],
+  SAME_TIME: ['That is the same time as now', 'ഇത് ഇപ്പോഴത്തെ അതേ സമയമാണ്', 'এটি এখনকার একই সময়', ''],
+  CHANGE_PENDING: ['A change is already waiting for the office', 'ഒരു മാറ്റം ഇതിനകം ഓഫീസിന്റെ അനുമതിക്കായി കാത്തിരിക്കുന്നു', 'একটি পরিবর্তন আগে থেকেই অফিসের অনুমোদনের অপেক্ষায়', ''],
+  UNKNOWN_REQUEST: ['This request was not found', 'ഈ അപേക്ഷ കണ്ടില്ല', 'এই অনুরোধ পাওয়া যায়নি', ''],
+  NOT_PICKED_UP: ['Press Picked up first', 'ആദ്യം പിക്കപ്പ് ചെയ്തു എന്ന് അമർത്തുക', 'আগে তোলা হয়েছে চাপুন', ''],
+  NO_CALENDAR_EMAIL: ['Add your calendar e-mail first (Users tab)', 'ആദ്യം നിങ്ങളുടെ കലണ്ടർ ഇ-മെയിൽ ചേർക്കുക (Users tab)', 'আগে আপনার ক্যালেন্ডার ই-মেইল যোগ করুন (Users tab)', ''],
+  NOT_LATE: ['No reason is needed', 'കാരണം ആവശ്യമില്ല', 'কারণ লাগবে না', ''],
 };
 
 // Put the sentences into the same table every label uses (key err_CODE).

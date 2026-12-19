@@ -591,6 +591,22 @@ function faLogout() {
 // ------------------------------------------------------
 const FA_TECH_TABS = ['today', 'petrol', 'petty', 'goods']; // the old Serial form is folded inside Goods
 
+// If the server has not answered after about 25 s, say so in plain words with Try again (never a blank screen).
+let faSlowTimer = null;
+function faSlowClear() { clearTimeout(faSlowTimer); faSlowTimer = null; const b = document.getElementById('faSlowBox'); if (b) b.remove(); }
+function faSlowWatch() {
+  clearTimeout(faSlowTimer);
+  faSlowTimer = setTimeout(() => {
+    if (!faSession || document.getElementById('faSlowBox')) return;
+    const host = document.getElementById('tab-today') || document.body;
+    const b = document.createElement('div');
+    b.id = 'faSlowBox'; b.className = 'fa-slow'; b.setAttribute('role', 'status');
+    b.innerHTML = '<p>' + faE(faT('slow_server')) + '</p><button type="button" class="fa-big fa-wide">' + faIco('retry') + '<span>' + faE(faT('retry')) + '</span></button>';
+    b.querySelector('button').onclick = () => { faSlowClear(); faRefreshToday(); };
+    host.insertBefore(b, host.firstChild);
+  }, 25000);
+}
+
 function faStartApp() {
   document.body.classList.remove('fa-logged-out');
   document.getElementById('faLogin').style.display = 'none';
@@ -616,6 +632,7 @@ function faStartApp() {
     if (!faIsAdmin() && FA_I18N[lang]['tab_' + tab]) b.textContent = faT('tab_' + tab);
   });
   faTabBar();
+  if (typeof trInit === 'function') trInit();   // transport.js: crew card + countdown, driver tab
   // Admin home = Dashboard (Mubeen: his own Job Card is one tap away on Today).
   faSelectTab(faIsAdmin() ? 'dash' : 'today');
 
@@ -724,6 +741,7 @@ function faSelectTab(tab) {
   if (tab === 'tasks' && typeof tasksShow === 'function') tasksShow();
   if (tab === 'export' && typeof exportShow === 'function') exportShow();
   if (tab === 'dash' && typeof dashShow === 'function') dashShow();
+  if (tab === 'transport' && typeof transportShow === 'function') transportShow();   // transport.js
 }
 
 async function faLoadProjectsForForms() {
@@ -856,11 +874,17 @@ function faSyncCustomerFromLegacy(searchInputId, code) {
 // ------------------------------------------------------
 let faTodayTried = false;   // the first load has finished (or failed): stop showing the skeleton
 async function faRefreshToday() {
-  try { await faRefreshToday_(); } finally { faTodayTried = true; if (typeof faLoadDone === 'function') faLoadDone('jobs'); }
+  try { await faRefreshToday_(); } finally {
+    faSlowClear(); faTodayTried = true; if (typeof faLoadDone === 'function') faLoadDone('jobs'); }
 }
 async function faRefreshToday_() {
+  faSlowWatch();
   const cacheKey = faStoreKey('fa_today_' + (faSession ? faSession.name : '') + (faEveryone() ? '_all' : ''));
   const date = faEveryone() ? (faAdminDate || bahrainToday()) : bahrainToday();
+  // Show the copy saved on this phone straight away; the server answer replaces it quietly.
+  if (!faTodayData) {
+    try { const c = JSON.parse(localStorage.getItem(cacheKey) || 'null'); if (c && c.date === date) { faTodayData = c; faTodayTried = true; faRenderToday(); } } catch (e) { /* none */ }
+  }
   if (navigator.onLine) {
     try {
       const r = await callAPI('fa_today', { body: { all: faEveryone(), date } });
@@ -1123,8 +1147,10 @@ function faRenderToday() {
 // "+X min" after START, and the one-tap reason (once per job).
 function faDelayHtml(c, st, evs) {
   const late = faDelayOf(c, st);
-  const limit = (faTodayData && faTodayData.lateMin) || 10;
+  const limit = (faTodayData && faTodayData.lateMin) || 15;
   if (late === null || late <= limit) return '';
+  // The driver was late: not the technician's fault, so no question (transport.js).
+  if (typeof trNotFault === 'function' && trNotFault()) return '<div class="fa-late done">⏱️ +' + late + ' min · ' + faE(faT('tr_not_fault')) + '</div>';
   const given = evs.filter(e => e.type === 'DELAY' && e.jobId === c.jobId).slice(-1)[0];
   if (given) {
     const r = FA_DELAY_REASONS.find(x => x.key === given.notes) || { icon: '⏱️', key: '' };
@@ -1140,6 +1166,10 @@ async function faDelayReason(card, reason) {
   if (reason === 'other') {
     const v = await faRecordVoice('late_q', false);
     if (v) files = [v];
+  } else if (typeof trDelayPhotoAsk === 'function') {
+    const p = await trDelayPhotoAsk();   // transport.js: optional photo, one more tap
+    if (p === false) return;
+    if (p) files = [p];
   }
   // Notes holds the reason code (traffic / client / overrun / car / other).
   return faSend({ jobId: card.jobId || '', projectId: card.projectId, type: 'DELAY', notes: reason, files });
@@ -1350,7 +1380,7 @@ function faAdminArrival(j, pe) {
   const why = pe.filter(e => e.type === 'DELAY' && e.jobId === j.jobId).slice(-1)[0];
   const r = why && FA_DELAY_REASONS.find(x => x.key === why.notes);
   return '<div class="fa-arrival">🕗 planned ' + faE(j.scheduledStart) + (st ? ' · ▶️ ' + faE(st.time) : ' · not started') +
-    (late !== null && late > ((faTodayData && faTodayData.lateMin) || 10) ? ' · <b>+' + late + ' min</b>' +
+    (late !== null && late > ((faTodayData && faTodayData.lateMin) || 15) ? ' · <b>+' + late + ' min</b>' +
       (r ? ' · ' + r.icon + ' ' + faE(FA_I18N.en['r_' + r.key]) : ' · no reason yet') +
       (why && why.fileUrl ? ' <a href="' + faE(why.fileUrl) + '" target="_blank" rel="noopener">🎤</a>' : '') : '') + '</div>';
 }

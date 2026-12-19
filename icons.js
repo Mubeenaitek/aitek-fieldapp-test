@@ -121,6 +121,8 @@ const FA_ICONS = (() => {
   };
 })();
 
+FA_ICONS.transport = FA_ICONS.van; // Transport tab / pickups
+
 // Car drawing from Cars.VehicleType (SUV -> X-Trail, Family car/MPV -> Ertiga, Pickup, Van, Sedan).
 function faCarIcon(type) {
   const t = String(type || '').toLowerCase();
@@ -150,7 +152,7 @@ const FA_ICO_EMOJI = {
   '✅': 'yes', '❌': 'no', '✖️': 'cancel', '💾': 'save', '📤': 'send', '🔄': 'retry', '🔁': 'retry', '↩️': 'undo',
   '📥': 'receive', '🧾': 'deliver', '🔙': 'ret', '📦': 'goods', '🔢': 'numbers', '🔎': 'search', '🔍': 'search',
   '🧱': 'materials', '🔧': 'tools', '🛠️': 'tools', '🚕': 'taxi', '🍽️': 'food', '📡': 'comms', '❓': 'other',
-  '💵': 'money', '💳': 'card', '🏦': 'bank', '🤝': 'handshake', '🚗': 'sedan', '⛽': 'fuel', '🔋': 'battery', '🛞': 'tyre',
+  '🚐': 'transport', '💵': 'money', '💳': 'card', '🏦': 'bank', '🤝': 'handshake', '🚗': 'sedan', '⛽': 'fuel', '🔋': 'battery', '🛞': 'tyre',
   '⏱️': 'odometer', '🕐': 'clock', '🕗': 'clock', '👥': 'crew', '🏗️': 'projects', '🆕': 'requests', '⬇️': 'down',
   '📊': 'chart', '🏠': 'home', '💰': 'wallet', '⚙️': 'gear', '🗑️': 'del', '👤': 'user', '🔒': 'lock', '🪪': 'idcard',
   '📄': 'doc', '🏢': 'office', '🔗': 'link', '🤖': 'robot', '🚨': 'alarm', '👀': 'eye', '🤒': 'sick', '📌': 'pin',
