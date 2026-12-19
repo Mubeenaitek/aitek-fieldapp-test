@@ -635,6 +635,7 @@ function faStartApp() {
   });
   faTabBar();
   if (typeof trInit === 'function') trInit();
+  if (typeof pushInit === 'function') pushInit();   // push.js: phone alerts card
   if (typeof ptInit === 'function') ptInit();   // points.js: team ring + thank-you on Today   // transport.js: crew card + countdown, driver tab
   // Admin home = Dashboard (Mubeen: his own Job Card is one tap away on Today).
   faSelectTab(faIsAdmin() ? 'dash' : 'today');
@@ -1771,6 +1772,7 @@ async function faRenderAdminPanel() {
       [['CALLOUT', 'Call-out / visit'], ['PER_HOUR', 'Per hour'], ['PER_DAY', 'Per day (manpower)'], ['FIXED', 'Fixed scope'], ['AMC', 'AMC visit']].map(b => '<option value="' + b[0] + '">' + b[1] + '</option>').join('') + '</select></div>' +
     '<p class="hint">🕗 Start time = the customer\'s timing for that person (optional). It goes into the shared "AITEK Jobs" calendar with a reminder; ☕ a break alert is added 4 h after they press Start.</p></div>' +
     '<div class="form-group"><label>Tasks – English (one per line)</label><textarea id="faJobEn" rows="4" placeholder="Install 4 cameras in hall 1&#10;Pull Cat6 to rack"></textarea></div>' +
+    '<div id="faJobPhoto" class="pt-photo-boxes"></div>' +
     '<div class="form-row"><div class="form-group"><label>Malayalam (optional, same lines)</label><textarea id="faJobMl" rows="4"></textarea></div>' +
     '<div class="form-group"><label>Bengali (optional, same lines)</label><textarea id="faJobBn" rows="4"></textarea></div></div>' +
     '<button type="button" class="btn" id="faJobBtn">Assign</button><div id="faJobMsg" class="message"></div>' +
@@ -1819,12 +1821,19 @@ async function faRenderAdminPanel() {
     } catch (err) { showMessage('faNpMsg', '❌ ' + err.message, 'error'); }
     e.target.disabled = false;
   };
+  // Photo required: one tick box per task line (default off). Only ticked tasks can earn or lose points for photos.
+  document.getElementById('faJobEn').oninput = () => {
+    const box = document.getElementById('faJobPhoto'), keep = {};
+    box.querySelectorAll('input').forEach(c => { keep[c.dataset.i] = c.checked; });
+    box.innerHTML = document.getElementById('faJobEn').value.split('\n').map((t, i) => t.trim() ? '<label class="pt-photo-box"><input type="checkbox" data-i="' + i + '"' + (keep[i] ? ' checked' : '') + '><span>' + faE(faT('pt_photo_req')) + ': ' + faE(t.trim().slice(0, 40)) + '</span></label>' : '').join('');
+  };
   document.getElementById('faJobBtn').onclick = async (e) => {
     const lines = id => document.getElementById(id).value.split('\n').map(s => s.trim());
     const en = lines('faJobEn'), ml = lines('faJobMl'), bn = lines('faJobBn');
     const n = Math.max(en.length, ml.length, bn.length);
     const tasks = [];
-    for (let i = 0; i < n; i++) if (en[i] || ml[i] || bn[i]) tasks.push({ en: en[i] || '', ml: ml[i] || '', bn: bn[i] || '' });
+    const photoOn = {}; document.querySelectorAll('#faJobPhoto input:checked').forEach(c => { photoOn[c.dataset.i] = true; });
+    for (let i = 0; i < n; i++) if (en[i] || ml[i] || bn[i]) tasks.push({ en: en[i] || '', ml: ml[i] || '', bn: bn[i] || '', photo: !!photoOn[i] });
     const persons = Array.from(document.querySelectorAll('#faJobPeople input[type=checkbox]:checked')).map(c => c.value);
     const starts = {};
     document.querySelectorAll('#faJobPeople .fa-job-time').forEach(t => { if (t.value && persons.indexOf(t.dataset.person) !== -1) starts[t.dataset.person] = t.value; });
@@ -1844,6 +1853,7 @@ async function faRenderAdminPanel() {
           (calErr.length ? ' · ⚠️ calendar: ' + calErr[0].error : '') +
           (r.shortNotice ? ' · ⚠️ Short notice: this job is for today – technicians normally see jobs a day before (Today > Coming up).' : ''), calErr.length || r.shortNotice ? 'error' : 'success');
         ['faJobEn', 'faJobMl', 'faJobBn'].forEach(id => { document.getElementById(id).value = ''; });
+        document.getElementById('faJobPhoto').innerHTML = '';
         faRefreshToday();
       } else showMessage('faJobMsg', '❌ ' + r.error, 'error');
     } catch (err) { showMessage('faJobMsg', '❌ ' + err.message, 'error'); }

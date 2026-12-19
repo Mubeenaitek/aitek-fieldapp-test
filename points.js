@@ -163,12 +163,13 @@ async function ptLoadAdmin() {
   if (!box) return;
   box.innerHTML = '<p class="hint">' + faE(faT('tr_loading')) + '</p>';
   try {
-    const [rev, set, all] = await Promise.all([ptCall('fa_admin_points_reviews'), ptCall('fa_admin_settings_get'), ptCall('fa_admin_points_all')]);
-    ptRenderAdmin(box, rev, set, all);
+    const [rev, set, all, tp] = await Promise.all([ptCall('fa_admin_points_reviews'), ptCall('fa_admin_settings_get'), ptCall('fa_admin_points_all'), ptCall('fa_admin_tasksPhoto', { date: ptPhotoDate })]);
+    ptRenderAdmin(box, rev, set, all, tp);
   } catch (e) { box.innerHTML = '<p class="hint">' + faE(navigator.onLine ? faErrMsg({ code: 'ERROR' }) : faT('offline')) + '</p>'; }
 }
 
-function ptRenderAdmin(box, rev, set, all) {
+let ptPhotoDate = '';
+function ptRenderAdmin(box, rev, set, all, tp) {
   const E = faE, T = faT;
   let h = '<h3 class="tr-h">' + faIco('star') + '<span>' + E(T('pt_adm_title')) + '</span></h3>' +
     '<div class="pt-admin-card"><b>' + E(T('pt_thank_title')) + '</b><label class="tr-lbl">' + E(T('pt_thank_ph')) + '<input type="text" id="ptThText" class="tr-in" maxlength="300" autocomplete="off"></label>' +
@@ -181,6 +182,10 @@ function ptRenderAdmin(box, rev, set, all) {
   });
   h += '<h4 class="tr-h2">' + E(T('pt_settings')) + '</h4><div class="pt-set">' + set.settings.map(s => '<label class="tr-lbl">' + E(T('pt_set_' + s.key)) +
     '<span class="pt-set-row"><input class="tr-in" data-key="' + E(s.key) + '" value="' + E(s.value) + '" ' + (s.key === 'team_reward_text' ? 'maxlength="200"' : 'inputmode="numeric"') + '><button type="button" class="fa-big pt-set-save">' + faIco('save') + '<span>' + E(T('pt_save')) + '</span></button></span></label>').join('') + '</div>';
+  h += '<h4 class="tr-h2">' + E(T('pt_photo_list')) + '</h4><label class="tr-lbl"><input type="date" id="ptPhDate" class="tr-in" value="' + E(tp.date) + '"></label>';
+  if (!tp.tasks.length) h += '<p class="hint">' + E(T('pt_photo_none')) + '</p>';
+  tp.tasks.forEach(t => { h += '<label class="pt-photo-box"><input type="checkbox" class="pt-ph" data-p="' + E(t.projectId) + '" data-n="' + t.taskNo + '"' + (t.photoRequired ? ' checked' : '') + '><span>' + E(t.projectId) + ' · ' + E(t.en) + '</span></label>'; });
+  h += '<button type="button" class="fa-big pt-oldrule">' + faIco('retry') + '<span>' + E(T('pt_old_rule')) + '</span></button>';
   h += '<h4 class="tr-h2">' + E(T('pt_people')) + '</h4>' + all.people.map(p => '<div class="tr-link"><span>' + E(p.person) + '</span><b>' + p.total + '</b></div>').join('');
   box.innerHTML = h;
   let voice = null;
@@ -192,6 +197,11 @@ function ptRenderAdmin(box, rev, set, all) {
     catch (e) { ptFail(e); }
     ev.currentTarget.disabled = false;
   };
+  box.querySelector('#ptPhDate').onchange = (ev) => { ptPhotoDate = ev.target.value; ptLoadAdmin(); };
+  box.querySelectorAll('.pt-ph').forEach(c => c.onchange = async () => {
+    try { await ptCall('fa_admin_taskPhoto', { date: tp.date, projectId: c.dataset.p, taskNo: Number(c.dataset.n), required: c.checked }); faToast(T('pt_saved')); } catch (e) { c.checked = !c.checked; ptFail(e); }
+  });
+  box.querySelector('.pt-oldrule').onclick = async () => { try { const r = await ptCall('fa_admin_points_oldRule'); faToast(T('pt_old_rule_done', { n: r.waived })); } catch (e) { ptFail(e); } };
   box.querySelectorAll('.pt-dec').forEach(b => b.onclick = async () => {
     b.disabled = true;
     try { await ptCall('fa_admin_points_decide', { reviewId: b.closest('.tr-req').dataset.rid, status: b.dataset.s }); faToast(T('pt_saved')); ptLoadAdmin(); } catch (e) { ptFail(e); b.disabled = false; }

@@ -25,7 +25,7 @@ function faStartupPlan() {
   const admin = faIsAdmin(), every = typeof faEveryone === 'function' && faEveryone();
   const date = every ? ((typeof faAdminDate !== 'undefined' && faAdminDate) || bahrainToday()) : bahrainToday();
   const month = bahrainToday().slice(0, 7);
-  const L = [['fa_today', { all: every, date: date }], ['fa_projects', {}], ['getDropdownData', {}], ['fa_fuel', {}], ['fa_points_team', {}]];
+  const L = [['fa_today', { all: every, date: date }], ['fa_projects', {}], ['getDropdownData', {}], ['fa_fuel', {}], ['fa_points_team', {}], ['fa_push_config', {}]];
   if (admin) {
     L.push(['fa_users', {}], ['fa_admin_dashboard', {}], ['fa_admin_golive', {}], ['fa_admin_setupQueue', {}], ['fa_admin_picks', {}],
       ['fa_admin_projectRequests', {}], ['fa_admin_receiptLines', {}], ['fa_admin_workers', {}], ['fa_admin_workersReport', { month: month }],

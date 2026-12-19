@@ -28,7 +28,7 @@ function trAtMs(date, hhmm) { return Date.parse(date + 'T' + hhmm + ':00+03:00')
 //   more than 30 min -> blue | 30 min or less -> amber | pickup time up to LATE_MIN late -> green |
 //   more than LATE_MIN late -> red | picked up / in the car -> picked | dropped -> dropped |
 //   cancelled -> cancelled | Start pressed today -> hidden.
-function trState(row, nowMs, today, started, limit) {
+function trState(row, nowMs, today, started, limit, keep) {
   limit = limit || TR_LATE_DEFAULT;
   if (row.cancelled) return { kind: 'cancelled' };
   if (started && row.date === today) return { kind: 'hidden' };
@@ -38,7 +38,7 @@ function trState(row, nowMs, today, started, limit) {
   if (diff > 30) return { kind: 'blue', mins: Math.ceil(diff) };
   if (diff > 0) return { kind: 'amber', mins: Math.ceil(diff) };
   const late = Math.floor(-diff);
-  if (late > TR_GIVE_UP_MIN) return { kind: 'hidden' };
+  if (late > TR_GIVE_UP_MIN && !keep) return { kind: 'hidden' };   // keep = the driver's own card: stays until he marks Picked up
   return late <= limit ? { kind: 'green', late: late } : { kind: 'red', late: late };
 }
 
@@ -91,7 +91,12 @@ function trInit() {
   }
   trTimer = setInterval(() => { trRenderCard(); }, 30000);   // ticks on the phone's clock, no network needed
   document.addEventListener('visibilitychange', () => { if (!document.hidden && faSession && faIsTech()) { trRenderCard(); trLoadMine(); } });
-  setInterval(() => { if (faSession && faIsTech() && navigator.onLine && !document.hidden) trLoadMine(); }, 300000);
+  setInterval(() => { if (faSession && faIsTech() && navigator.onLine && !document.hidden) { trLoadMine(); if (trIsDriver) trLoadDriverQuiet(); } }, 300000);
+}
+
+async function trLoadDriverQuiet() {
+  try { trDrv = await trCall('fa_transport_driver'); trIsDriver = trDrv.rows.length > 0; } catch (e) { /* keep what we have */ }
+  trRenderCard();
 }
 
 async function trLoadMine() {
@@ -115,6 +120,7 @@ async function trLoadDriverFlag() {
     localStorage.setItem(key, trIsDriver ? '1' : '0');
   } catch (e) { /* keep what we knew */ }
   trShowTab();
+  trRenderCard();   // the driver's own countdown card
 }
 function trShowTab() {
   const b = document.querySelector('.tab-btn[data-tab="transport"]');
@@ -168,6 +174,30 @@ function trCardOne(row, st, today) {
   return h + '</div>';
 }
 
+// The driver's own countdown card on Today: the same card as the crew's, for each pickup he drives.
+// It stays until he marks that pickup Picked up (the crew rule "hidden after Start" does not apply to him).
+function trDriverCardsHtml() {
+  if (!trDrv || !trDrv.rows) return '';
+  const today = bahrainToday(), now = Date.now(), E = faE, T = faT;
+  let h = '';
+  trDrv.rows.forEach(row => {
+    if (row.cancelled || row.pickedUpAt || row.date > bahrainTomorrow()) return;
+    const st = trState(row, now, today, false, trLimit(), true);
+    if (st.kind === 'hidden' || st.kind === 'cancelled') return;
+    h += '<div class="tr-card tr-' + st.kind + ' tr-drvcard" data-tid="' + E(row.transportId) + '" role="status">' +
+      '<div class="tr-head">' + faIco('sedan') + '<b>' + E(T('tr_drv_card')) + '</b>' + (row.date !== today ? '<span class="tr-day">' + E(T('tr_tomorrow')) + '</span>' : '') + '</div>' +
+      '<div class="tr-big">' + E(T('tr_pickup_time')) + ' ' + E(row.time) + '</div>' +
+      '<div class="tr-sub">' + E(row.passengers.join(', ')) + '</div>';
+    if (st.kind === 'blue' || st.kind === 'amber') h += '<div class="tr-count">' + E(trInText(st.mins)) + '</div>';
+    else if (st.kind === 'green') h += '<div class="tr-count">' + E(T('tr_now')) + '</div>';
+    else h += '<div class="tr-count">' + E(T('tr_late_n', { n: st.late })) + '</div>';
+    if (row.driverStatus === 'Pending') h += '<div class="tr-acc-need">' + E(T('tr_acc_need', { t: row.time })) + '</div><button type="button" class="fa-big fa-wide tr-dact" data-act="accept">' + faIco('yes') + '<span>' + E(T('tr_accept')) + '</span></button>';
+    if (st.kind !== 'blue') h += '<button type="button" class="fa-big fa-wide tr-dact" data-act="up">' + faIco('sedan') + '<span>' + E(T('tr_picked_up')) + '</span></button>';
+    h += '</div>';
+  });
+  return h;
+}
+
 function trHistoryHtml() {
   const hist = (trMine && trMine.history) || [];
   if (!hist.length) return '';
@@ -179,11 +209,12 @@ function trRenderCard() {
   const box = document.getElementById('faTransportCard');
   if (!box) return;
   if (!faSession || !faIsTech()) { box.innerHTML = ''; return; }
-  const html = trCardsHtml() + trHistoryHtml();
+  const html = trDriverCardsHtml() + trCardsHtml() + trHistoryHtml();
   if (box.dataset.sig === html) return;           // nothing changed: do not touch the page
   box.dataset.sig = html;
   box.innerHTML = html;
   box.querySelectorAll('.tr-act').forEach(b => b.onclick = () => trCrewAct(b.dataset.act, b.closest('.tr-card').dataset.tid));
+  box.querySelectorAll('.tr-dact').forEach(b => b.onclick = () => trDriverAct(b.dataset.act, b.closest('.tr-card').dataset.tid));
 }
 
 async function trCrewAct(act, tid) {
@@ -209,10 +240,10 @@ function trNotFault() {
 function transportShow() {
   const el = document.getElementById('transportApp');
   if (!el || !faSession) return;
-  el.innerHTML = '<div id="trAdminBox"></div><div id="trDriverBox"></div><div id="trLinksBox"></div>';
+  el.innerHTML = '<div id="trAdminBox"></div><div id="trDriverBox"></div><div id="trLinksBox"></div><div id="pushAdminBox"></div>';
   if (faIsAdmin()) { trLoadAdmin(); }
   if (faIsTech() || trIsDriver) trLoadDriver();
-  if (faIsAdmin()) trRenderLinks();
+  if (faIsAdmin()) { trRenderLinks(); if (typeof pushAdminRender === 'function') pushAdminRender(); }
 }
 
 async function trLoadDriver() {
@@ -233,7 +264,8 @@ function trRowHtml(r, admin) {
   const late = r.lateMin !== null && r.lateMin > trLimit() ? '<span class="tr-chip tr-chip-late">' + E(T('tr_late_min', { n: r.lateMin })) + '</span>' : '';
   return '<div class="tr-row' + (r.cancelled ? ' tr-row-off' : '') + '" data-tid="' + E(r.transportId) + '">' +
     '<div class="tr-row-head"><b class="tr-time">' + E(r.time) + '</b><span class="tr-pid">' + E(r.projectId) + '</span>' +
-    '<span class="tr-chip tr-chip-' + E(r.status) + '">' + E(T('tr_status_' + r.status) || r.status) + '</span>' + late + '</div>' +
+    '<span class="tr-chip tr-chip-' + E(r.status) + '">' + E(T('tr_status_' + r.status) || r.status) + '</span>' + late +
+    (r.driverStatus && !r.cancelled && !r.pickedUpAt ? '<span class="tr-chip tr-chip-acc-' + E(r.driverStatus) + '">' + E(r.driverStatus === 'Pending' ? T('tr_acc_pending') : T('tr_acc_ok')) + '</span>' : '') + '</div>' +
     (admin ? '<div class="tr-line">' + faIco('user') + '<span>' + E(T('tr_driver')) + ': ' + E(r.driver) + '</span></div>' : '') +
     place + people + car + bring + '</div>';
 }
@@ -250,6 +282,7 @@ function trRenderDriver() {
     h += '<div class="tr-daylabel">' + faE(day) + '</div>' + trRowHtml(r, false);
     if (!r.cancelled) {
       h += '<div class="tr-btns" data-tid="' + faE(r.transportId) + '">';
+      if (r.driverStatus === 'Pending' && !r.pickedUpAt) h += '<button type="button" class="fa-big tr-d tr-d-accept" data-d="accept">' + faIco('yes') + '<span>' + faE(faT('tr_accept')) + '</span></button>';
       if (!r.pickedUpAt) h += '<button type="button" class="fa-big tr-d" data-d="up">' + faIco('yes') + '<span>' + faE(faT('tr_picked_up')) + '</span></button>';
       if (r.pickedUpAt && !r.droppedAt) h += '<button type="button" class="fa-big tr-d" data-d="drop">' + faIco('pin') + '<span>' + faE(faT('tr_dropped')) + '</span></button>';
       if (!r.pickedUpAt) h += '<button type="button" class="fa-big tr-d" data-d="chg"' + (r.pendingChange ? ' disabled' : '') + '>' + faIco('retry') + '<span>' + faE(faT('tr_req_change')) + '</span></button>';
@@ -265,10 +298,17 @@ function trRenderDriver() {
 async function trDriverAct(act, tid) {
   const row = trDrv && trDrv.rows.find(x => x.transportId === tid);
   if (!row) return;
+  if (act === 'accept') {
+    row.driverStatus = 'Accepted'; row.acceptedAt = bahrainToday() + ' ' + bahrainNowHHMM();   // shows at once; the waiting list sends it
+    trRenderDriver(); trRenderCard();
+    await trQueue('fa_transport_accept', { transportId: tid });
+    setTimeout(trLoadDriver, 4000);
+    return;
+  }
   if (act === 'up') {
     await trQueue('fa_transport_pickedUp', { transportId: tid });
-    row.pickedUpAt = bahrainToday() + ' ' + bahrainNowHHMM();
-    trRenderDriver();
+    row.pickedUpAt = bahrainToday() + ' ' + bahrainNowHHMM(); row.driverStatus = 'Accepted';
+    trRenderDriver(); trRenderCard();
     setTimeout(async () => { await trLoadDriver(); const r = trDrv && trDrv.rows.find(x => x.transportId === tid); if (r && r.lateMin !== null && r.lateMin > trLimit() && !r.lateStatus) trLateSheet(r); }, 6000);
   }
   if (act === 'drop') { await trQueue('fa_transport_dropped', { transportId: tid }); row.droppedAt = bahrainToday() + ' ' + bahrainNowHHMM(); trRenderDriver(); }

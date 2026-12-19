@@ -212,6 +212,41 @@ const FA_I18N = {
     pt_approve: 'Accept: remove the minus',
     pt_reject: 'Keep the minus',
     pt_people: 'This month (A to Z)',
+    pt_photo_req: 'Photo required',
+    pt_photo_list: 'Tasks that need a photo',
+    pt_photo_none: 'No tasks on this day',
+    pt_old_rule: 'Waive old photo minus lines',
+    pt_old_rule_done: '{n} old lines waived',
+    push_card_title: 'Get pickup alerts',
+    push_card_sub: 'So you never miss your pickup',
+    push_why_title: 'Pickup alerts',
+    push_why_1: 'We send an alert before your pickup time, also when the app is closed.',
+    push_why_2: 'The alert shows only the pickup time and the driver\'s name.',
+    push_allow: 'Allow alerts',
+    push_later: 'Not now',
+    push_on: 'Pickup alerts are on',
+    push_off_btn: 'Turn off',
+    push_done: 'Alerts are on',
+    push_err: 'Alerts could not be turned on. Try again later.',
+    push_blocked_title: 'Alerts are blocked',
+    push_blocked: 'Open the phone Settings, find this app and allow notifications.',
+    push_ios_title: 'First add the app to your Home Screen',
+    push_ios_1: 'Tap the Share button at the bottom of Safari.',
+    push_ios_2: 'Tap Add to Home Screen.',
+    push_ios_3: 'Open the app from the new icon on the Home Screen.',
+    push_ios_4: 'Come back to this screen and tap Allow alerts.',
+    push_adm_title: 'Phone alerts',
+    push_adm_off: 'Phone alerts are not set up yet. The owner has to finish the setup (docs/push-setup.md). The app works as before.',
+    push_adm_test: 'Send test notification',
+    push_adm_sent: 'Test sent to this phone',
+    push_adm_who: 'Who has alerts on',
+    push_on_lbl: 'On',
+    push_off_lbl: 'Off',
+    tr_accept: 'Accept',
+    tr_acc_pending: 'Waiting for the driver',
+    tr_acc_ok: 'Accepted',
+    tr_acc_need: 'Please accept the pickup at {t}',
+    tr_drv_card: 'Pickup you drive',
     slow_server: 'The server is slow to answer. Your saved screen is shown. Try again in a moment.',
     l3_title: 'Getting your work ready', l3_in: 'Signed in', l3_jobs: 'Jobs', l3_scope: 'Tasks and scope', l3_bills: 'Bills', l3_offline: 'No signal – using what is saved on this phone',
     tab_serial: '🔢 Serial',
@@ -508,6 +543,41 @@ const FA_I18N = {
     pt_approve: 'സ്വീകരിക്കുക: മൈനസ് ഒഴിവാക്കുക',
     pt_reject: 'മൈനസ് നിലനിർത്തുക',
     pt_people: 'ഈ മാസം (A മുതൽ Z)',
+    pt_photo_req: 'ഫോട്ടോ നിർബന്ധം', // check (native speaker)
+    pt_photo_list: 'ഫോട്ടോ വേണ്ട ജോലികൾ', // check (native speaker)
+    pt_photo_none: 'ഈ ദിവസം ജോലികളില്ല', // check (native speaker)
+    pt_old_rule: 'പഴയ ഫോട്ടോ മൈനസ് ഒഴിവാക്കുക', // check (native speaker)
+    pt_old_rule_done: '{n} പഴയ വരികൾ ഒഴിവാക്കി', // check (native speaker)
+    push_card_title: 'പിക്കപ്പ് അലർട്ട് നേടുക', // check (native speaker)
+    push_card_sub: 'പിക്കപ്പ് ഒരിക്കലും മിസ് ആകില്ല', // check (native speaker)
+    push_why_title: 'പിക്കപ്പ് അലർട്ട്', // check (native speaker)
+    push_why_1: 'പിക്കപ്പ് സമയത്തിന് മുമ്പ് ആപ്പ് അടച്ചാലും ഞങ്ങൾ അലർട്ട് അയയ്ക്കും.', // check (native speaker)
+    push_why_2: 'അലർട്ടിൽ പിക്കപ്പ് സമയവും ഡ്രൈവറുടെ പേരും മാത്രം.', // check (native speaker)
+    push_allow: 'അലർട്ട് അനുവദിക്കുക', // check (native speaker)
+    push_later: 'ഇപ്പോൾ വേണ്ട', // check (native speaker)
+    push_on: 'പിക്കപ്പ് അലർട്ട് ഓണാണ്', // check (native speaker)
+    push_off_btn: 'ഓഫ് ചെയ്യുക', // check (native speaker)
+    push_done: 'അലർട്ട് ഓണായി', // check (native speaker)
+    push_err: 'അലർട്ട് ഓണാക്കാനായില്ല. പിന്നീട് ശ്രമിക്കുക.', // check (native speaker)
+    push_blocked_title: 'അലർട്ട് തടഞ്ഞിരിക്കുന്നു', // check (native speaker)
+    push_blocked: 'ഫോൺ സെറ്റിങ്സ് തുറന്ന് ഈ ആപ്പ് കണ്ടെത്തി നോട്ടിഫിക്കേഷൻ അനുവദിക്കുക.', // check (native speaker)
+    push_ios_title: 'ആദ്യം ആപ്പ് ഹോം സ്ക്രീനിൽ ചേർക്കുക', // check (native speaker)
+    push_ios_1: 'Safari-യുടെ താഴെ Share ബട്ടൺ അമർത്തുക.', // check (native speaker)
+    push_ios_2: 'Add to Home Screen അമർത്തുക.', // check (native speaker)
+    push_ios_3: 'ഹോം സ്ക്രീനിലെ പുതിയ ഐക്കണിൽ നിന്ന് ആപ്പ് തുറക്കുക.', // check (native speaker)
+    push_ios_4: 'ഈ സ്ക്രീനിൽ തിരിച്ചെത്തി അലർട്ട് അനുവദിക്കുക അമർത്തുക.', // check (native speaker)
+    push_adm_title: 'ഫോൺ അലർട്ടുകൾ', // check (native speaker)
+    push_adm_off: 'ഫോൺ അലർട്ടുകൾ ഇതുവരെ സജ്ജമായിട്ടില്ല. ആപ്പ് പഴയതുപോലെ പ്രവർത്തിക്കും.', // check (native speaker)
+    push_adm_test: 'ടെസ്റ്റ് നോട്ടിഫിക്കേഷൻ അയയ്ക്കുക', // check (native speaker)
+    push_adm_sent: 'ടെസ്റ്റ് ഈ ഫോണിലേക്ക് അയച്ചു', // check (native speaker)
+    push_adm_who: 'ആർക്കൊക്കെ അലർട്ട് ഓണാണ്', // check (native speaker)
+    push_on_lbl: 'ഓൺ', // check (native speaker)
+    push_off_lbl: 'ഓഫ്', // check (native speaker)
+    tr_accept: 'സ്വീകരിക്കുക', // check (native speaker)
+    tr_acc_pending: 'ഡ്രൈവറുടെ സ്വീകരണം കാത്തിരിക്കുന്നു', // check (native speaker)
+    tr_acc_ok: 'സ്വീകരിച്ചു', // check (native speaker)
+    tr_acc_need: '{t}-ലെ പിക്കപ്പ് സ്വീകരിക്കുക', // check (native speaker)
+    tr_drv_card: 'നിങ്ങൾ ഓടിക്കുന്ന പിക്കപ്പ്', // check (native speaker)
     slow_server: 'സെർവർ മറുപടി നൽകാൻ വൈകുന്നു. സേവ് ചെയ്ത സ്ക്രീൻ കാണിക്കുന്നു. കുറച്ച് കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക.', // check (native speaker)
     l3_title: 'നിങ്ങളുടെ ജോലി ഒരുക്കുന്നു', l3_in: 'ലോഗിൻ ചെയ്തു', l3_jobs: 'ജോലികൾ', l3_scope: 'ടാസ്കുകളും സാധനങ്ങളും', l3_bills: 'ബില്ലുകൾ', l3_offline: 'സിഗ്നൽ ഇല്ല – ഫോണിൽ സേവ് ചെയ്തത് ഉപയോഗിക്കുന്നു',
     tab_serial: '🔢 സീരിയൽ',
@@ -804,6 +874,41 @@ const FA_I18N = {
     pt_approve: 'গ্রহণ: মাইনাস বাদ',
     pt_reject: 'মাইনাস রাখুন',
     pt_people: 'এই মাস (A থেকে Z)',
+    pt_photo_req: 'ছবি আবশ্যক', // check (native speaker)
+    pt_photo_list: 'যে কাজে ছবি লাগবে', // check (native speaker)
+    pt_photo_none: 'এই দিনে কোনো কাজ নেই', // check (native speaker)
+    pt_old_rule: 'পুরনো ছবির মাইনাস মাফ করুন', // check (native speaker)
+    pt_old_rule_done: '{n} পুরনো লাইন মাফ', // check (native speaker)
+    push_card_title: 'পিকআপ অ্যালার্ট চালু করুন', // check (native speaker)
+    push_card_sub: 'পিকআপ কখনো মিস হবে না', // check (native speaker)
+    push_why_title: 'পিকআপ অ্যালার্ট', // check (native speaker)
+    push_why_1: 'পিকআপের আগে অ্যাপ বন্ধ থাকলেও আমরা অ্যালার্ট পাঠাব।', // check (native speaker)
+    push_why_2: 'অ্যালার্টে শুধু পিকআপের সময় ও ড্রাইভারের নাম থাকবে।', // check (native speaker)
+    push_allow: 'অ্যালার্ট অনুমতি দিন', // check (native speaker)
+    push_later: 'এখন না', // check (native speaker)
+    push_on: 'পিকআপ অ্যালার্ট চালু আছে', // check (native speaker)
+    push_off_btn: 'বন্ধ করুন', // check (native speaker)
+    push_done: 'অ্যালার্ট চালু হয়েছে', // check (native speaker)
+    push_err: 'অ্যালার্ট চালু করা যায়নি। পরে আবার চেষ্টা করুন।', // check (native speaker)
+    push_blocked_title: 'অ্যালার্ট বন্ধ করা আছে', // check (native speaker)
+    push_blocked: 'ফোনের সেটিংস খুলে এই অ্যাপ খুঁজে নোটিফিকেশন অনুমতি দিন।', // check (native speaker)
+    push_ios_title: 'আগে অ্যাপটি হোম স্ক্রিনে যোগ করুন', // check (native speaker)
+    push_ios_1: 'Safari-র নিচে Share বোতাম চাপুন।', // check (native speaker)
+    push_ios_2: 'Add to Home Screen চাপুন।', // check (native speaker)
+    push_ios_3: 'হোম স্ক্রিনের নতুন আইকন থেকে অ্যাপ খুলুন।', // check (native speaker)
+    push_ios_4: 'এই স্ক্রিনে ফিরে এসে অ্যালার্ট অনুমতি দিন চাপুন।', // check (native speaker)
+    push_adm_title: 'ফোন অ্যালার্ট', // check (native speaker)
+    push_adm_off: 'ফোন অ্যালার্ট এখনো চালু হয়নি। অ্যাপ আগের মতোই কাজ করবে।', // check (native speaker)
+    push_adm_test: 'টেস্ট নোটিফিকেশন পাঠান', // check (native speaker)
+    push_adm_sent: 'টেস্ট এই ফোনে পাঠানো হয়েছে', // check (native speaker)
+    push_adm_who: 'কার অ্যালার্ট চালু আছে', // check (native speaker)
+    push_on_lbl: 'চালু', // check (native speaker)
+    push_off_lbl: 'বন্ধ', // check (native speaker)
+    tr_accept: 'গ্রহণ করুন', // check (native speaker)
+    tr_acc_pending: 'ড্রাইভারের গ্রহণের অপেক্ষায়', // check (native speaker)
+    tr_acc_ok: 'গ্রহণ করা হয়েছে', // check (native speaker)
+    tr_acc_need: '{t}-এর পিকআপ গ্রহণ করুন', // check (native speaker)
+    tr_drv_card: 'আপনার চালানো পিকআপ', // check (native speaker)
     slow_server: 'সার্ভার উত্তর দিতে দেরি করছে। সংরক্ষিত স্ক্রিন দেখানো হচ্ছে। একটু পরে আবার চেষ্টা করুন।', // check (native speaker)
     l3_title: 'আপনার কাজ তৈরি হচ্ছে', l3_in: 'লগইন হয়েছে', l3_jobs: 'কাজ', l3_scope: 'টাস্ক ও মালামাল', l3_bills: 'বিল', l3_offline: 'সিগন্যাল নেই – ফোনে সেভ করা তথ্য ব্যবহার হচ্ছে',
     tab_serial: '🔢 সিরিয়াল',
