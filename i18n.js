@@ -240,6 +240,7 @@ const FA_I18N = {
     push_adm_test: 'Send test notification',
     push_adm_sent: 'Test sent to this phone',
     push_adm_who: 'Who has alerts on',
+    company_login: 'Company login',
     push_on_lbl: 'On',
     push_off_lbl: 'Off',
     tr_accept: 'Accept',
@@ -571,6 +572,7 @@ const FA_I18N = {
     push_adm_test: 'ടെസ്റ്റ് നോട്ടിഫിക്കേഷൻ അയയ്ക്കുക', // check (native speaker)
     push_adm_sent: 'ടെസ്റ്റ് ഈ ഫോണിലേക്ക് അയച്ചു', // check (native speaker)
     push_adm_who: 'ആർക്കൊക്കെ അലർട്ട് ഓണാണ്', // check (native speaker)
+    company_login: 'കമ്പനി ലോഗിൻ', // check (native speaker)
     push_on_lbl: 'ഓൺ', // check (native speaker)
     push_off_lbl: 'ഓഫ്', // check (native speaker)
     tr_accept: 'സ്വീകരിക്കുക', // check (native speaker)
@@ -902,6 +904,7 @@ const FA_I18N = {
     push_adm_test: 'টেস্ট নোটিফিকেশন পাঠান', // check (native speaker)
     push_adm_sent: 'টেস্ট এই ফোনে পাঠানো হয়েছে', // check (native speaker)
     push_adm_who: 'কার অ্যালার্ট চালু আছে', // check (native speaker)
+    company_login: 'কোম্পানির লগইন', // check (native speaker)
     push_on_lbl: 'চালু', // check (native speaker)
     push_off_lbl: 'বন্ধ', // check (native speaker)
     tr_accept: 'গ্রহণ করুন', // check (native speaker)

@@ -463,16 +463,25 @@ async function faShowLogin(message) {
   else faShowNames(message);
 }
 
+// The same flat person for every user. Only the company login (role exactly 'admin', the "Admin" login,
+// never a person) also carries the small office badge. Not keyed to the name, language or to technician /
+// engineer / admin+tech.
+function faNameAvatar(u) {
+  const co = u && u.role === 'admin';
+  const label = co ? [FA_I18N.en, FA_I18N.ml, FA_I18N.bn].map(t => t.company_login).join(' · ') : '';
+  return '<span class="ic fa-name-av' + (co ? ' fa-name-co' : '') + '"' + (co ? ' role="img" aria-label="' + faE(label) + '"' : ' aria-hidden="true"') + '>' +
+    '<svg viewBox="0 0 48 48"><use href="#ic-' + (co ? 'personAdmin' : 'person') + '"/></svg></span>';
+}
+
 function faShowNames(message) {
   faLangPreview = null;
   const box = document.getElementById('faLogin');
-  const avatar = { ml: '👷', bn: '👷', en: '🛠️' };
   box.innerHTML = '<div class="ip-login-brand"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-logo"/></svg><b>AITEK <span>InstallPro</span></b></div>' +
     '<h2>👋 ' + faE(FA_I18N.en.who) + ' · ' + faE(FA_I18N.ml.who) + ' · ' + faE(FA_I18N.bn.who) + '</h2>' +
     (message ? '<div class="fa-login-msg">' + faE(message) + '</div>' : '') +
     (faUsers.length ? '' : '<div class="fa-login-msg">📶 ' + faE(FA_I18N.en.need_internet_login) + '</div>') +
     '<div class="fa-names">' + faUsers.map((u, i) =>
-      '<button class="fa-name-btn" data-i="' + i + '"><span class="fa-name-av">' + (avatar[u.lang] || '👤') + '</span>' +
+      '<button class="fa-name-btn" data-i="' + i + '">' + faNameAvatar(u) +
       '<span>' + faE(u.name) + '</span></button>').join('') + '</div>';
   box.querySelectorAll('.fa-name-btn').forEach(b => b.onclick = () => faShowPin(faUsers[+b.dataset.i]));
 }
