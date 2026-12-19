@@ -37,8 +37,8 @@ async function dailyLoad() {
 function dailyHeadHtml() {
   const today = bahrainToday();
   return '<div class="dl-head"><button type="button" class="dl-nav" data-d="-1" aria-label="previous day">◀</button>' +
-    '<input type="date" id="dlDate" value="' + faE(dailyDate) + '" max="' + today + '">' +
-    '<button type="button" class="dl-nav" data-d="1"' + (dailyDate >= today ? ' disabled' : '') + ' aria-label="next day">▶</button>' +
+    '<input type="date" id="dlDate" value="' + faE(dailyDate) + '">' +
+    '<button type="button" class="dl-nav" data-d="1" aria-label="next day">▶</button>' +
     (dailyDate !== today ? '<button type="button" class="btn-secondary dl-today">Today</button>' : '') + '</div>';
 }
 
@@ -79,6 +79,7 @@ function dailyRender() {
         (c.absent ? '🚫 absent' : !c.start ? '<span class="car-due">not started</span>' : '') +
         (c.noFinish && r.date !== bahrainToday() ? '<span class="car-due">no Finish</span>' : '') +
         (c.delayMin > 10 ? ' +' + c.delayMin + ' min' + (c.reason ? ' · ' + faE(DAILY_REASON[c.reason] || c.reason) : '') : '') + '</td></tr>').join('') + '</table></div>';
+    if (typeof edJobsHtml === 'function') h += edJobsHtml(p, r.date);
     // Tasks
     if (p.tasks.length) h += '<h4>📋 Tasks</h4><ol class="dl-tasks">' + p.tasks.map(t => '<li class="' + (t.status === 'DONE' ? 'ok' : t.status === 'PROBLEM' ? 'bad' : '') + '">' +
       (t.status === 'DONE' ? '✅' : t.status === 'PROBLEM' ? '❌' : '⬜') + ' <b>' + faE(t.taskNo) + '</b> ' + faE(t.text || '') +

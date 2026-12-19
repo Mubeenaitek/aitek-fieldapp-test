@@ -307,6 +307,87 @@ const FA_I18N = {
     dsp_w_Passengers: 'Who is picked up (Passengers)',
     dsp_w_PickupPlace: 'Pickup place (PickupPlace)',
     dsp_w_LeadMinutes: 'Lead time (LeadMinutes)',
+    ed_edit: 'Edit',
+    ed_cancel_job: 'Cancel job',
+    ed_history: 'History',
+    ed_jobs: 'Jobs',
+    ed_chip_cancelled: 'Cancelled',
+    ed_chip_edited: 'Edited',
+    ed_chip_check: 'Check',
+    ed_job_title: 'Edit job',
+    ed_pickup_title: 'Edit pickup',
+    ed_record_title: 'Edit record',
+    ed_person: 'Person',
+    ed_date: 'Day',
+    ed_start: 'Start time',
+    ed_end: 'End time',
+    ed_tasks: 'Tasks',
+    ed_task_n: 'Task {n}',
+    ed_lang_en: 'English',
+    ed_lang_ml: 'Malayalam',
+    ed_lang_bn: 'Bengali',
+    ed_photo: 'Photo needed',
+    ed_add_person: 'Add a person',
+    ed_none: 'None',
+    ed_was: 'Was: {v}',
+    ed_empty: 'Empty',
+    ed_why: 'Reason for this change',
+    ed_why_over: 'Reason to go on anyway',
+    ed_why_hint: 'At least 5 letters',
+    ed_told: 'Will be told: {names}',
+    ed_told_none: 'Nobody will be told',
+    ed_repend: 'The driver must accept the pickup again',
+    ed_save: 'Save change',
+    ed_checks: 'Problems found',
+    ed_blocked: 'This cannot be saved. Fix the problem first.',
+    ed_nothing: 'Nothing changed yet',
+    ed_locked: 'This record is invoiced or signed. You can still edit it. It will be marked Check.',
+    ed_saving: 'Saving',
+    ed_saved: 'Saved',
+    ed_not_saved: 'Not saved',
+    ed_wait_body: 'No internet. Nothing was changed. Try again when the phone is online.',
+    ed_cal_failed: 'The change is saved, but the calendar was not updated. Check the calendar.',
+    ed_told_done: 'Told: {names}',
+    ed_cancel_q: 'Cancel this job?',
+    ed_cancel_go: 'Cancel job',
+    ed_cancel_keep: 'Keep job',
+    ed_cancel_note: 'The job stays in the list, greyed out. Nothing is deleted.',
+    ed_cancel_done: 'Job cancelled',
+    ed_hist_title: 'History',
+    ed_hist_none: 'No changes yet',
+    ed_hist_by: 'By {name}, {at}',
+    ed_hist_old: 'Old',
+    ed_hist_new: 'New',
+    ed_hist_reason: 'Reason',
+    ed_hist_readonly: 'Read only. Nothing here can be changed.',
+    ed_f_AssignedTo: 'Person',
+    ed_f_Date: 'Day',
+    ed_f_ScheduledStart: 'Start time',
+    ed_f_ScheduledEnd: 'End time',
+    ed_f_Task_EN: 'Task (English)',
+    ed_f_Task_ML: 'Task (Malayalam)',
+    ed_f_Task_BN: 'Task (Bengali)',
+    ed_f_PhotoRequired: 'Photo needed',
+    ed_f_Status: 'Status',
+    ed_f_CrewAdded: 'Person added',
+    ed_f_EDIT_NOT_APPLIED: 'Not saved',
+    ed_f_PickupTime: 'Pickup time',
+    ed_f_PickupPlace: 'Pickup place',
+    ed_f_Driver: 'Driver',
+    ed_f_Passengers: 'Passengers',
+    ed_f_Car: 'Car',
+    ed_f_BringNote: 'Bring list',
+    ed_f_Description: 'Description',
+    ed_f_ProjectID: 'Project',
+    ed_f_Notes: 'Notes',
+    ed_f_Supplier: 'Supplier',
+    ed_f_Summary: 'Summary',
+    ed_f_HoldReason: 'Hold reason',
+    ed_f_StatusNote: 'Status note',
+    ed_f_CustomerRef: 'Customer reference',
+    ed_f_Note: 'Note',
+    ed_f_AdminNote: 'Admin note',
+    ed_rec_petty: 'Petty cash entry',
     push_on_lbl: 'On',
     push_off_lbl: 'Off',
     tr_accept: 'Accept',
@@ -705,6 +786,87 @@ const FA_I18N = {
     dsp_w_Passengers: 'ആരെയാണ് കയറ്റുന്നത് (Passengers)', // check (native speaker)
     dsp_w_PickupPlace: 'പിക്കപ്പ് സ്ഥലം (PickupPlace)', // check (native speaker)
     dsp_w_LeadMinutes: 'മുൻകൂർ സമയം (LeadMinutes)', // check (native speaker)
+    ed_edit: 'തിരുത്തുക', // check (native speaker)
+    ed_cancel_job: 'ജോലി റദ്ദാക്കുക', // check (native speaker)
+    ed_history: 'ചരിത്രം', // check (native speaker)
+    ed_jobs: 'ജോലികൾ', // check (native speaker)
+    ed_chip_cancelled: 'റദ്ദാക്കി', // check (native speaker)
+    ed_chip_edited: 'തിരുത്തി', // check (native speaker)
+    ed_chip_check: 'പരിശോധിക്കുക', // check (native speaker)
+    ed_job_title: 'ജോലി തിരുത്തുക', // check (native speaker)
+    ed_pickup_title: 'പിക്കപ്പ് തിരുത്തുക', // check (native speaker)
+    ed_record_title: 'രേഖ തിരുത്തുക', // check (native speaker)
+    ed_person: 'ആൾ', // check (native speaker)
+    ed_date: 'ദിവസം', // check (native speaker)
+    ed_start: 'തുടങ്ങുന്ന സമയം', // check (native speaker)
+    ed_end: 'അവസാനിക്കുന്ന സമയം', // check (native speaker)
+    ed_tasks: 'ജോലികൾ', // check (native speaker)
+    ed_task_n: 'ജോലി {n}', // check (native speaker)
+    ed_lang_en: 'ഇംഗ്ലീഷ്', // check (native speaker)
+    ed_lang_ml: 'മലയാളം', // check (native speaker)
+    ed_lang_bn: 'ബംഗാളി', // check (native speaker)
+    ed_photo: 'ഫോട്ടോ വേണം', // check (native speaker)
+    ed_add_person: 'ഒരാളെ ചേർക്കുക', // check (native speaker)
+    ed_none: 'ആരുമില്ല', // check (native speaker)
+    ed_was: 'മുമ്പ്: {v}', // check (native speaker)
+    ed_empty: 'ശൂന്യം', // check (native speaker)
+    ed_why: 'ഈ മാറ്റത്തിന്റെ കാരണം', // check (native speaker)
+    ed_why_over: 'എന്നിട്ടും തുടരാനുള്ള കാരണം', // check (native speaker)
+    ed_why_hint: 'കുറഞ്ഞത് 5 അക്ഷരം', // check (native speaker)
+    ed_told: 'അറിയിക്കുന്നത്: {names}', // check (native speaker)
+    ed_told_none: 'ആരെയും അറിയിക്കില്ല', // check (native speaker)
+    ed_repend: 'ഡ്രൈവർ പിക്കപ്പ് വീണ്ടും സ്വീകരിക്കണം', // check (native speaker)
+    ed_save: 'മാറ്റം സേവ് ചെയ്യുക', // check (native speaker)
+    ed_checks: 'പ്രശ്നങ്ങൾ കണ്ടെത്തി', // check (native speaker)
+    ed_blocked: 'ഇത് സേവ് ചെയ്യാനാവില്ല. ആദ്യം പ്രശ്നം പരിഹരിക്കുക.', // check (native speaker)
+    ed_nothing: 'ഇതുവരെ ഒന്നും മാറിയിട്ടില്ല', // check (native speaker)
+    ed_locked: 'ഈ രേഖ ഇൻവോയ്സ് ചെയ്തതോ ഒപ്പിട്ടതോ ആണ്. തിരുത്താം. "പരിശോധിക്കുക" എന്ന് അടയാളപ്പെടുത്തും.', // check (native speaker)
+    ed_saving: 'സേവ് ചെയ്യുന്നു', // check (native speaker)
+    ed_saved: 'സേവ് ചെയ്തു', // check (native speaker)
+    ed_not_saved: 'സേവ് ചെയ്തില്ല', // check (native speaker)
+    ed_wait_body: 'ഇന്റർനെറ്റ് ഇല്ല. ഒന്നും മാറിയിട്ടില്ല. ഓൺലൈൻ ആയ ശേഷം വീണ്ടും ശ്രമിക്കുക.', // check (native speaker)
+    ed_cal_failed: 'മാറ്റം സേവ് ചെയ്തു, പക്ഷേ കലണ്ടർ അപ്ഡേറ്റ് ആയില്ല. കലണ്ടർ പരിശോധിക്കുക.', // check (native speaker)
+    ed_told_done: 'അറിയിച്ചത്: {names}', // check (native speaker)
+    ed_cancel_q: 'ഈ ജോലി റദ്ദാക്കണോ?', // check (native speaker)
+    ed_cancel_go: 'ജോലി റദ്ദാക്കുക', // check (native speaker)
+    ed_cancel_keep: 'ജോലി നിലനിർത്തുക', // check (native speaker)
+    ed_cancel_note: 'ജോലി പട്ടികയിൽ ചാരനിറത്തിൽ തുടരും. ഒന്നും ഇല്ലാതാക്കില്ല.', // check (native speaker)
+    ed_cancel_done: 'ജോലി റദ്ദാക്കി', // check (native speaker)
+    ed_hist_title: 'ചരിത്രം', // check (native speaker)
+    ed_hist_none: 'ഇതുവരെ മാറ്റങ്ങളില്ല', // check (native speaker)
+    ed_hist_by: 'ചെയ്തത് {name}, {at}', // check (native speaker)
+    ed_hist_old: 'പഴയത്', // check (native speaker)
+    ed_hist_new: 'പുതിയത്', // check (native speaker)
+    ed_hist_reason: 'കാരണം', // check (native speaker)
+    ed_hist_readonly: 'വായിക്കാൻ മാത്രം. ഇവിടെ ഒന്നും മാറ്റാനാവില്ല.', // check (native speaker)
+    ed_f_AssignedTo: 'ആൾ', // check (native speaker)
+    ed_f_Date: 'ദിവസം', // check (native speaker)
+    ed_f_ScheduledStart: 'തുടങ്ങുന്ന സമയം', // check (native speaker)
+    ed_f_ScheduledEnd: 'അവസാനിക്കുന്ന സമയം', // check (native speaker)
+    ed_f_Task_EN: 'ജോലി (ഇംഗ്ലീഷ്)', // check (native speaker)
+    ed_f_Task_ML: 'ജോലി (മലയാളം)', // check (native speaker)
+    ed_f_Task_BN: 'ജോലി (ബംഗാളി)', // check (native speaker)
+    ed_f_PhotoRequired: 'ഫോട്ടോ വേണം', // check (native speaker)
+    ed_f_Status: 'സ്ഥിതി', // check (native speaker)
+    ed_f_CrewAdded: 'ചേർത്ത ആൾ', // check (native speaker)
+    ed_f_EDIT_NOT_APPLIED: 'സേവ് ചെയ്തില്ല', // check (native speaker)
+    ed_f_PickupTime: 'പിക്കപ്പ് സമയം', // check (native speaker)
+    ed_f_PickupPlace: 'പിക്കപ്പ് സ്ഥലം', // check (native speaker)
+    ed_f_Driver: 'ഡ്രൈവർ', // check (native speaker)
+    ed_f_Passengers: 'യാത്രക്കാർ', // check (native speaker)
+    ed_f_Car: 'കാർ', // check (native speaker)
+    ed_f_BringNote: 'കൊണ്ടുവരേണ്ടവ', // check (native speaker)
+    ed_f_Description: 'വിവരണം', // check (native speaker)
+    ed_f_ProjectID: 'പ്രോജക്റ്റ്', // check (native speaker)
+    ed_f_Notes: 'കുറിപ്പുകൾ', // check (native speaker)
+    ed_f_Supplier: 'വിതരണക്കാരൻ', // check (native speaker)
+    ed_f_Summary: 'സംഗ്രഹം', // check (native speaker)
+    ed_f_HoldReason: 'തടഞ്ഞുവച്ച കാരണം', // check (native speaker)
+    ed_f_StatusNote: 'സ്ഥിതി കുറിപ്പ്', // check (native speaker)
+    ed_f_CustomerRef: 'ഉപഭോക്തൃ റഫറൻസ്', // check (native speaker)
+    ed_f_Note: 'കുറിപ്പ്', // check (native speaker)
+    ed_f_AdminNote: 'അഡ്മിൻ കുറിപ്പ്', // check (native speaker)
+    ed_rec_petty: 'പെറ്റി ക്യാഷ് എൻട്രി', // check (native speaker)
     push_on_lbl: 'ഓൺ', // check (native speaker)
     push_off_lbl: 'ഓഫ്', // check (native speaker)
     tr_accept: 'സ്വീകരിക്കുക', // check (native speaker)
@@ -1103,6 +1265,87 @@ const FA_I18N = {
     dsp_w_Passengers: 'কাদের তোলা হবে (Passengers)', // check (native speaker)
     dsp_w_PickupPlace: 'পিকআপের জায়গা (PickupPlace)', // check (native speaker)
     dsp_w_LeadMinutes: 'আগাম সময় (LeadMinutes)', // check (native speaker)
+    ed_edit: 'সম্পাদনা', // check (native speaker)
+    ed_cancel_job: 'কাজ বাতিল', // check (native speaker)
+    ed_history: 'ইতিহাস', // check (native speaker)
+    ed_jobs: 'কাজ', // check (native speaker)
+    ed_chip_cancelled: 'বাতিল', // check (native speaker)
+    ed_chip_edited: 'সম্পাদিত', // check (native speaker)
+    ed_chip_check: 'যাচাই', // check (native speaker)
+    ed_job_title: 'কাজ সম্পাদনা', // check (native speaker)
+    ed_pickup_title: 'পিকআপ সম্পাদনা', // check (native speaker)
+    ed_record_title: 'রেকর্ড সম্পাদনা', // check (native speaker)
+    ed_person: 'ব্যক্তি', // check (native speaker)
+    ed_date: 'দিন', // check (native speaker)
+    ed_start: 'শুরুর সময়', // check (native speaker)
+    ed_end: 'শেষের সময়', // check (native speaker)
+    ed_tasks: 'কাজসমূহ', // check (native speaker)
+    ed_task_n: 'কাজ {n}', // check (native speaker)
+    ed_lang_en: 'ইংরেজি', // check (native speaker)
+    ed_lang_ml: 'মালায়ালাম', // check (native speaker)
+    ed_lang_bn: 'বাংলা', // check (native speaker)
+    ed_photo: 'ছবি লাগবে', // check (native speaker)
+    ed_add_person: 'একজনকে যোগ করুন', // check (native speaker)
+    ed_none: 'কেউ না', // check (native speaker)
+    ed_was: 'আগে: {v}', // check (native speaker)
+    ed_empty: 'খালি', // check (native speaker)
+    ed_why: 'এই পরিবর্তনের কারণ', // check (native speaker)
+    ed_why_over: 'তবুও এগোনোর কারণ', // check (native speaker)
+    ed_why_hint: 'কমপক্ষে ৫ অক্ষর', // check (native speaker)
+    ed_told: 'জানানো হবে: {names}', // check (native speaker)
+    ed_told_none: 'কাউকে জানানো হবে না', // check (native speaker)
+    ed_repend: 'ড্রাইভারকে পিকআপ আবার গ্রহণ করতে হবে', // check (native speaker)
+    ed_save: 'পরিবর্তন সেভ করুন', // check (native speaker)
+    ed_checks: 'সমস্যা পাওয়া গেছে', // check (native speaker)
+    ed_blocked: 'এটি সেভ করা যাবে না। আগে সমস্যা ঠিক করুন।', // check (native speaker)
+    ed_nothing: 'এখনও কিছু বদলায়নি', // check (native speaker)
+    ed_locked: 'এই রেকর্ড ইনভয়েস বা সই করা। তবু সম্পাদনা করা যায়। "যাচাই" চিহ্ন পড়বে।', // check (native speaker)
+    ed_saving: 'সেভ হচ্ছে', // check (native speaker)
+    ed_saved: 'সেভ হয়েছে', // check (native speaker)
+    ed_not_saved: 'সেভ হয়নি', // check (native speaker)
+    ed_wait_body: 'ইন্টারনেট নেই। কিছুই বদলায়নি। অনলাইন হলে আবার চেষ্টা করুন।', // check (native speaker)
+    ed_cal_failed: 'পরিবর্তন সেভ হয়েছে, কিন্তু ক্যালেন্ডার আপডেট হয়নি। ক্যালেন্ডার দেখুন।', // check (native speaker)
+    ed_told_done: 'জানানো হয়েছে: {names}', // check (native speaker)
+    ed_cancel_q: 'এই কাজ বাতিল করবেন?', // check (native speaker)
+    ed_cancel_go: 'কাজ বাতিল করুন', // check (native speaker)
+    ed_cancel_keep: 'কাজ রাখুন', // check (native speaker)
+    ed_cancel_note: 'কাজটি তালিকায় ধূসর হয়ে থাকবে। কিছু মোছা হবে না।', // check (native speaker)
+    ed_cancel_done: 'কাজ বাতিল হয়েছে', // check (native speaker)
+    ed_hist_title: 'ইতিহাস', // check (native speaker)
+    ed_hist_none: 'এখনও কোনো পরিবর্তন নেই', // check (native speaker)
+    ed_hist_by: '{name} কর্তৃক, {at}', // check (native speaker)
+    ed_hist_old: 'আগে', // check (native speaker)
+    ed_hist_new: 'এখন', // check (native speaker)
+    ed_hist_reason: 'কারণ', // check (native speaker)
+    ed_hist_readonly: 'শুধু দেখার জন্য। এখানে কিছু বদলানো যায় না।', // check (native speaker)
+    ed_f_AssignedTo: 'ব্যক্তি', // check (native speaker)
+    ed_f_Date: 'দিন', // check (native speaker)
+    ed_f_ScheduledStart: 'শুরুর সময়', // check (native speaker)
+    ed_f_ScheduledEnd: 'শেষের সময়', // check (native speaker)
+    ed_f_Task_EN: 'কাজ (ইংরেজি)', // check (native speaker)
+    ed_f_Task_ML: 'কাজ (মালায়ালাম)', // check (native speaker)
+    ed_f_Task_BN: 'কাজ (বাংলা)', // check (native speaker)
+    ed_f_PhotoRequired: 'ছবি লাগবে', // check (native speaker)
+    ed_f_Status: 'অবস্থা', // check (native speaker)
+    ed_f_CrewAdded: 'যোগ করা ব্যক্তি', // check (native speaker)
+    ed_f_EDIT_NOT_APPLIED: 'সেভ হয়নি', // check (native speaker)
+    ed_f_PickupTime: 'পিকআপের সময়', // check (native speaker)
+    ed_f_PickupPlace: 'পিকআপের জায়গা', // check (native speaker)
+    ed_f_Driver: 'ড্রাইভার', // check (native speaker)
+    ed_f_Passengers: 'যাত্রী', // check (native speaker)
+    ed_f_Car: 'গাড়ি', // check (native speaker)
+    ed_f_BringNote: 'আনার তালিকা', // check (native speaker)
+    ed_f_Description: 'বিবরণ', // check (native speaker)
+    ed_f_ProjectID: 'প্রকল্প', // check (native speaker)
+    ed_f_Notes: 'নোট', // check (native speaker)
+    ed_f_Supplier: 'সরবরাহকারী', // check (native speaker)
+    ed_f_Summary: 'সারসংক্ষেপ', // check (native speaker)
+    ed_f_HoldReason: 'আটকে রাখার কারণ', // check (native speaker)
+    ed_f_StatusNote: 'অবস্থার নোট', // check (native speaker)
+    ed_f_CustomerRef: 'গ্রাহকের রেফারেন্স', // check (native speaker)
+    ed_f_Note: 'নোট', // check (native speaker)
+    ed_f_AdminNote: 'অ্যাডমিন নোট', // check (native speaker)
+    ed_rec_petty: 'পেটি ক্যাশ এন্ট্রি', // check (native speaker)
     push_on_lbl: 'চালু', // check (native speaker)
     push_off_lbl: 'বন্ধ', // check (native speaker)
     tr_accept: 'গ্রহণ করুন', // check (native speaker)

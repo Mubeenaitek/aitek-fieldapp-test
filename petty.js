@@ -237,7 +237,8 @@ function pettyRecentHtml() {
     total: (parseFloat(r.payload.total) || 0) / (r.payload.currency === 'SAR' ? fuelRate() : 1), projectId: r.projectId, warnings: [],
     error: r.error
   })).concat(((pettySum && pettySum.recent) || []).map(x => ({
-    status: 'saved', day: x.day, icon: PETTY_GROUP_ICON[x.group] || '💰', total: x.total, projectId: x.projectId, warnings: x.warnings || []
+    status: 'saved', day: x.day, icon: PETTY_GROUP_ICON[x.group] || '💰', total: x.total, projectId: x.projectId, warnings: x.warnings || [],
+    pettyId: x.pettyId || ''
   })));
   if (!rows.length) return '';
   return '<div class="pt-recent"><h4>🕘 ' + faE(faT('recent')) + '</h4>' + rows.slice(0, 10).map(r =>
@@ -245,7 +246,8 @@ function pettyRecentHtml() {
     '<span class="pt-rec-ico">' + r.icon + '</span>' +
     '<span class="pt-rec-main"><b>' + pettyFmt(r.total) + '</b> <small>' + faE(String(r.day || '').split('-').reverse().join('-')) + ' · ' + faE(r.projectId || '') + '</small>' +
     (r.warnings.length ? '<span class="pt-rec-warn">⚠️ ' + r.warnings.map(w => faE(faT('w_' + w))).join(' · ') + '</span>' : '') +
-    (r.status === 'failed' && r.error ? '<span class="pt-rec-warn">❌ ' + faE(r.error) + '</span>' : '') + '</span></div>').join('') + '</div>';
+    (r.status === 'failed' && r.error ? '<span class="pt-rec-warn">❌ ' + faE(r.error) + '</span>' : '') + '</span>' +
+    (faIsAdmin() && r.pettyId && typeof edBtn === 'function' ? edBtn('pet', 'note', faT('ed_edit'), 'data-id="' + faE(r.pettyId) + '"') + edBtn('hist', 'doc', faT('ed_history'), 'data-table="PettyCash_Entries" data-id="' + faE(r.pettyId) + '"') : '') + '</div>').join('') + '</div>';
 }
 
 function pettyAdminHtml() {

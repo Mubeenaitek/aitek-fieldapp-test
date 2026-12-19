@@ -394,6 +394,7 @@ function trRenderAdmin() {
   trAdm.rows.forEach(r => {
     if (r.date !== day) { day = r.date; h += '<div class="tr-daylabel">' + E(day === bahrainToday() ? T('tr_today') + ' · ' + day : day) + '</div>'; }
     h += trRowHtml(r, true);
+    if (r.edited || r.check) h += '<div class="ed-btns ed-pk">' + (typeof edChips === 'function' ? edChips(r) : '') + (typeof edBtn === 'function' ? edBtn('hist', 'doc', T('ed_history'), 'data-table="Transport" data-id="' + E(r.transportId) + '"') : '') + '</div>';
     if (!r.cancelled) h += '<div class="tr-btns" data-tid="' + E(r.transportId) + '"><button type="button" class="fa-big tr-a" data-a="edit">' + faIco('note') + '<span>' + E(T('tr_edit')) + '</span></button>' +
       '<button type="button" class="fa-big tr-a" data-a="cancel">' + faIco('cancel') + '<span>' + E(T('tr_cancel_pick')) + '</span></button></div>';
   });
@@ -421,6 +422,7 @@ async function trCancel(row) {
 
 // New / edit pickup. Place: AITEK Store, Accommodation or free text.
 function trForm(row) {
+  if (row && typeof edPickupOpen === 'function') return edPickupOpen(row, () => trLoadAdmin());
   const E = faE, T = faT;
   const people = (typeof faUsers !== 'undefined' ? faUsers : []).filter(u => u.role !== 'admin');
   const names = people.map(u => u.name);
