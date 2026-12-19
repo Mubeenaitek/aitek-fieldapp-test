@@ -1759,7 +1759,7 @@ async function faRenderAdminPanel() {
   const techs = faUsers.filter(u => u.role !== 'admin');
   let goLive = [];
   try { const g = await callAPI('fa_admin_golive'); if (g && g.success) goLive = g.alerts; } catch (e) { /* offline */ }
-  el.innerHTML = faGoLiveHtml(goLive) + '<div id="faSetupQ"></div>' +
+  el.innerHTML = faGoLiveHtml(goLive) + '<div id="faSetupQ"></div><div id="faDispatchQ"></div>' +
     '<h3>🧪 Backend</h3>' +
     '<p>Now using: <b>' + faE(LOCAL_API_OVERRIDE ? 'LOCAL TEST (dev/server.js)' : env) + '</b></p>' +
     '<p class="hint">This is the phone-test copy: it only works on the TEST Sheet and TEST Drive folder.</p>' +
@@ -1872,6 +1872,7 @@ async function faRenderAdminPanel() {
   faScopeAdminInit();
   faProjOpenAdminInit();
   faSetupQLoad();
+  if (typeof dispatchLoad === 'function') dispatchLoad();
   rcAdminLoad();
   scanAdminBind();
   if (typeof wkAdminInit === 'function') wkAdminInit();

@@ -241,6 +241,72 @@ const FA_I18N = {
     push_adm_sent: 'Test sent to this phone',
     push_adm_who: 'Who has alerts on',
     company_login: 'Company login',
+    dsp_title: 'Dispatch',
+    dsp_empty: 'No dispatch requests. Ask Claude to queue one.',
+    dsp_load_fail: 'Could not load the dispatch requests. Try again.',
+    dsp_recent: 'Recently decided',
+    dsp_s_PENDING: 'Pending',
+    dsp_s_APPROVED: 'Approved',
+    dsp_s_REJECTED: 'Rejected',
+    dsp_s_FAILED: 'Failed',
+    dsp_problems: '{n} problems',
+    dsp_site: 'Site arrival',
+    dsp_pickup: 'Pickup',
+    dsp_lead: 'Lead time',
+    dsp_min: '{n} min',
+    dsp_driver: 'Driver',
+    dsp_car: 'Car',
+    dsp_passengers: 'Picked up',
+    dsp_crew: 'Crew',
+    dsp_for: 'Customer visit',
+    dsp_tasks: 'Tasks',
+    dsp_photo: 'Photo needed',
+    dsp_bring: 'Bring list',
+    dsp_admin_only: 'Admin only',
+    dsp_contact: 'Customer contact',
+    dsp_access: 'Site access',
+    dsp_checks: 'Problems found',
+    dsp_no_checks: 'No problems found',
+    dsp_why: 'Reason to go on anyway',
+    dsp_why_hint: 'At least 5 letters',
+    dsp_blocked: 'This request cannot be approved. Fix the problem in the Sheet first.',
+    dsp_approve: 'Approve',
+    dsp_reject: 'Reject',
+    dsp_rej_why: 'Reason for rejecting',
+    dsp_rej_go: 'Reject this request',
+    dsp_rej_note: 'Nothing was made and nobody was told.',
+    dsp_sending: 'Sending',
+    dsp_sent: 'Approved',
+    dsp_made_jobs: 'Jobs made: {n}',
+    dsp_made_pickup: 'Pickup {id}',
+    dsp_sent_pickup: 'Pickup at {t}. The driver must accept it.',
+    dsp_sent_nopickup: 'No pickup was needed.',
+    dsp_not_sent: 'Not approved',
+    dsp_part: 'Only part of it was made',
+    dsp_pickup_not: 'Not made: the pickup',
+    dsp_part_next: 'Nothing was deleted. Make the pickup by hand in Transport.',
+    dsp_wait_body: 'Nothing was approved. Try again when there is signal.',
+    dsp_by: 'Decided by {name}',
+    dsp_c_ON_LEAVE: '{who} on approved leave on {date}',
+    dsp_c_FRIDAY: '{date} is a Friday, the weekly day off',
+    dsp_c_HOLIDAY: '{date} is a holiday: {name}',
+    dsp_c_CLASH: '{who} already has a job or a pickup around that time',
+    dsp_c_NOT_ON_CREW: 'Warning: {who} not on the project crew list',
+    dsp_c_BAD_PERSON: '{who} is not an active technician',
+    dsp_c_BAD_PROJECT: 'Project {project} is missing or closed',
+    dsp_c_BAD_ROW: 'The request is missing or has an unreadable value in: {what}',
+    dsp_c_LEAD_RANGE: 'Lead time is {lead} min. It should be {min} to {max} min',
+    dsp_place: 'Pickup place',
+    dsp_w_JobDate: 'Day (JobDate)',
+    dsp_w_TaskText: 'Tasks (TaskText)',
+    dsp_w_Crew: 'Crew',
+    dsp_w_PhotoTasks: 'Photo task numbers (PhotoTasks)',
+    dsp_w_SiteArrival: 'Site arrival time (SiteArrival)',
+    dsp_w_PickupTime: 'Pickup time (PickupTime)',
+    dsp_w_Driver: 'Driver',
+    dsp_w_Passengers: 'Who is picked up (Passengers)',
+    dsp_w_PickupPlace: 'Pickup place (PickupPlace)',
+    dsp_w_LeadMinutes: 'Lead time (LeadMinutes)',
     push_on_lbl: 'On',
     push_off_lbl: 'Off',
     tr_accept: 'Accept',
@@ -573,6 +639,72 @@ const FA_I18N = {
     push_adm_sent: 'ടെസ്റ്റ് ഈ ഫോണിലേക്ക് അയച്ചു', // check (native speaker)
     push_adm_who: 'ആർക്കൊക്കെ അലർട്ട് ഓണാണ്', // check (native speaker)
     company_login: 'കമ്പനി ലോഗിൻ', // check (native speaker)
+    dsp_title: 'ഡിസ്പാച്ച്', // check (native speaker)
+    dsp_empty: 'ഡിസ്പാച്ച് അഭ്യർത്ഥനകൾ ഒന്നുമില്ല. ഒന്ന് ക്യൂവിൽ ഇടാൻ Claude-നോട് പറയുക.', // check (native speaker)
+    dsp_load_fail: 'ഡിസ്പാച്ച് അഭ്യർത്ഥനകൾ ലോഡ് ചെയ്യാനായില്ല. വീണ്ടും ശ്രമിക്കുക.', // check (native speaker)
+    dsp_recent: 'അടുത്തിടെ തീരുമാനിച്ചവ', // check (native speaker)
+    dsp_s_PENDING: 'കാത്തിരിക്കുന്നു', // check (native speaker)
+    dsp_s_APPROVED: 'അംഗീകരിച്ചു', // check (native speaker)
+    dsp_s_REJECTED: 'നിരസിച്ചു', // check (native speaker)
+    dsp_s_FAILED: 'പരാജയപ്പെട്ടു', // check (native speaker)
+    dsp_problems: '{n} പ്രശ്നങ്ങൾ', // check (native speaker)
+    dsp_site: 'സൈറ്റിൽ എത്തുന്നത്', // check (native speaker)
+    dsp_pickup: 'പിക്കപ്പ്', // check (native speaker)
+    dsp_lead: 'മുൻകൂർ സമയം', // check (native speaker)
+    dsp_min: '{n} മിനിറ്റ്', // check (native speaker)
+    dsp_driver: 'ഡ്രൈവർ', // check (native speaker)
+    dsp_car: 'കാർ', // check (native speaker)
+    dsp_passengers: 'കൂടെ കയറുന്നവർ', // check (native speaker)
+    dsp_crew: 'ക്രൂ', // check (native speaker)
+    dsp_for: 'കസ്റ്റമർ സന്ദർശനം', // check (native speaker)
+    dsp_tasks: 'ജോലികൾ', // check (native speaker)
+    dsp_photo: 'ഫോട്ടോ വേണം', // check (native speaker)
+    dsp_bring: 'കൊണ്ടുപോകേണ്ടവ', // check (native speaker)
+    dsp_admin_only: 'അഡ്മിന് മാത്രം', // check (native speaker)
+    dsp_contact: 'കസ്റ്റമർ കോൺടാക്റ്റ്', // check (native speaker)
+    dsp_access: 'സൈറ്റ് പ്രവേശനം', // check (native speaker)
+    dsp_checks: 'കണ്ടെത്തിയ പ്രശ്നങ്ങൾ', // check (native speaker)
+    dsp_no_checks: 'പ്രശ്നങ്ങളൊന്നുമില്ല', // check (native speaker)
+    dsp_why: 'എന്നിട്ടും തുടരാനുള്ള കാരണം', // check (native speaker)
+    dsp_why_hint: 'കുറഞ്ഞത് 5 അക്ഷരം', // check (native speaker)
+    dsp_blocked: 'ഇത് അംഗീകരിക്കാനാവില്ല. ആദ്യം ഷീറ്റിലെ പ്രശ്നം തിരുത്തുക.', // check (native speaker)
+    dsp_approve: 'അംഗീകരിക്കുക', // check (native speaker)
+    dsp_reject: 'നിരസിക്കുക', // check (native speaker)
+    dsp_rej_why: 'നിരസിക്കാനുള്ള കാരണം', // check (native speaker)
+    dsp_rej_go: 'ഈ അഭ്യർത്ഥന നിരസിക്കുക', // check (native speaker)
+    dsp_rej_note: 'ഒന്നും ഉണ്ടാക്കിയില്ല, ആരെയും അറിയിച്ചില്ല.', // check (native speaker)
+    dsp_sending: 'അയയ്ക്കുന്നു', // check (native speaker)
+    dsp_sent: 'അംഗീകരിച്ചു', // check (native speaker)
+    dsp_made_jobs: 'ഉണ്ടാക്കിയ ജോലികൾ: {n}', // check (native speaker)
+    dsp_made_pickup: 'പിക്കപ്പ് {id}', // check (native speaker)
+    dsp_sent_pickup: 'പിക്കപ്പ് {t}-ന്. ഡ്രൈവർ അത് സ്വീകരിക്കണം.', // check (native speaker)
+    dsp_sent_nopickup: 'പിക്കപ്പ് ആവശ്യമില്ലായിരുന്നു.', // check (native speaker)
+    dsp_not_sent: 'അംഗീകരിച്ചില്ല', // check (native speaker)
+    dsp_part: 'ഒരു ഭാഗം മാത്രം ഉണ്ടാക്കി', // check (native speaker)
+    dsp_pickup_not: 'ഉണ്ടാക്കിയില്ല: പിക്കപ്പ്', // check (native speaker)
+    dsp_part_next: 'ഒന്നും ഇല്ലാതാക്കിയിട്ടില്ല. പിക്കപ്പ് ട്രാൻസ്പോർട്ടിൽ സ്വയം ഉണ്ടാക്കുക.', // check (native speaker)
+    dsp_wait_body: 'ഒന്നും അംഗീകരിച്ചില്ല. സിഗ്നൽ കിട്ടുമ്പോൾ വീണ്ടും ശ്രമിക്കുക.', // check (native speaker)
+    dsp_by: '{name} വഴി', // check (native speaker)
+    dsp_c_ON_LEAVE: '{who} {date}-ന് അംഗീകൃത അവധിയിലാണ്', // check (native speaker)
+    dsp_c_FRIDAY: '{date} വെള്ളിയാഴ്ച, പ്രതിവാര അവധി', // check (native speaker)
+    dsp_c_HOLIDAY: '{date} അവധി ദിവസമാണ്: {name}', // check (native speaker)
+    dsp_c_CLASH: '{who}-ന് ആ സമയത്ത് ഇതിനകം ജോലിയോ പിക്കപ്പോ ഉണ്ട്', // check (native speaker)
+    dsp_c_NOT_ON_CREW: 'മുന്നറിയിപ്പ്: {who} പ്രോജക്റ്റ് ക്രൂ ലിസ്റ്റിൽ ഇല്ല', // check (native speaker)
+    dsp_c_BAD_PERSON: '{who} സജീവ ടെക്നീഷ്യൻ അല്ല', // check (native speaker)
+    dsp_c_BAD_PROJECT: 'പ്രോജക്റ്റ് {project} ഇല്ല അല്ലെങ്കിൽ അടച്ചു', // check (native speaker)
+    dsp_c_BAD_ROW: 'അഭ്യർത്ഥന അപൂർണ്ണമാണ് അല്ലെങ്കിൽ തെറ്റായ മൂല്യമുണ്ട്: {what}', // check (native speaker)
+    dsp_c_LEAD_RANGE: 'മുൻകൂർ സമയം {lead} മിനിറ്റ്. അത് {min} മുതൽ {max} മിനിറ്റ് വരെ ആയിരിക്കണം', // check (native speaker)
+    dsp_place: 'പിക്കപ്പ് സ്ഥലം', // check (native speaker)
+    dsp_w_JobDate: 'ദിവസം (JobDate)', // check (native speaker)
+    dsp_w_TaskText: 'ജോലികൾ (TaskText)', // check (native speaker)
+    dsp_w_Crew: 'ക്രൂ (Crew)', // check (native speaker)
+    dsp_w_PhotoTasks: 'ഫോട്ടോ ജോലി നമ്പറുകൾ (PhotoTasks)', // check (native speaker)
+    dsp_w_SiteArrival: 'സൈറ്റിൽ എത്തുന്ന സമയം (SiteArrival)', // check (native speaker)
+    dsp_w_PickupTime: 'പിക്കപ്പ് സമയം (PickupTime)', // check (native speaker)
+    dsp_w_Driver: 'ഡ്രൈവർ (Driver)', // check (native speaker)
+    dsp_w_Passengers: 'ആരെയാണ് കയറ്റുന്നത് (Passengers)', // check (native speaker)
+    dsp_w_PickupPlace: 'പിക്കപ്പ് സ്ഥലം (PickupPlace)', // check (native speaker)
+    dsp_w_LeadMinutes: 'മുൻകൂർ സമയം (LeadMinutes)', // check (native speaker)
     push_on_lbl: 'ഓൺ', // check (native speaker)
     push_off_lbl: 'ഓഫ്', // check (native speaker)
     tr_accept: 'സ്വീകരിക്കുക', // check (native speaker)
@@ -905,6 +1037,72 @@ const FA_I18N = {
     push_adm_sent: 'টেস্ট এই ফোনে পাঠানো হয়েছে', // check (native speaker)
     push_adm_who: 'কার অ্যালার্ট চালু আছে', // check (native speaker)
     company_login: 'কোম্পানির লগইন', // check (native speaker)
+    dsp_title: 'ডিসপ্যাচ', // check (native speaker)
+    dsp_empty: 'কোনো ডিসপ্যাচ অনুরোধ নেই। একটি সারিতে রাখতে Claude-কে বলুন।', // check (native speaker)
+    dsp_load_fail: 'ডিসপ্যাচ অনুরোধ লোড করা যায়নি। আবার চেষ্টা করুন।', // check (native speaker)
+    dsp_recent: 'সম্প্রতি সিদ্ধান্ত হয়েছে', // check (native speaker)
+    dsp_s_PENDING: 'অপেক্ষায়', // check (native speaker)
+    dsp_s_APPROVED: 'অনুমোদিত', // check (native speaker)
+    dsp_s_REJECTED: 'প্রত্যাখ্যাত', // check (native speaker)
+    dsp_s_FAILED: 'ব্যর্থ', // check (native speaker)
+    dsp_problems: '{n}টি সমস্যা', // check (native speaker)
+    dsp_site: 'সাইটে পৌঁছানো', // check (native speaker)
+    dsp_pickup: 'পিকআপ', // check (native speaker)
+    dsp_lead: 'আগাম সময়', // check (native speaker)
+    dsp_min: '{n} মিনিট', // check (native speaker)
+    dsp_driver: 'ড্রাইভার', // check (native speaker)
+    dsp_car: 'গাড়ি', // check (native speaker)
+    dsp_passengers: 'যাদের তোলা হবে', // check (native speaker)
+    dsp_crew: 'ক্রু', // check (native speaker)
+    dsp_for: 'কাস্টমার ভিজিট', // check (native speaker)
+    dsp_tasks: 'কাজ', // check (native speaker)
+    dsp_photo: 'ছবি দরকার', // check (native speaker)
+    dsp_bring: 'নিয়ে যেতে হবে', // check (native speaker)
+    dsp_admin_only: 'শুধু অ্যাডমিন', // check (native speaker)
+    dsp_contact: 'কাস্টমারের যোগাযোগ', // check (native speaker)
+    dsp_access: 'সাইটে প্রবেশ', // check (native speaker)
+    dsp_checks: 'পাওয়া সমস্যা', // check (native speaker)
+    dsp_no_checks: 'কোনো সমস্যা পাওয়া যায়নি', // check (native speaker)
+    dsp_why: 'তবুও এগোনোর কারণ', // check (native speaker)
+    dsp_why_hint: 'কমপক্ষে ৫টি অক্ষর', // check (native speaker)
+    dsp_blocked: 'এটি অনুমোদন করা যাবে না। আগে শিটের সমস্যাটি ঠিক করুন।', // check (native speaker)
+    dsp_approve: 'অনুমোদন করুন', // check (native speaker)
+    dsp_reject: 'প্রত্যাখ্যান করুন', // check (native speaker)
+    dsp_rej_why: 'প্রত্যাখ্যানের কারণ', // check (native speaker)
+    dsp_rej_go: 'এই অনুরোধ প্রত্যাখ্যান করুন', // check (native speaker)
+    dsp_rej_note: 'কিছু তৈরি হয়নি এবং কাউকে জানানো হয়নি।', // check (native speaker)
+    dsp_sending: 'পাঠানো হচ্ছে', // check (native speaker)
+    dsp_sent: 'অনুমোদিত হয়েছে', // check (native speaker)
+    dsp_made_jobs: 'তৈরি কাজ: {n}', // check (native speaker)
+    dsp_made_pickup: 'পিকআপ {id}', // check (native speaker)
+    dsp_sent_pickup: 'পিকআপ {t}-এ। ড্রাইভারকে এটি গ্রহণ করতে হবে।', // check (native speaker)
+    dsp_sent_nopickup: 'পিকআপের দরকার ছিল না।', // check (native speaker)
+    dsp_not_sent: 'অনুমোদন হয়নি', // check (native speaker)
+    dsp_part: 'শুধু একটি অংশ তৈরি হয়েছে', // check (native speaker)
+    dsp_pickup_not: 'তৈরি হয়নি: পিকআপ', // check (native speaker)
+    dsp_part_next: 'কিছু মুছে ফেলা হয়নি। ট্রান্সপোর্টে নিজে পিকআপ তৈরি করুন।', // check (native speaker)
+    dsp_wait_body: 'কিছু অনুমোদন হয়নি। সিগন্যাল পেলে আবার চেষ্টা করুন।', // check (native speaker)
+    dsp_by: '{name} দ্বারা', // check (native speaker)
+    dsp_c_ON_LEAVE: '{who} {date} তারিখে অনুমোদিত ছুটিতে', // check (native speaker)
+    dsp_c_FRIDAY: '{date} শুক্রবার, সাপ্তাহিক ছুটি', // check (native speaker)
+    dsp_c_HOLIDAY: '{date} ছুটির দিন: {name}', // check (native speaker)
+    dsp_c_CLASH: '{who}-এর ওই সময়ে আগে থেকেই কাজ বা পিকআপ আছে', // check (native speaker)
+    dsp_c_NOT_ON_CREW: 'সতর্কতা: {who} প্রজেক্টের ক্রু তালিকায় নেই', // check (native speaker)
+    dsp_c_BAD_PERSON: '{who} সক্রিয় টেকনিশিয়ান নন', // check (native speaker)
+    dsp_c_BAD_PROJECT: 'প্রজেক্ট {project} নেই বা বন্ধ', // check (native speaker)
+    dsp_c_BAD_ROW: 'অনুরোধ অসম্পূর্ণ বা ভুল মান আছে: {what}', // check (native speaker)
+    dsp_c_LEAD_RANGE: 'আগাম সময় {lead} মিনিট। এটি {min} থেকে {max} মিনিট হওয়া উচিত', // check (native speaker)
+    dsp_place: 'পিকআপের জায়গা', // check (native speaker)
+    dsp_w_JobDate: 'দিন (JobDate)', // check (native speaker)
+    dsp_w_TaskText: 'কাজ (TaskText)', // check (native speaker)
+    dsp_w_Crew: 'ক্রু (Crew)', // check (native speaker)
+    dsp_w_PhotoTasks: 'ছবির কাজের নম্বর (PhotoTasks)', // check (native speaker)
+    dsp_w_SiteArrival: 'সাইটে পৌঁছানোর সময় (SiteArrival)', // check (native speaker)
+    dsp_w_PickupTime: 'পিকআপের সময় (PickupTime)', // check (native speaker)
+    dsp_w_Driver: 'ড্রাইভার (Driver)', // check (native speaker)
+    dsp_w_Passengers: 'কাদের তোলা হবে (Passengers)', // check (native speaker)
+    dsp_w_PickupPlace: 'পিকআপের জায়গা (PickupPlace)', // check (native speaker)
+    dsp_w_LeadMinutes: 'আগাম সময় (LeadMinutes)', // check (native speaker)
     push_on_lbl: 'চালু', // check (native speaker)
     push_off_lbl: 'বন্ধ', // check (native speaker)
     tr_accept: 'গ্রহণ করুন', // check (native speaker)
