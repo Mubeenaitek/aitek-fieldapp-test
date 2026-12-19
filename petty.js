@@ -66,6 +66,9 @@ function pettyShow() {
 }
 
 async function pettyLoad() {
+  try { await pettyLoad_(); } finally { if (typeof faLoadDone === 'function') faLoadDone('bills'); }
+}
+async function pettyLoad_() {
   if (pettyLoading || !navigator.onLine) return;
   pettyLoading = true;
   try {

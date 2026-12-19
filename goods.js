@@ -94,12 +94,25 @@ function goodsSuppliers() {
   return ((typeof dropdownData !== 'undefined' && dropdownData && dropdownData.suppliers) || []).map(s => s.name).filter(Boolean).sort();
 }
 
+// Board 1H: three main tiles (Receive, Deliver, Return from site) plus a "More" tile (faulty return, move, stock) = a row of four.
+const GOODS_MAIN = ['grn', 'dn', 'site'];
+let goodsMoreOpen = false;
+function goodsModesHtml(st) {
+  const tile = m => '<button type="button" class="g-mode' + (st.mode === m.k ? ' on' : '') + '" data-mode="' + m.k + '">' +
+    '<span class="g-mode-ico">' + m.icon + '</span><span>' + faE(faT('g_' + m.k)) + '</span></button>';
+  const main = GOODS_MAIN.map(k => GOODS_MODES.find(m => m.k === k)).filter(Boolean);
+  const rest = GOODS_MODES.filter(m => GOODS_MAIN.indexOf(m.k) < 0);
+  const open = goodsMoreOpen || rest.some(m => m.k === st.mode);
+  return '<div class="g-modes">' + main.map(tile).join('') +
+    '<button type="button" class="g-more-btn' + (open ? ' on' : '') + '" aria-expanded="' + open + '"><span class="g-mode-ico">' + faIco('add') + '</span><span>' + faE(faT('more')) + '</span></button>' +
+    (open ? '<div class="g-more-row">' + rest.map(tile).join('') + '</div>' : '') + '</div>';
+}
+
 function goodsRender() {
   const el = document.getElementById('goodsApp');
   if (!el || !faSession) return;
   const st = goodsState;
-  let h = (faIsAdmin() ? goodsPendingHtml() + retRmaHtml() : '') + '<div class="g-modes">' + GOODS_MODES.map(m => '<button type="button" class="g-mode' + (st.mode === m.k ? ' on' : '') + '" data-mode="' + m.k + '">' +
-    '<span class="g-mode-ico">' + m.icon + '</span><span>' + faE(faT('g_' + m.k)) + '</span></button>').join('') + '</div>';
+  let h = (faIsAdmin() ? goodsPendingHtml() + retRmaHtml() : '') + goodsModesHtml(st);
   if (st.mode === 'stock') h += goodsStockHtml();
   else if (st.mode === 'site') h += retFormHtml() + retListHtml();
   else h += goodsFormHtml();
@@ -215,7 +228,7 @@ function goodsRecentHtml() {
     return '<div class="pt-rec"><span class="pt-rec-st">' + (FA_STATUS_ICON[r.status] || '') + '</span><span class="pt-rec-ico">' + (GOODS_TYPE_ICON[p.type] || '📦') + '</span>' +
       '<span class="pt-rec-main"><b>' + faE(r.docNo || '…') + '</b> <small>' + faE(where) + ' · ' + (p.lines || []).length + ' ' + faE(faT('g_items_n')) + '</small>' +
       ((r.warnings || []).length ? '<span class="pt-rec-warn">⚠️ ' + r.warnings.map(w => faE(faT('gw_' + w))).join(' · ') + '</span>' : '') +
-      (r.status === 'failed' && r.error ? '<span class="pt-rec-warn">❌ ' + faE(r.error) + '</span>' : '') + '</span></div>';
+      (r.status === 'failed' && r.error ? '<span class="pt-rec-warn">❌ ' + faE(r.code ? faErrMsg({ code: r.code }) : r.error) + '</span>' : '') + '</span></div>';
   }).join('') + '</div>';
 }
 
@@ -353,6 +366,7 @@ function goodsPickItem(i) {
 // ---------------- Events ----------------
 function goodsBind(el) {
   const st = goodsState;
+  el.querySelectorAll('.g-more-btn').forEach(b => b.onclick = () => { goodsMoreOpen = !goodsMoreOpen; goodsRender(); });
   el.querySelectorAll('.g-mode').forEach(b => b.onclick = () => {
     const mode = b.dataset.mode;
     goodsMsgText = '';

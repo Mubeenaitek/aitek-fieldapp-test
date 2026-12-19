@@ -11,8 +11,7 @@ body.fa-logged-out #tabNav,
 body.fa-logged-out main,
 body.fa-logged-out .fa-statusbar { display: none !important; }
 
-/* TEST backend: impossible to miss */
-body.fa-env-test header { box-shadow: 0 0 0 4px #ff9500, 0 12px 40px rgba(0,0,0,0.10); }
+/* TEST backend: small label inside the header bar (no ring, see theme.css) */
 .fa-env-badge {
   display: inline-block; background: #ff9500; color: #fff; font-weight: 700;
   padding: 2px 10px; border-radius: 999px; font-size: 13px;

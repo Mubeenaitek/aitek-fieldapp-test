@@ -1,0 +1,136 @@
+// AITEK InstallPro - what the phone says when the server refuses something.
+// One plain sentence per server error code, in English, Malayalam and Bengali.
+// Raw server text is never shown: callAPI (script.js) swaps it for the sentence below.
+// Format: CODE: [English, Malayalam, Bengali, fix]. "fix" names the button the
+// submit sheet can offer: photo | scan | start | login | pick (or '' for none).
+// The Malayalam and Bengali wording must be checked by a native speaker before go-live.
+// A test (dev/test-backend.js) fails if the server has a code that is missing here.
+const FA_ERRS = {
+  // --- Not allowed / login ---
+  FORBIDDEN: ['This is not allowed for you', 'ഇത് നിങ്ങൾക്ക് അനുവദിച്ചിട്ടില്ല', 'এটি আপনার জন্য অনুমোদিত নয়', ''],
+  AUTH: ['Please log in again', 'ദയവായി വീണ്ടും ലോഗിൻ ചെയ്യുക', 'অনুগ্রহ করে আবার লগইন করুন', 'login'],
+  BAD_PIN: ['PIN must be 4 digits', 'PIN 4 അക്കം ആയിരിക്കണം', 'PIN ৪ সংখ্যার হতে হবে', ''],
+  NO_PIN: ['No PIN yet. Ask the office.', 'PIN ഇല്ല. ഓഫീസിനോട് ചോദിക്കുക', 'এখনো PIN নেই। অফিসকে বলুন', ''],
+  LOCKED: ['Too many wrong PINs. Wait a few minutes', 'തെറ്റായ PIN കൂടുതൽ ആയി. കുറച്ച് മിനിറ്റ് കാത്തിരിക്കുക', 'ভুল PIN অনেকবার হয়েছে। কিছুক্ষণ অপেক্ষা করুন', ''],
+  PROJECT_DENIED: ['This project is not on your list', 'ഈ പ്രോജക്റ്റ് നിങ്ങളുടെ ലിസ്റ്റിൽ ഇല്ല', 'এই প্রজেক্ট আপনার তালিকায় নেই', 'pick'],
+  PROJECT_CLOSED: ['This project is closed', 'ഈ പ്രോജക്റ്റ് അടച്ചു', 'এই প্রজেক্ট বন্ধ', 'pick'],
+  ON_LEAVE: ['You are on approved leave that day', 'ആ ദിവസം നിങ്ങൾ അനുവദിച്ച ലീവിലാണ്', 'ওই দিন আপনি অনুমোদিত ছুটিতে আছেন', ''],
+  // --- Something to fill in or choose ---
+  NEED_PROJECT: ['Choose the project', 'പ്രോജക്റ്റ് തിരഞ്ഞെടുക്കുക', 'প্রজেক্ট বেছে নিন', 'pick'],
+  NEED_REASON: ['Say why', 'കാരണം പറയുക', 'কারণ বলুন', ''],
+  NEED_NOTE: ['Say or write what it was', 'എന്തായിരുന്നു എന്ന് പറയുക അല്ലെങ്കിൽ എഴുതുക', 'কী ছিল বলুন বা লিখুন', ''],
+  NEED_TEXT: ['Write the customer, site or project number', 'ഉപഭോക്താവ്, സൈറ്റ് അല്ലെങ്കിൽ പ്രോജക്റ്റ് നമ്പർ എഴുതുക', 'গ্রাহক, সাইট বা প্রজেক্ট নম্বর লিখুন', ''],
+  NEED_STATUS: ['Pick the status', 'സ്റ്റാറ്റസ് തിരഞ്ഞെടുക്കുക', 'স্ট্যাটাস বেছে নিন', ''],
+  NEED_DATE: ['Pick the day(s)', 'ദിവസം തിരഞ്ഞെടുക്കുക', 'দিন বেছে নিন', ''],
+  NEED_CAR: ['Pick the car', 'കാർ തിരഞ്ഞെടുക്കുക', 'গাড়ি বেছে নিন', ''],
+  NEED_ODO: ['Enter the odometer (km)', 'ഓഡോമീറ്റർ (km) എഴുതുക', 'ওডোমিটার (km) লিখুন', ''],
+  NEED_ITEM: ['Say what the item is', 'സാധനം എന്താണെന്ന് പറയുക', 'জিনিসটি কী বলুন', ''],
+  NEED_ITEMS: ['Add at least one item', 'ഒരു സാധനമെങ്കിലും ചേർക്കുക', 'অন্তত একটি জিনিস যোগ করুন', ''],
+  NEED_CODE: ['Type the item code', 'സാധനത്തിന്റെ കോഡ് എഴുതുക', 'জিনিসের কোড লিখুন', ''],
+  NEED_UNIT: ['Add the unit (pcs, m, box)', 'യൂണിറ്റ് ചേർക്കുക (pcs, m, box)', 'একক যোগ করুন (pcs, m, box)', ''],
+  NEED_SUPPLIER: ['Choose the supplier', 'സപ്ലയറെ തിരഞ്ഞെടുക്കുക', 'সরবরাহকারী বেছে নিন', ''],
+  NEED_BILLNO: ['Type the bill number', 'ബിൽ നമ്പർ എഴുതുക', 'বিল নম্বর লিখুন', ''],
+  NEED_TOTAL: ['Type the bill total', 'ബില്ലിന്റെ ആകെ തുക എഴുതുക', 'বিলের মোট লিখুন', ''],
+  NEED_PAYMENT: ['Say how the bill was paid', 'ബിൽ എങ്ങനെ അടച്ചു എന്ന് പറയുക', 'বিল কীভাবে দেওয়া হয়েছে বলুন', ''],
+  NEED_FROM: ['Choose where it comes from', 'എവിടെ നിന്നാണ് എന്ന് തിരഞ്ഞെടുക്കുക', 'কোথা থেকে আসছে বেছে নিন', ''],
+  NEED_TO: ['Choose where it goes', 'എവിടേക്ക് പോകുന്നു എന്ന് തിരഞ്ഞെടുക്കുക', 'কোথায় যাবে বেছে নিন', ''],
+  NEED_FROM_TO: ['Choose from where and to where', 'എവിടെ നിന്ന്, എവിടേക്ക് എന്ന് തിരഞ്ഞെടുക്കുക', 'কোথা থেকে ও কোথায় বেছে নিন', ''],
+  NEED_GOES_TO: ['Choose where the goods go', 'സാധനങ്ങൾ എവിടേക്ക് പോകുന്നു എന്ന് തിരഞ്ഞെടുക്കുക', 'জিনিস কোথায় যাবে বেছে নিন', ''],
+  NEED_FROM_PROJECT: ['Choose the old project', 'പഴയ പ്രോജക്റ്റ് തിരഞ്ഞെടുക്കുക', 'পুরনো প্রজেক্ট বেছে নিন', 'pick'],
+  NEED_DN: ['Choose the delivery note', 'ഡെലിവറി നോട്ട് തിരഞ്ഞെടുക്കുക', 'ডেলিভারি নোট বেছে নিন', ''],
+  NEED_CONDITION: ['Say the condition of each line', 'ഓരോ വരിയുടെയും അവസ്ഥ പറയുക', 'প্রতিটি লাইনের অবস্থা বলুন', ''],
+  NEED_NAME: ['Name and company are needed', 'പേരും കമ്പനിയും വേണം', 'নাম ও কোম্পানি দরকার', ''],
+  NEED_NUMBER: ['Type the full CPR or mobile number', 'പൂർണ്ണ CPR അല്ലെങ്കിൽ മൊബൈൽ നമ്പർ എഴുതുക', 'পুরো CPR বা মোবাইল নম্বর লিখুন', ''],
+  NEED_WORKERS: ['Tick at least one worker', 'ഒരു തൊഴിലാളിയെങ്കിലും ടിക്ക് ചെയ്യുക', 'অন্তত একজন কর্মী টিক দিন', ''],
+  NEED_CUSTOMER: ['Customer name and designation are needed', 'ഉപഭോക്താവിന്റെ പേരും പദവിയും വേണം', 'গ্রাহকের নাম ও পদবি দরকার', ''],
+  NEED_MOBILE: ['Customer mobile number is needed', 'ഉപഭോക്താവിന്റെ മൊബൈൽ നമ്പർ വേണം', 'গ্রাহকের মোবাইল নম্বর দরকার', ''],
+  NEED_REF: ['Say who confirmed it, and how', 'ആര് എങ്ങനെ സ്ഥിരീകരിച്ചു എന്ന് പറയുക', 'কে কীভাবে নিশ্চিত করেছে বলুন', ''],
+  NEED_PENDING: ['Add what is still pending', 'ബാക്കിയുള്ളത് ചേർക്കുക', 'যা বাকি আছে তা যোগ করুন', ''],
+  NEED_PENDING_TEXT: ['Write what the pending item is', 'ബാക്കിയുള്ള കാര്യം എന്താണെന്ന് എഴുതുക', 'বাকি কাজটি কী লিখুন', ''],
+  NEED_WAITING: ['Say what the pending item is waiting for', 'ബാക്കിയുള്ളത് എന്തിനായി കാത്തിരിക്കുന്നു എന്ന് പറയുക', 'বাকি কাজটি কীসের অপেক্ষায় বলুন', ''],
+  // --- Photos and signatures ---
+  NEED_PHOTO: ['Take a photo', 'ഫോട്ടോ എടുക്കുക', 'ছবি তুলুন', 'photo'],
+  NEED_RECEIPT: ['Take a photo of the receipt', 'രസീതിന്റെ ഫോട്ടോ എടുക്കുക', 'রসিদের ছবি তুলুন', 'photo'],
+  NEED_CPR_PHOTO: ['Take a photo of the CPR (front)', 'CPR-ന്റെ (മുൻവശം) ഫോട്ടോ എടുക്കുക', 'CPR-এর (সামনের দিক) ছবি তুলুন', 'photo'],
+  NEED_SIGNATURE: ['The customer must sign', 'ഉപഭോക്താവ് ഒപ്പിടണം', 'গ্রাহককে সই করতে হবে', ''],
+  NEED_SIGN: ['The customer must sign (or say why not)', 'ഉപഭോക്താവ് ഒപ്പിടണം (ഇല്ലെങ്കിൽ കാരണം പറയുക)', 'গ্রাহককে সই করতে হবে (না হলে কারণ বলুন)', ''],
+  NEED_AITEK_SIGN: ['Sign for AITEK', 'AITEK-ന് വേണ്ടി ഒപ്പിടുക', 'AITEK-এর পক্ষে সই করুন', ''],
+  BAD_SIGNATURE: ['The signature could not be read – sign again', 'ഒപ്പ് വായിക്കാൻ കഴിഞ്ഞില്ല – വീണ്ടും ഒപ്പിടുക', 'সই পড়া যায়নি – আবার সই করুন', ''],
+  TOO_MANY_PHOTOS: ['Too many photos waiting – send them in smaller parts', 'ഫോട്ടോകൾ വളരെ കൂടുതൽ – ചെറിയ ഭാഗങ്ങളായി അയക്കുക', 'অনেক ছবি অপেক্ষায় – ছোট ভাগে পাঠান', ''],
+  // --- Something is wrong with what was typed or picked ---
+  BAD_PROJECT: ['Project not found', 'പ്രോജക്റ്റ് കണ്ടെത്തിയില്ല', 'প্রজেক্ট পাওয়া যায়নি', 'pick'],
+  BAD_QTY: ['Quantity must be more than 0', 'എണ്ണം 0-ൽ കൂടുതൽ ആയിരിക്കണം', 'সংখ্যা ০-এর বেশি হতে হবে', ''],
+  BAD_AMOUNT: ['Check the amount', 'തുക പരിശോധിക്കുക', 'টাকার পরিমাণ দেখুন', ''],
+  BAD_PRICE: ['Check the price', 'വില പരിശോധിക്കുക', 'দাম দেখুন', ''],
+  BAD_DATE: ['Check the date', 'തീയതി പരിശോധിക്കുക', 'তারিখ দেখুন', ''],
+  BAD_RANGE: ['The last day is before the first day', 'അവസാന ദിവസം ആദ്യ ദിവസത്തിന് മുമ്പാണ്', 'শেষ দিন প্রথম দিনের আগে', ''],
+  BAD_REASON: ['Pick a reason', 'കാരണം തിരഞ്ഞെടുക്കുക', 'কারণ বেছে নিন', ''],
+  BAD_PERSON: ['Pick the person', 'ആളെ തിരഞ്ഞെടുക്കുക', 'ব্যক্তিকে বেছে নিন', ''],
+  BAD_CATEGORY: ['Pick what it was for', 'എന്തിനായിരുന്നു എന്ന് തിരഞ്ഞെടുക്കുക', 'কীসের জন্য ছিল বেছে নিন', ''],
+  BAD_TYPE: ['Choose the type', 'തരം തിരഞ്ഞെടുക്കുക', 'ধরন বেছে নিন', ''],
+  BAD_STATE: ['Choose one of the options', 'ഒരു ഓപ്ഷൻ തിരഞ്ഞെടുക്കുക', 'একটি অপশন বেছে নিন', ''],
+  BAD_KIND: ['This report is not used for this project', 'ഈ റിപ്പോർട്ട് ഈ പ്രോജക്റ്റിന് ഉപയോഗിക്കുന്നില്ല', 'এই রিপোর্ট এই প্রজেক্টে ব্যবহার হয় না', ''],
+  BAD_ITEMS: ['Check the item lines', 'സാധനങ്ങളുടെ വരികൾ പരിശോധിക്കുക', 'জিনিসের লাইনগুলো দেখুন', ''],
+  BAD_REQUEST: ['Check the lines and try again', 'വരികൾ പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക', 'লাইনগুলো দেখে আবার চেষ্টা করুন', ''],
+  BAD_MAC: ['Check the MAC address', 'MAC വിലാസം പരിശോധിക്കുക', 'MAC ঠিকানা দেখুন', 'scan'],
+  UNKNOWN_CODE: ['This item code is not in the list', 'ഈ സാധനത്തിന്റെ കോഡ് ലിസ്റ്റിൽ ഇല്ല', 'এই জিনিসের কোড তালিকায় নেই', ''],
+  CODE_NOT_FOUND: ['This item code is not in the list', 'ഈ സാധനത്തിന്റെ കോഡ് ലിസ്റ്റിൽ ഇല്ല', 'এই জিনিসের কোড তালিকায় নেই', ''],
+  NOT_IN_LIST: ['This item is not in the project list any more', 'ഈ സാധനം ഇപ്പോൾ പ്രോജക്റ്റ് ലിസ്റ്റിൽ ഇല്ല', 'এই জিনিস আর প্রজেক্ট তালিকায় নেই', ''],
+  SAME_PLACE: ['From and to are the same place', 'എവിടെ നിന്നും എവിടേക്കും ഒരേ സ്ഥലമാണ്', 'কোথা থেকে আর কোথায় একই জায়গা', ''],
+  FROM_NOT_YOURS: ['Deliver from the Store, a company car or your own stock', 'സ്റ്റോർ, കമ്പനി കാർ അല്ലെങ്കിൽ നിങ്ങളുടെ സ്വന്തം സ്റ്റോക്കിൽ നിന്ന് നൽകുക', 'স্টোর, কোম্পানির গাড়ি বা নিজের স্টক থেকে দিন', ''],
+  TO_NOT_YOURS: ['Return to the Store, a company car or yourself', 'സ്റ്റോർ, കമ്പനി കാർ അല്ലെങ്കിൽ നിങ്ങൾക്ക് തന്നെ തിരികെ നൽകുക', 'স্টোর, কোম্পানির গাড়ি বা নিজের কাছে ফেরত দিন', ''],
+  TOO_MANY: ['More than what is left to return', 'തിരികെ നൽകാൻ ബാക്കിയുള്ളതിലും കൂടുതലാണ്', 'ফেরত দেওয়ার বাকির চেয়ে বেশি', ''],
+  TOO_LONG: ['Too many days at once', 'ഒരേസമയം വളരെ കൂടുതൽ ദിവസം', 'একসাথে অনেক দিন', ''],
+  TOO_OLD: ['Too far back – ask the admin', 'വളരെ പഴയതാണ് – അഡ്മിനോട് ചോദിക്കുക', 'অনেক আগের – অ্যাডমিনকে বলুন', ''],
+  // --- Serial numbers ---
+  SERIAL_COUNT: ['The serial numbers and the quantity do not match', 'സീരിയൽ നമ്പറുകളും എണ്ണവും ഒത്തുവരുന്നില്ല', 'সিরিয়াল নম্বর আর সংখ্যা মিলছে না', 'scan'],
+  SERIAL_DUP: ['This serial number is already recorded', 'ഈ സീരിയൽ നമ്പർ മുമ്പേ രേഖപ്പെടുത്തിയതാണ്', 'এই সিরিয়াল নম্বর আগেই লেখা আছে', 'scan'],
+  MAC_DUP: ['This MAC address is already recorded', 'ഈ MAC വിലാസം മുമ്പേ രേഖപ്പെടുത്തിയതാണ്', 'এই MAC ঠিকানা আগেই লেখা আছে', 'scan'],
+  SERIAL_UNKNOWN: ['This serial number is not known', 'ഈ സീരിയൽ നമ്പർ അറിയില്ല', 'এই সিরিয়াল নম্বর চেনা নেই', 'scan'],
+  SERIAL_ELSEWHERE: ['This serial number is somewhere else', 'ഈ സീരിയൽ നമ്പർ മറ്റൊരിടത്താണ്', 'এই সিরিয়াল নম্বর অন্য জায়গায় আছে', 'scan'],
+  SERIAL_NOT_AVAILABLE: ['This serial number is not available here', 'ഈ സീരിയൽ നമ്പർ ഇവിടെ ലഭ്യമല്ല', 'এই সিরিয়াল নম্বর এখানে নেই', 'scan'],
+  SERIAL_NOT_DELIVERED: ['This serial number was not delivered to the site', 'ഈ സീരിയൽ നമ്പർ സൈറ്റിൽ എത്തിച്ചിട്ടില്ല', 'এই সিরিয়াল নম্বর সাইটে পৌঁছানো হয়নি', 'scan'],
+  SERIAL_NOT_ON_DN: ['This serial number is not on that delivery note', 'ഈ സീരിയൽ നമ്പർ ആ ഡെലിവറി നോട്ടിൽ ഇല്ല', 'এই সিরিয়াল নম্বর ওই ডেলিভারি নোটে নেই', 'scan'],
+  SERIAL_OTHER_DN: ['This serial number is on a different delivery note', 'ഈ സീരിയൽ നമ്പർ മറ്റൊരു ഡെലിവറി നോട്ടിലാണ്', 'এই সিরিয়াল নম্বর অন্য ডেলিভারি নোটে আছে', 'scan'],
+  NOT_ON_DN: ['This line is not on that delivery note', 'ഈ വരി ആ ഡെലിവറി നോട്ടിൽ ഇല്ല', 'এই লাইন ওই ডেলিভারি নোটে নেই', ''],
+  DUP_BILL: ['This bill is already recorded', 'ഈ ബിൽ മുമ്പേ രേഖപ്പെടുത്തിയതാണ്', 'এই বিল আগেই লেখা আছে', ''],
+  // --- Already done / not found / nothing to do ---
+  ALREADY: ['This is already done', 'ഇത് ഇതിനകം ചെയ്തതാണ്', 'এটি আগেই করা হয়েছে', ''],
+  DECIDED: ['Already decided', 'ഇത് മുമ്പേ തീരുമാനിച്ചതാണ്', 'এটি আগেই সিদ্ধান্ত হয়ে গেছে', ''],
+  NOT_PENDING: ['Already decided', 'ഇത് മുമ്പേ തീരുമാനിച്ചതാണ്', 'এটি আগেই সিদ্ধান্ত হয়ে গেছে', ''],
+  CLOSED: ['Already closed', 'ഇത് ഇതിനകം അടച്ചു', 'এটি আগেই বন্ধ হয়েছে', ''],
+  NOT_FAILED: ['Already read', 'ഇത് ഇതിനകം വായിച്ചു', 'এটি আগেই পড়া হয়েছে', ''],
+  NOT_FOUND: ['Not found', 'കണ്ടെത്തിയില്ല', 'পাওয়া যায়নি', ''],
+  NOTHING: ['Nothing to save', 'സേവ് ചെയ്യാൻ ഒന്നുമില്ല', 'সেভ করার কিছু নেই', ''],
+  NOT_DONE: ['Not translated yet', 'ഇതുവരെ വിവർത്തനം ചെയ്തിട്ടില്ല', 'এখনো অনুবাদ হয়নি', ''],
+  OVERLAP: ['You already asked for leave on these days', 'ഈ ദിവസങ്ങളിൽ നിങ്ങൾ ഇതിനകം ലീവ് ചോദിച്ചിട്ടുണ്ട്', 'এই দিনগুলোতে আপনি আগেই ছুটি চেয়েছেন', ''],
+  NO_PDF: ['All lines were refused – there is no PDF', 'എല്ലാ വരികളും നിരസിച്ചു – PDF ഇല്ല', 'সব লাইন বাতিল – PDF নেই', ''],
+  ADMIN_NO_PETTY: ['Admin pays for AITEK – nothing to claim', 'അഡ്മിൻ AITEK-ന് വേണ്ടി പണം നൽകുന്നു – ക്ലെയിം ചെയ്യാനില്ല', 'অ্যাডমিন AITEK-এর হয়ে দেয় – ক্লেইম করার কিছু নেই', ''],
+  USE_GRN: ['Materials: record the bill in Goods, Receive first', 'സാധനങ്ങൾ: ആദ്യം Goods, Receive-ൽ ബിൽ രേഖപ്പെടുത്തുക', 'জিনিস: আগে Goods, Receive-এ বিল লিখুন', ''],
+  SETUP_FAILED: ['The set-up did not finish – tell the admin', 'സെറ്റ്-അപ്പ് പൂർത്തിയായില്ല – അഡ്മിനോട് പറയുക', 'সেট-আপ শেষ হয়নি – অ্যাডমিনকে বলুন', ''],
+  // --- Not from the server: the phone's own cases ---
+  NOT_STARTED: ['Press Start first', 'ആദ്യം Start അമർത്തുക', 'আগে Start চাপুন', 'start'],
+  NETWORK: ['No signal. It is saved on the phone and will send by itself', 'സിഗ്നൽ ഇല്ല. ഫോണിൽ സേവ് ആയി, തനിയെ അയക്കും', 'সিগন্যাল নেই। ফোনে সেভ আছে, নিজে থেকে পাঠানো হবে', ''],
+  ERROR: ['Something went wrong. Nothing is lost – tell the admin', 'എന്തോ പിശക് പറ്റി. ഒന്നും നഷ്ടപ്പെട്ടിട്ടില്ല – അഡ്മിനോട് പറയുക', 'কিছু একটা ভুল হয়েছে। কিছু হারায়নি – অ্যাডমিনকে বলুন', '']
+};
+
+// Put the sentences into the same table every label uses (key err_CODE).
+(function () {
+  const langs = ['en', 'ml', 'bn'];
+  Object.keys(FA_ERRS).forEach(code => langs.forEach((l, i) => { FA_I18N[l]['err_' + code] = FA_ERRS[code][i]; }));
+})();
+
+// The plain sentence for a server answer { success:false, code }. Unknown codes
+// get the "something went wrong" sentence; the raw server text is never returned.
+function faErrMsg(res) {
+  const code = res && res.code;
+  const key = 'err_' + (code && FA_ERRS[code] ? code : 'ERROR');
+  const table = FA_I18N[(typeof faLang === 'function' && faLang()) || 'en'] || FA_I18N.en;
+  return table[key] || FA_I18N.en[key];
+}
+
+// Which fix button belongs to this answer (photo | scan | start | login | pick), or ''.
+function faErrFix(res) {
+  const code = res && res.code;
+  return code && FA_ERRS[code] ? FA_ERRS[code][3] : '';
+}

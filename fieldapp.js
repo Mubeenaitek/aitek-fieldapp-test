@@ -172,7 +172,9 @@ async function faEnqueue(payload, action) {
   faRenderQueueChip();
   faRenderToday();
   faToast(navigator.onLine ? '⏳ ' + faT('sending') : '📴 ' + faT('offline'), navigator.onLine ? '' : 'warn');
+  if (typeof faSubmitWatch === 'function') faSubmitWatch(rec);   // submit.js: show the F2 sheet when the answer comes
   faProcessQueue();
+  if (!navigator.onLine && typeof faSubmitOutcome === 'function') faSubmitOutcome(rec, 'wait');
   return rec;
 }
 
@@ -194,6 +196,7 @@ async function faProcessQueue() {
         r.lastError = String(err && err.message || err);
         await FAQ.put(r);
         changed = true;
+        if (typeof faSubmitOutcome === 'function') faSubmitOutcome(r, 'wait');
         break;
       }
       if (res && res.success) {
@@ -206,13 +209,17 @@ async function faProcessQueue() {
         await FAQ.put(r);
         changed = true;
         savedNow++;
+        if (typeof faSubmitOutcome === 'function') faSubmitOutcome(r, 'ok');
       } else if (res && res.code === 'AUTH') {
+        if (typeof faSubmitOutcome === 'function') faSubmitOutcome(r, 'auth');
         break; // login expired - keep waiting until they log in again
       } else {
         r.status = 'failed';
-        r.error = (res && res.error) || 'Error';
+        r.error = (res && res.error) || faErrMsg(res);
+        r.code = (res && res.code) || 'ERROR';
         await FAQ.put(r);
         changed = true;
+        if (typeof faSubmitOutcome === 'function') faSubmitOutcome(r, 'bad');
       }
     }
     // Saved items are only kept for 2 days (for the ✅ marks on the card).
@@ -252,7 +259,7 @@ async function faShowQueue() {
     return '<div class="fa-q-row" data-id="' + faE(r.clientId) + '">' +
       '<span class="fa-q-icon">' + (r.status === 'failed' ? '❌' : '⏳') + '</span>' +
       '<span class="fa-q-text">' + faTypeIcon(r.type, r.kinds) + ' ' + faE(r.projectId || '') + ' · ' + hhmm +
-      (r.error ? '<br><small>' + faE(r.error) + '</small>' : '') + '</span>' +
+      (r.error ? '<br><small>' + faE(r.code ? faErrMsg({ code: r.code }) : r.error) + '</small>' : '') + '</span>' +
       (r.status === 'failed' ? '<button class="fa-q-retry">🔁</button>' : '') +
       '<button class="fa-q-del">🗑️</button></div>';
   }).join('') || '<p class="fa-muted">' + faE(faT('nothing_waiting')) + '</p>';
@@ -433,7 +440,7 @@ function faApplyEnvBadge() {
   const env = LOCAL_API_OVERRIDE ? 'LOCAL TEST' : getAppEnv();
   const badge = document.getElementById('faEnvBadge');
   document.body.classList.toggle('fa-env-test', env !== 'LIVE');
-  if (badge) { badge.textContent = env === 'LIVE' ? '' : '🧪 ' + env; badge.style.display = env === 'LIVE' ? 'none' : ''; }
+  if (badge) { badge.textContent = env === 'LIVE' ? '' : 'TEST'; badge.style.display = env === 'LIVE' ? 'none' : ''; }
 }
 
 async function faShowLogin(message) {
@@ -613,6 +620,7 @@ function faStartApp() {
   faSelectTab(faIsAdmin() ? 'dash' : 'today');
 
   faMyQueue().then(() => { faRenderQueueChip(); faProcessQueue(); });
+  if (typeof faLoadStart === 'function') faLoadStart({ admin: faIsAdmin() });   // loading.js: L3 step list
   faRefreshToday();
   faLoadProjectsForForms();
   if (typeof loadDropdowns === 'function') loadDropdowns(); // old tabs' lists
@@ -719,6 +727,9 @@ function faSelectTab(tab) {
 }
 
 async function faLoadProjectsForForms() {
+  try { await faLoadProjectsForForms_(); } finally { if (typeof faLoadDone === 'function') faLoadDone('scope'); }
+}
+async function faLoadProjectsForForms_() {
   let r = null;
   try { r = await callAPI('fa_projects'); } catch (e) { /* offline: last copy */ }
   const key = faStoreKey('fa_projects_cache');
@@ -843,7 +854,11 @@ function faSyncCustomerFromLegacy(searchInputId, code) {
 // ------------------------------------------------------
 // Today
 // ------------------------------------------------------
+let faTodayTried = false;   // the first load has finished (or failed): stop showing the skeleton
 async function faRefreshToday() {
+  try { await faRefreshToday_(); } finally { faTodayTried = true; if (typeof faLoadDone === 'function') faLoadDone('jobs'); }
+}
+async function faRefreshToday_() {
   const cacheKey = faStoreKey('fa_today_' + (faSession ? faSession.name : '') + (faEveryone() ? '_all' : ''));
   const date = faEveryone() ? (faAdminDate || bahrainToday()) : bahrainToday();
   if (navigator.onLine) {
@@ -860,6 +875,7 @@ async function faRefreshToday() {
     // A cached screen from another day is not today's job list.
     if (faTodayData && faTodayData.date !== date) faTodayData = { date, jobs: [], events: [], projects: faTodayData.projects || [] };
   }
+  faTodayTried = true;
   faRenderToday();
   if (!faEveryone()) { faLoadMyMonth(); faLoadLeave(); if (typeof srLoadMine === 'function') srLoadMine(); }
 }
@@ -984,6 +1000,7 @@ function faRenderToday() {
   const list = document.getElementById('faTodayList');
   if (!list || !faSession) return;
   if (faEveryone()) return faRenderAdminToday();
+  if (!faTodayData && !faTodayTried && typeof faSkeleton === 'function') { list.innerHTML = faSkeleton(2); return; }
   // Outside workers list (for the 👷 count on each card): load once.
   if (typeof wkLoad === 'function' && !window._wkLoading && faIsTech()) { window._wkLoading = true; wkLoad().then(() => faRenderToday()); }
 

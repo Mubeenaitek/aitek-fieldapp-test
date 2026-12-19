@@ -129,6 +129,9 @@ const FA_I18N = {
     leave_sent: 'Leave request sent', leave_pending: 'Waiting', leave_approved: 'Approved', leave_rejected: 'Not approved', leave_days: 'Leave days',
     pg_items_opt: 'Items bought (optional)', pg_qty: 'Qty', pg_unit: 'Unit', pg_price: 'Price each', pg_sum: 'Items', pg_receipt: 'Receipt',
     pg_need_unit: 'Write the unit of the new item (pcs, m, box…)', w_LINES_DIFF: 'Items total is not the same as the receipt',
+    f2_sent: 'Sent', f2_done: 'Done', f2_ref: 'Saved as {id}', f2_photos: 'Photos: {n}', f2_voices: 'Voice notes: {n}', f2_lines: 'Items: {n}', f2_loc: 'Location saved', f2_saved_plain: 'Saved', f2_next_admin: 'The admin can see it now', f2_next_approval: 'Waiting for the admin to approve', f2_bad_one: 'Not sent · 1 problem', f2_bad_n: 'Not sent · {n} problems', f2_kept: 'Your work is safe on this phone', f2_again: 'Send again', f2_close: 'Close', f2_fix_photo: 'Take photo', f2_fix_taken: 'Photo taken', f2_fix_login: 'Log in', f2_wait: 'Waiting for signal', f2_n_waiting: '{n} waiting', f2_wait_body: 'Saved on the phone. It sends by itself when there is signal.', f2_try: 'Try now', f2_keep: 'Keep working',
+    f2_fix_start: 'Press Start now', f2_fix_started: 'Job started', f2_fix_scan: 'Scan label again', f2_fix_scanned: 'Scanned', f2_fix_pick: 'Choose again', f2_fix_picked: 'Chosen', f2_fix_open: 'Open the screen', f2_fix_line: 'Which item?',
+    l3_title: 'Getting your work ready', l3_in: 'Signed in', l3_jobs: 'Jobs', l3_scope: 'Tasks and scope', l3_bills: 'Bills', l3_offline: 'No signal – using what is saved on this phone',
     tab_serial: '🔢 Serial'
   },
 
@@ -256,6 +259,11 @@ const FA_I18N = {
     leave_sent: 'ലീവ് അപേക്ഷ അയച്ചു', leave_pending: 'കാത്തിരിക്കുന്നു', leave_approved: 'അനുവദിച്ചു', leave_rejected: 'അനുവദിച്ചില്ല', leave_days: 'ലീവ് ദിവസങ്ങൾ',
     pg_items_opt: 'വാങ്ങിയ സാധനങ്ങൾ (വേണമെങ്കിൽ)', pg_qty: 'എണ്ണം', pg_unit: 'യൂണിറ്റ്', pg_price: 'ഒന്നിന്റെ വില', pg_sum: 'സാധനങ്ങൾ', pg_receipt: 'ബിൽ',
     pg_need_unit: 'പുതിയ സാധനത്തിന്റെ യൂണിറ്റ് എഴുതുക (pcs, m, box…)', w_LINES_DIFF: 'സാധനങ്ങളുടെ ആകെ ബില്ലുമായി ഒക്കുന്നില്ല',
+    // check (native speaker): Phase 2 submit sheet
+    f2_sent: 'അയച്ചു', f2_done: 'ശരി', f2_ref: '{id} ആയി സേവ് ചെയ്തു', f2_photos: 'ഫോട്ടോ: {n}', f2_voices: 'വോയ്സ് നോട്ട്: {n}', f2_lines: 'സാധനങ്ങൾ: {n}', f2_loc: 'ലൊക്കേഷൻ സേവ് ചെയ്തു', f2_saved_plain: 'സേവ് ചെയ്തു', f2_next_admin: 'അഡ്മിന് ഇപ്പോൾ കാണാം', f2_next_approval: 'അഡ്മിന്റെ അനുമതിക്കായി കാത്തിരിക്കുന്നു', f2_bad_one: 'അയച്ചില്ല · 1 പ്രശ്നം', f2_bad_n: 'അയച്ചില്ല · {n} പ്രശ്നങ്ങൾ', f2_kept: 'നിങ്ങളുടെ ജോലി ഈ ഫോണിൽ സുരക്ഷിതമാണ്', f2_again: 'വീണ്ടും അയക്കുക', f2_close: 'അടയ്ക്കുക', f2_fix_photo: 'ഫോട്ടോ എടുക്കുക', f2_fix_taken: 'ഫോട്ടോ എടുത്തു', f2_fix_login: 'ലോഗിൻ ചെയ്യുക', f2_wait: 'സിഗ്നലിനായി കാത്തിരിക്കുന്നു', f2_n_waiting: '{n} കാത്തിരിക്കുന്നു', f2_wait_body: 'ഫോണിൽ സേവ് ആയി. സിഗ്നൽ കിട്ടുമ്പോൾ തനിയെ അയക്കും.', f2_try: 'ഇപ്പോൾ ശ്രമിക്കുക', f2_keep: 'ജോലി തുടരുക',
+    f2_fix_start: 'ഇപ്പോൾ Start അമർത്തുക', f2_fix_started: 'ജോലി തുടങ്ങി', f2_fix_scan: 'ലേബൽ വീണ്ടും സ്കാൻ ചെയ്യുക', f2_fix_scanned: 'സ്കാൻ ചെയ്തു', f2_fix_pick: 'വീണ്ടും തിരഞ്ഞെടുക്കുക', f2_fix_picked: 'തിരഞ്ഞെടുത്തു', f2_fix_open: 'സ്ക്രീൻ തുറക്കുക', f2_fix_line: 'ഏത് സാധനം?',
+    // check (native speaker): Phase 2 loading screen
+    l3_title: 'നിങ്ങളുടെ ജോലി ഒരുക്കുന്നു', l3_in: 'ലോഗിൻ ചെയ്തു', l3_jobs: 'ജോലികൾ', l3_scope: 'ടാസ്കുകളും സാധനങ്ങളും', l3_bills: 'ബില്ലുകൾ', l3_offline: 'സിഗ്നൽ ഇല്ല – ഫോണിൽ സേവ് ചെയ്തത് ഉപയോഗിക്കുന്നു',
     tab_serial: '🔢 സീരിയൽ'
   },
 
@@ -383,6 +391,11 @@ const FA_I18N = {
     leave_sent: 'ছুটির আবেদন পাঠানো হয়েছে', leave_pending: 'অপেক্ষায়', leave_approved: 'অনুমোদিত', leave_rejected: 'অনুমোদিত হয়নি', leave_days: 'ছুটির দিন',
     pg_items_opt: 'কেনা মালামাল (ঐচ্ছিক)', pg_qty: 'পরিমাণ', pg_unit: 'একক', pg_price: 'প্রতিটির দাম', pg_sum: 'মালামাল', pg_receipt: 'রসিদ',
     pg_need_unit: 'নতুন মালের একক লিখুন (pcs, m, box…)', w_LINES_DIFF: 'মালামালের মোট রসিদের সাথে মিলছে না',
+    // check (native speaker): Phase 2 submit sheet
+    f2_sent: 'পাঠানো হয়েছে', f2_done: 'ঠিক আছে', f2_ref: '{id} হিসেবে সেভ হয়েছে', f2_photos: 'ছবি: {n}', f2_voices: 'ভয়েস নোট: {n}', f2_lines: 'জিনিস: {n}', f2_loc: 'লোকেশন সেভ হয়েছে', f2_saved_plain: 'সেভ হয়েছে', f2_next_admin: 'অ্যাডমিন এখন দেখতে পারবে', f2_next_approval: 'অ্যাডমিনের অনুমোদনের অপেক্ষায়', f2_bad_one: 'পাঠানো হয়নি · ১টি সমস্যা', f2_bad_n: 'পাঠানো হয়নি · {n}টি সমস্যা', f2_kept: 'আপনার কাজ এই ফোনে নিরাপদ আছে', f2_again: 'আবার পাঠান', f2_close: 'বন্ধ করুন', f2_fix_photo: 'ছবি তুলুন', f2_fix_taken: 'ছবি তোলা হয়েছে', f2_fix_login: 'লগইন করুন', f2_wait: 'সিগন্যালের অপেক্ষায়', f2_n_waiting: '{n}টি অপেক্ষায়', f2_wait_body: 'ফোনে সেভ আছে। সিগন্যাল পেলে নিজে থেকে পাঠানো হবে।', f2_try: 'এখন চেষ্টা করুন', f2_keep: 'কাজ চালিয়ে যান',
+    f2_fix_start: 'এখন Start চাপুন', f2_fix_started: 'কাজ শুরু হয়েছে', f2_fix_scan: 'লেবেল আবার স্ক্যান করুন', f2_fix_scanned: 'স্ক্যান হয়েছে', f2_fix_pick: 'আবার বেছে নিন', f2_fix_picked: 'বেছে নেওয়া হয়েছে', f2_fix_open: 'স্ক্রিন খুলুন', f2_fix_line: 'কোন জিনিস?',
+    // check (native speaker): Phase 2 loading screen
+    l3_title: 'আপনার কাজ তৈরি হচ্ছে', l3_in: 'লগইন হয়েছে', l3_jobs: 'কাজ', l3_scope: 'টাস্ক ও মালামাল', l3_bills: 'বিল', l3_offline: 'সিগন্যাল নেই – ফোনে সেভ করা তথ্য ব্যবহার হচ্ছে',
     tab_serial: '🔢 সিরিয়াল'
   }
 };

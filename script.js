@@ -79,13 +79,27 @@ async function callAPI(action, data = {}) {
   const token = typeof faGetToken === 'function' ? faGetToken() : '';
   if (token) body.token = token;
 
-  const response = await fetch(API_BASE, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(body)
-  });
-  const json = await response.json();
+  let json;
+  try {
+    const response = await fetch(API_BASE, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(body)
+    });
+    json = await response.json();
+  } catch (netErr) {
+    // No signal, or Google sent a page instead of JSON. Say it plainly (errmap.js);
+    // callers still treat a throw as "keep it waiting and try again".
+    const e = new Error(typeof faErrMsg === 'function' ? faErrMsg({ code: 'NETWORK' }) : 'No signal');
+    e.code = 'NETWORK';
+    throw e;
+  }
   if (json && json.code === 'AUTH' && typeof faOnAuthLost === 'function') faOnAuthLost();
+  // Never show the server's own text: keep it as errorRaw, show the plain sentence.
+  if (json && json.success === false && typeof faErrMsg === 'function') {
+    json.errorRaw = json.error;
+    json.error = faErrMsg(json);
+  }
   return json;
 }
 

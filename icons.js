@@ -17,6 +17,11 @@ const FA_ICONS = (() => {
   const wheel = (x, y) => '<circle cx="' + x + '" cy="' + y + '" r="5" fill="' + c.navy + '"/><circle cx="' + x + '" cy="' + y + '" r="2" fill="' + c.silver + '"/>';
   const person = (x, col, s) => { s = s || 1; return '<circle cx="' + x + '" cy="' + (17 * s + (1 - s) * 22) + '" r="' + 6 * s + '" fill="' + c.skin + '"/><path d="M' + (x - 10 * s) + ' 40a' + 10 * s + ' ' + 10 * s + ' 0 0 1 ' + 20 * s + ' 0z" fill="' + col + '"/>'; };
   const box = (x, y, w, h) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="2" fill="' + c.orange + '"/><rect x="' + (x + w / 2 - 3) + '" y="' + y + '" width="6" height="' + h * 0.45 + '" fill="' + c.yellow + '"/>';
+  // 3D carton (isometric): top, left and right faces. Used for Receive / Return / Faulty.
+  const box3 = (tx, ty, k) => '<g transform="translate(' + tx + ' ' + ty + ') scale(' + k + ')"><path d="M24 8l17 9-17 9-17-9z" fill="#F6D29B"/><path d="M7 17l17 9v18L7 35z" fill="#E2A55E"/><path d="M41 17L24 26v18l17-9z" fill="#C98A4B"/><path d="M16 12.5l17 9v6l-5 2.800v-6.100L11 15.500z" fill="' + c.yellow + '" opacity=".9"/></g>';
+  const wheel6 = (x, y) => '<circle cx="' + x + '" cy="' + y + '" r="6" fill="' + c.navy + '"/><circle cx="' + x + '" cy="' + y + '" r="2.500" fill="' + c.silver + '"/>';
+  const lights = (xf, xr, y) => '<rect x="' + xf + '" y="' + y + '" width="3" height="3.500" rx="1" fill="' + c.yellow + '"/><rect x="' + xr + '" y="' + y + '" width="2.500" height="3.500" rx="1" fill="' + c.red + '"/>';
+  const glass = '#8FD3F4';
   return {
     // ---- Today ----
     start: '<circle cx="24" cy="24" r="19" fill="' + c.green + '"/><path d="M19 14.5v19l15-9.5z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>',
@@ -47,14 +52,15 @@ const FA_ICONS = (() => {
     switch: '<rect x="3" y="15" width="42" height="18" rx="3" fill="' + c.deep + '"/><g fill="#fff"><rect x="7" y="20" width="5" height="5" rx="1"/><rect x="14" y="20" width="5" height="5" rx="1"/><rect x="21" y="20" width="5" height="5" rx="1"/><rect x="28" y="20" width="5" height="5" rx="1"/></g><circle cx="39" cy="22" r="2" fill="' + c.green + '"/><path d="M9 28h2M16 28h2M23 28h2M30 28h2" stroke="' + c.yellow + '" stroke-width="1.8"/>',
     cable: '<path d="M6 40c6-12 16 4 20-10s8-14 12-14" fill="none" stroke="' + c.sky + '" stroke-width="4" stroke-linecap="round"/><rect x="33" y="6" width="11" height="14" rx="2" fill="' + c.navy + '" transform="rotate(20 38 13)"/><path d="M36 8l.5 3M38.5 9l.5 3M41 10l.5 3" stroke="' + c.yellow + '" stroke-width="1.5" transform="rotate(20 38 13)"/>',
     // ---- Goods ----
-    receive: box(9, 22, 30, 19) + '<path d="M24 4v14" stroke="' + c.sky + '" stroke-width="5" stroke-linecap="round"/><path d="M16 12l8 8 8-8" fill="none" stroke="' + c.sky + '" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>',
+    receive: box3(6, 14, 0.75) + '<path d="M24 2v11" stroke="' + c.green + '" stroke-width="4.500" stroke-linecap="round"/><path d="M17.500 8.500L24 15l6.500-6.500" fill="none" stroke="' + c.green + '" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/>',
     deliver: '<rect x="3" y="12" width="26" height="20" rx="2" fill="' + c.sky + '"/><path d="M29 18h8l7 8v6H29z" fill="' + c.deep + '"/><path d="M32 20h4l4 5h-8z" fill="' + c.light + '"/><rect x="3" y="31" width="41" height="4" fill="' + c.navy + '"/>' + wheel(12, 36) + wheel(36, 36) + '<path d="M8 18h10M8 23h14" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>',
-    ret: box(17, 22, 26, 19) + '<path d="M28 13H13" stroke="' + c.steel + '" stroke-width="5" stroke-linecap="round"/><path d="M18 6l-7 7 7 7" fill="none" stroke="' + c.steel + '" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 18v16" stroke="' + c.steel + '" stroke-width="5" stroke-linecap="round"/>',
+    ret: box3(6, 14, 0.75) + '<path d="M34 14c0-6-4-9-10-9h-7" fill="none" stroke="' + c.sky + '" stroke-width="4.500" stroke-linecap="round"/><path d="M21 -.5L14.500 5 21 11" fill="none" stroke="' + c.sky + '" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/>',
     scan: '<path d="M6 15V9a3 3 0 0 1 3-3h6M33 6h6a3 3 0 0 1 3 3v6M42 33v6a3 3 0 0 1-3 3h-6M15 42H9a3 3 0 0 1-3-3v-6" fill="none" stroke="' + c.sky + '" stroke-width="4" stroke-linecap="round"/><path d="M13 14v20M17 14v20M22 14v20M25 14v20M30 14v20M35 14v20" stroke="' + c.navy + '" stroke-width="2.5"/><path d="M8 24h32" stroke="' + c.red + '" stroke-width="2.5"/>',
     store: '<path d="M4 18L24 6l20 12v24H4z" fill="' + c.steel + '"/><path d="M4 18L24 6l20 12" fill="none" stroke="' + c.navy + '" stroke-width="3.5" stroke-linejoin="round"/><rect x="10" y="22" width="28" height="20" fill="' + c.paper + '"/>' + box(12, 32, 10, 10) + box(24, 32, 12, 10) + box(17, 23, 11, 9),
-    faulty: box(6, 18, 28, 22) + '<circle cx="36" cy="14" r="10" fill="' + c.red + '"/><path d="M32 10l8 8M40 10l-8 8" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>',
+    faulty: box3(2, 8, 0.8) + '<circle cx="36" cy="13" r="10" fill="' + c.red + '"/><path d="M32 9l8 8M40 9l-8 8" stroke="#fff" stroke-width="3.500" stroke-linecap="round"/>',
     move: box(3, 26, 15, 15) + box(30, 26, 15, 15) + '<path d="M14 14h20" stroke="' + c.sky + '" stroke-width="4" stroke-linecap="round"/><path d="M29 9l6 5-6 5M19 9l-6 5 6 5" fill="none" stroke="' + c.sky + '" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>',
     // ---- Petty ----
+    bill: '<path d="M9 5h26v37l-4.300-3-4.300 3-4.400-3-4.300 3-4.400-3-4.300 3z" fill="#fff" stroke="' + c.steel + '" stroke-width="2.500" stroke-linejoin="round"/><rect x="9" y="5" width="26" height="6" fill="' + c.dorange + '"/><path d="M14 18h16M14 24h16M14 30h9" stroke="' + c.sky + '" stroke-width="2.500" stroke-linecap="round"/><circle cx="35" cy="35" r="9" fill="' + c.yellow + '"/><circle cx="35" cy="35" r="5.500" fill="none" stroke="' + c.orange + '" stroke-width="2"/>',
     materials: '<circle cx="24" cy="24" r="19" fill="' + c.wood + '"/><circle cx="24" cy="24" r="14" fill="' + c.sky + '"/><path d="M13 19a12 12 0 0 1 22 0M11 25a13 13 0 0 0 26 0M14 31a11 11 0 0 0 20 0" fill="none" stroke="' + c.deep + '" stroke-width="2"/><circle cx="24" cy="24" r="6" fill="' + c.dwood + '"/><circle cx="24" cy="24" r="2.5" fill="' + c.navy + '"/><path d="M38 30c5 2 6 8 4 12" fill="none" stroke="' + c.sky + '" stroke-width="3" stroke-linecap="round"/>',
     tools: '<path d="M11 37L31 17" stroke="' + c.silver + '" stroke-width="6" stroke-linecap="round"/><path d="M28 9a8 8 0 0 0 11 11l-4-1-3-3-1-4z" fill="' + c.silver + '" stroke="' + c.steel + '" stroke-width="2" stroke-linejoin="round"/><path d="M34 34L18 18" stroke="' + c.steel + '" stroke-width="3" stroke-linecap="round"/><rect x="31" y="31" width="8" height="14" rx="3" fill="' + c.orange + '" transform="rotate(-45 35 38)"/><path d="M14 14l-4-4" stroke="' + c.steel + '" stroke-width="2.5" stroke-linecap="round"/>',
     taxi: '<rect x="18" y="8" width="12" height="6" rx="2" fill="' + c.navy + '"/><path d="M5 30l4-11a4 4 0 0 1 4-3h22a4 4 0 0 1 4 3l4 11v7H5z" fill="' + c.yellow + '"/><path d="M12 25l3-7h18l3 7z" fill="' + c.light + '"/><rect x="5" y="30" width="38" height="3" fill="' + c.navy + '" opacity=".25"/>' + wheel(13, 37) + wheel(35, 37),
@@ -65,13 +71,13 @@ const FA_ICONS = (() => {
     card: '<rect x="4" y="11" width="40" height="27" rx="4" fill="' + c.deep + '"/><rect x="4" y="17" width="40" height="5" fill="' + c.navy + '"/><rect x="9" y="27" width="8" height="6" rx="1" fill="' + c.yellow + '"/><path d="M22 31h14" stroke="' + c.light + '" stroke-width="2.5" stroke-linecap="round"/>',
     bank: '<path d="M4 18L24 7l20 11z" fill="' + c.navy + '"/><g fill="' + c.steel + '"><rect x="9" y="20" width="5" height="16"/><rect x="18" y="20" width="5" height="16"/><rect x="26" y="20" width="5" height="16"/><rect x="34" y="20" width="5" height="16"/></g><rect x="5" y="37" width="38" height="5" rx="1" fill="' + c.navy + '"/>',
     // ---- Car (side view, facing right) ----
-    sedan: '<path d="M3 31v-3a3 3 0 0 1 2-3l8-2 6-7h12l7 7 5 1a3 3 0 0 1 2 3v4z" fill="' + c.deep + '"/><path d="M15 23l5-5h5v5zM27 18h3l5 5h-8z" fill="' + c.light + '"/><rect x="3" y="31" width="42" height="3" rx="1" fill="' + c.navy + '"/>' + wheel(13, 34) + wheel(36, 34) + '<rect x="42" y="27" width="3" height="2" fill="' + c.yellow + '"/>',
-    suv: '<path d="M3 33V21a3 3 0 0 1 3-3l5-6h22l6 6h3a3 3 0 0 1 3 3v12z" fill="' + c.steel + '"/><path d="M12 18l3-4h7v4zM25 14h7l4 4H25z" fill="' + c.light + '"/><rect x="11" y="9" width="24" height="2" rx="1" fill="' + c.navy + '"/><rect x="3" y="31" width="42" height="3" rx="1" fill="' + c.navy + '"/>' + wheel(13, 35) + wheel(35, 35) + '<rect x="42" y="23" width="3" height="3" fill="' + c.yellow + '"/>',
-    mpv: '<path d="M3 33V17a5 5 0 0 1 5-5h24l8 8 3 1a3 3 0 0 1 2 3v9z" fill="' + c.sky + '"/><path d="M7 15h7v6H7zM16 15h7v6h-7zM25 15h6l5 6H25z" fill="' + c.light + '"/><rect x="3" y="31" width="42" height="3" rx="1" fill="' + c.navy + '"/>' + wheel(12, 35) + wheel(36, 35) + '<rect x="42" y="25" width="3" height="2" fill="' + c.yellow + '"/>',
-    pickup: '<path d="M3 23h21v10H3z" fill="#fff" stroke="' + c.dorange + '" stroke-width="2"/><path d="M24 33V15a3 3 0 0 1 3-3h7l6 8 3 1a2 2 0 0 1 2 2v10z" fill="' + c.orange + '"/><path d="M28 15h5l4 6h-9z" fill="' + c.light + '"/><rect x="3" y="31" width="42" height="3" rx="1" fill="' + c.navy + '"/>' + wheel(12, 35) + wheel(36, 35),
-    van: '<path d="M3 33V12a3 3 0 0 1 3-3h26a3 3 0 0 1 3 2l5 9 3 1a2 2 0 0 1 2 2v10z" fill="#fff" stroke="' + c.steel + '" stroke-width="2"/><path d="M34 12l4 8h-7v-8z" fill="' + c.light + '"/><rect x="3" y="31" width="42" height="3" rx="1" fill="' + c.navy + '"/><path d="M6 21h22" stroke="' + c.sky + '" stroke-width="3"/>' + wheel(12, 35) + wheel(36, 35),
+    sedan: '<path d="M2 35v-6a3 3 0 0 1 2-3l9-2 6-8h12l7 8 6 2a3 3 0 0 1 2 3v6z" fill="' + c.deep + '"/><path d="M17 24l4-6h5v6zM28 18h3l5 6H28z" fill="' + glass + '"/><rect x="2" y="33" width="44" height="3" rx="1" fill="' + c.navy + '"/>' + wheel6(13, 36) + wheel6(36, 36) + lights(43, 2, 28),
+    suv: '<rect x="15" y="6" width="19" height="2.500" rx="1.200" fill="' + c.navy + '"/><path d="M2 35V25a4 4 0 0 1 3-4l8-2 4-8h14l6 8 8 2a4 4 0 0 1 3 4v10z" fill="#5B4AA0"/><path d="M19 19l3-6h6v6zM31 13h2l5 6h-7z" fill="' + glass + '"/><rect x="2" y="33" width="44" height="3" rx="1" fill="' + c.navy + '"/>' + wheel6(13, 36) + wheel6(36, 36) + lights(43, 2, 25),
+    mpv: '<path d="M2 35V21a5 5 0 0 1 5-5h21l9 6 6 2a3 3 0 0 1 2 3v10z" fill="#2E8B57"/><path d="M7 19h8v6H7zM17 19h8v6h-8zM27 19h4l5 6H27z" fill="' + glass + '"/><rect x="2" y="33" width="44" height="3" rx="1" fill="' + c.navy + '"/>' + wheel6(12, 36) + wheel6(36, 36) + lights(43, 2, 27),
+    pickup: '<path d="M2 25h21v10H2z" fill="' + c.dorange + '"/><path d="M5 28h15v5H5z" fill="' + c.orange + '"/><path d="M23 35V17a3 3 0 0 1 3-3h7l7 9 4 1a2 2 0 0 1 2 2v9z" fill="' + c.orange + '"/><path d="M27 17h5l5 6h-10z" fill="' + glass + '"/><rect x="2" y="33" width="44" height="3" rx="1" fill="' + c.navy + '"/>' + wheel6(11, 36) + wheel6(37, 36) + lights(43, 2, 28),
+    van: '<path d="M2 35V13a3 3 0 0 1 3-3h26a3 3 0 0 1 3 2l5 9 4 1a2 2 0 0 1 2 2v11z" fill="#fff" stroke="' + c.steel + '" stroke-width="2"/><path d="M33 13l4 8h-8v-8z" fill="' + glass + '"/><path d="M5 22h21" stroke="' + c.sky + '" stroke-width="3.500"/><rect x="2" y="33" width="44" height="3" rx="1" fill="' + c.navy + '"/>' + wheel6(12, 36) + wheel6(36, 36) + lights(43, 2, 28),
     fuel: '<rect x="8" y="8" width="22" height="34" rx="3" fill="' + c.red + '"/><rect x="12" y="12" width="14" height="10" rx="1.5" fill="#fff"/><rect x="5" y="40" width="28" height="4" rx="1" fill="' + c.navy + '"/><path d="M30 16h5a3 3 0 0 1 3 3v15a3 3 0 0 0 6 0V18l-5-5" fill="none" stroke="' + c.navy + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 27c-3 4-3 6 0 7 3-1 3-3 0-7z" fill="' + c.yellow + '"/>',
-    service: '<circle cx="20" cy="26" r="13" fill="none" stroke="' + c.steel + '" stroke-width="7" stroke-dasharray="5 3.2"/><circle cx="20" cy="26" r="9" fill="' + c.steel + '"/><circle cx="20" cy="26" r="4" fill="#fff"/><path d="M27 33l12-12" stroke="' + c.orange + '" stroke-width="6" stroke-linecap="round"/><path d="M36 9a7 7 0 0 0 7 10l-3-1-3-3-1-3z" fill="' + c.orange + '"/>',
+    service: '<path d="M13 38L29 22" stroke="' + c.steel + '" stroke-width="7" stroke-linecap="round"/><path d="M14 37L28 23" stroke="' + c.silver + '" stroke-width="2" stroke-linecap="round" opacity=".7"/><circle cx="33" cy="15" r="10" fill="' + c.steel + '"/><path d="M33 15l8-10 7 7z" fill="#F5F6F8"/><circle cx="12" cy="39" r="3" fill="' + c.navy + '"/>',
     battery: '<rect x="5" y="14" width="38" height="26" rx="3" fill="' + c.green + '"/><rect x="10" y="9" width="7" height="5" rx="1" fill="' + c.navy + '"/><rect x="31" y="9" width="7" height="5" rx="1" fill="' + c.navy + '"/><path d="M10 27h8M14 23v8M30 27h8" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',
     odometer: '<path d="M6 34a18 18 0 1 1 36 0z" fill="' + c.navy + '"/><path d="M11 32a13 13 0 0 1 26 0" fill="none" stroke="' + c.sky + '" stroke-width="3" stroke-dasharray="2 3.4"/><path d="M24 33l9-11" stroke="' + c.orange + '" stroke-width="3.5" stroke-linecap="round"/><circle cx="24" cy="33" r="3.5" fill="#fff"/><rect x="15" y="37" width="18" height="6" rx="1.5" fill="' + c.paper + '" stroke="' + c.steel + '" stroke-width="1.5"/>',
     tyre: '<circle cx="24" cy="24" r="19" fill="' + c.navy + '"/><circle cx="24" cy="24" r="10" fill="' + c.silver + '"/><circle cx="24" cy="24" r="4" fill="' + c.navy + '"/>',
@@ -218,16 +224,82 @@ function faIconize(root) {
   if (root.nodeType !== 1) return;
   if (root.matches && root.matches(FA_ICO_SEL)) faIconizeEl(root);
   root.querySelectorAll(FA_ICO_SEL).forEach(faIconizeEl);
+  faCleanEmoji(root);
+}
+
+// ---------- Runtime emoji sanitizer ----------
+// Owner rule: no emoji anywhere in the UI. The screens still write emoji in their strings, so after
+// the leading-emoji swap above, everything that is left is dealt with here, wherever it shows up:
+//   - a known emoji inside a text (not a form option / textarea) becomes a small inline icon tile,
+//   - an unknown emoji, and any emoji in <option>, placeholder, title, aria-label, alt, alert(),
+//     confirm(), prompt() and document.title, is simply removed.
+const FA_EMOJI_ANY = /(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}\uFE0F?)*|[▶◀]\uFE0F?)\s?|\uFE0F/gu;
+const FA_EMOJI_TEST = /\p{Extended_Pictographic}|[▶◀]|\uFE0F/u;
+
+function faStripEmoji(s) {
+  s = String(s === undefined || s === null ? '' : s);
+  return FA_EMOJI_TEST.test(s) ? s.replace(FA_EMOJI_ANY, '') : s;
+}
+
+// "a 📷 b" -> [{ t: 'a ' }, { e: '📷' }, { t: 'b' }]
+function faEmojiSplit(s) {
+  const out = []; let last = 0, m;
+  FA_EMOJI_ANY.lastIndex = 0;
+  while ((m = FA_EMOJI_ANY.exec(s))) {
+    if (m.index > last) out.push({ t: s.slice(last, m.index) });
+    if (m[1]) out.push({ e: m[1] });
+    last = m.index + m[0].length;
+  }
+  if (last < s.length) out.push({ t: s.slice(last) });
+  return out;
+}
+
+const FA_ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
+function faCleanEmoji(root) {
+  if (!root || root.nodeType !== 1) return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) if (FA_EMOJI_TEST.test(n.nodeValue)) nodes.push(n);
+  nodes.forEach(t => {
+    const el = t.parentElement;
+    if (!el || el.closest('svg, script, style, .no-ic')) return;
+    if (el.closest('option, textarea, title')) { t.nodeValue = faStripEmoji(t.nodeValue); return; }
+    const frag = document.createDocumentFragment();
+    faEmojiSplit(t.nodeValue).forEach(p => {
+      if (p.t !== undefined) { frag.appendChild(document.createTextNode(p.t)); return; }
+      const name = faIconName(el, p.e);
+      if (!name) return;
+      const tmp = document.createElement('span'); tmp.innerHTML = faIco(name, 'ic-in');
+      if (tmp.firstChild) frag.appendChild(tmp.firstChild);
+    });
+    t.parentNode.replaceChild(frag, t);
+  });
+  const sel = FA_ATTRS.map(a => '[' + a + ']').join(',');
+  const fix = e => FA_ATTRS.forEach(a => { const v = e.getAttribute(a); if (v && FA_EMOJI_TEST.test(v)) e.setAttribute(a, faStripEmoji(v)); });
+  fix(root); root.querySelectorAll(sel).forEach(fix);
+}
+
+// Plain-text dialogs and the tab title.
+function faCleanDialogs() {
+  ['alert', 'confirm', 'prompt'].forEach(k => {
+    const orig = window[k];
+    if (typeof orig !== 'function' || orig.faClean) return;
+    const w = function (msg, ...rest) { return orig.call(window, msg === undefined ? msg : faStripEmoji(msg), ...rest); };
+    w.faClean = true; window[k] = w;
+  });
+  document.title = faStripEmoji(document.title).trim();
 }
 
 let faIcoPending = new Set(), faIcoTimer = 0;
 function faIconWatch() {
   faIconSprite();
+  faCleanDialogs();
   faIconize(document.body);
   new MutationObserver(list => {
     list.forEach(m => {
       if (m.type === 'characterData') { if (m.target.parentElement) faIcoPending.add(m.target.parentElement.closest(FA_ICO_SEL) || m.target.parentElement); }
-      else if (m.target.nodeType === 1) faIcoPending.add(m.target.closest(FA_ICO_SEL) || m.target);
+      else if (m.type === 'attributes') faIcoPending.add(m.target);
+      else m.addedNodes.forEach(n => { const el = n.nodeType === 1 ? n : n.parentElement; if (el) faIcoPending.add(el.closest(FA_ICO_SEL) || el); });
     });
     if (faIcoTimer) return;
     faIcoTimer = requestAnimationFrame(() => {
@@ -236,7 +308,7 @@ function faIconWatch() {
       todo.forEach(el => { if (el.isConnected) faIconize(el); });
       faBadgePaint();
     });
-  }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: FA_ATTRS });
 }
 
 // ---------- Badges (D2) ----------
