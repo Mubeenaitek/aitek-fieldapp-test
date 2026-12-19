@@ -122,6 +122,7 @@ const FA_ICONS = (() => {
 })();
 
 FA_ICONS.transport = FA_ICONS.van; // Transport tab / pickups
+FA_ICONS.star = '<path d="M24 5l5.6 11.9 13 1.7-9.5 9 2.4 12.9L24 34.2 12.5 40.5l2.4-12.9-9.5-9 13-1.7z" fill="#F5B301" stroke="#B07A00" stroke-width="2.5" stroke-linejoin="round"/>'; // Points tab, badges
 
 // Car drawing from Cars.VehicleType (SUV -> X-Trail, Family car/MPV -> Ertiga, Pickup, Van, Sedan).
 function faCarIcon(type) {
@@ -152,7 +153,7 @@ const FA_ICO_EMOJI = {
   '✅': 'yes', '❌': 'no', '✖️': 'cancel', '💾': 'save', '📤': 'send', '🔄': 'retry', '🔁': 'retry', '↩️': 'undo',
   '📥': 'receive', '🧾': 'deliver', '🔙': 'ret', '📦': 'goods', '🔢': 'numbers', '🔎': 'search', '🔍': 'search',
   '🧱': 'materials', '🔧': 'tools', '🛠️': 'tools', '🚕': 'taxi', '🍽️': 'food', '📡': 'comms', '❓': 'other',
-  '🚐': 'transport', '💵': 'money', '💳': 'card', '🏦': 'bank', '🤝': 'handshake', '🚗': 'sedan', '⛽': 'fuel', '🔋': 'battery', '🛞': 'tyre',
+  '🚐': 'transport', '⭐': 'star', '💵': 'money', '💳': 'card', '🏦': 'bank', '🤝': 'handshake', '🚗': 'sedan', '⛽': 'fuel', '🔋': 'battery', '🛞': 'tyre',
   '⏱️': 'odometer', '🕐': 'clock', '🕗': 'clock', '👥': 'crew', '🏗️': 'projects', '🆕': 'requests', '⬇️': 'down',
   '📊': 'chart', '🏠': 'home', '💰': 'wallet', '⚙️': 'gear', '🗑️': 'del', '👤': 'user', '🔒': 'lock', '🪪': 'idcard',
   '📄': 'doc', '🏢': 'office', '🔗': 'link', '🤖': 'robot', '🚨': 'alarm', '👀': 'eye', '🤒': 'sick', '📌': 'pin',

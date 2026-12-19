@@ -127,6 +127,13 @@ const FA_ERRS = {
   UNKNOWN_REQUEST: ['This request was not found', 'ഈ അപേക്ഷ കണ്ടില്ല', 'এই অনুরোধ পাওয়া যায়নি', ''],
   NOT_PICKED_UP: ['Press Picked up first', 'ആദ്യം പിക്കപ്പ് ചെയ്തു എന്ന് അമർത്തുക', 'আগে তোলা হয়েছে চাপুন', ''],
   NO_CALENDAR_EMAIL: ['Add your calendar e-mail first (Users tab)', 'ആദ്യം നിങ്ങളുടെ കലണ്ടർ ഇ-മെയിൽ ചേർക്കുക (Users tab)', 'আগে আপনার ক্যালেন্ডার ই-মেইল যোগ করুন (Users tab)', ''],
+  // --- Points (Phase 4); ML/BN: check (native speaker) ---
+  UNKNOWN_POINT: ['That point line was not found', 'ആ പോയിന്റ് വരി കണ്ടെത്തിയില്ല', 'সেই পয়েন্ট লাইন পাওয়া যায়নি', ''],
+  NOT_WAIVABLE: ['Only a minus line can be checked', 'മൈനസ് വരി മാത്രമേ പരിശോധിക്കാൻ കഴിയൂ', 'শুধু মাইনাস লাইন যাচাই করা যায়', ''],
+  REVIEW_OPEN: ['You already asked the office to check this', 'ഇത് പരിശോധിക്കാൻ നിങ്ങൾ ഇതിനകം ഓഫീസിനോട് ചോദിച്ചു', 'আপনি ইতিমধ্যে অফিসকে এটি দেখতে বলেছেন', ''],
+  UNKNOWN_REVIEW: ['That request was not found', 'ആ അഭ്യർത്ഥന കണ്ടെത്തിയില്ല', 'সেই অনুরোধ পাওয়া যায়নি', ''],
+  BAD_SETTING: ['Check the setting: use a whole number', 'ക്രമീകരണം പരിശോധിക്കുക: പൂർണ്ണ സംഖ്യ ഉപയോഗിക്കുക', 'সেটিং দেখুন: পূর্ণ সংখ্যা দিন', ''],
+  NEED_THANKS: ['Write or record a thank-you first', 'ആദ്യം ഒരു നന്ദി എഴുതുക അല്ലെങ്കിൽ റെക്കോർഡ് ചെയ്യുക', 'আগে ধন্যবাদ লিখুন বা রেকর্ড করুন', ''],
   NOT_LATE: ['No reason is needed', 'കാരണം ആവശ്യമില്ല', 'কারণ লাগবে না', ''],
 };
 

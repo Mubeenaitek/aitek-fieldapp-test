@@ -210,6 +210,7 @@ async function faProcessQueue() {
         changed = true;
         savedNow++;
         if (typeof faSubmitOutcome === 'function') faSubmitOutcome(r, 'ok');
+        if (typeof ptOnSaved === 'function') ptOnSaved(r, res);   // points.js: Job finished celebration
       } else if (res && res.code === 'AUTH') {
         if (typeof faSubmitOutcome === 'function') faSubmitOutcome(r, 'auth');
         break; // login expired - keep waiting until they log in again
@@ -589,7 +590,7 @@ function faLogout() {
 // ------------------------------------------------------
 // App shell
 // ------------------------------------------------------
-const FA_TECH_TABS = ['today', 'petrol', 'petty', 'goods']; // the old Serial form is folded inside Goods
+const FA_TECH_TABS = ['today', 'petrol', 'petty', 'goods', 'points']; // the old Serial form is folded inside Goods
 
 // If the server has not answered after about 25 s, say so in plain words with Try again (never a blank screen).
 let faSlowTimer = null;
@@ -633,7 +634,8 @@ function faStartApp() {
     if (!faIsAdmin() && FA_I18N[lang]['tab_' + tab]) b.textContent = faT('tab_' + tab);
   });
   faTabBar();
-  if (typeof trInit === 'function') trInit();   // transport.js: crew card + countdown, driver tab
+  if (typeof trInit === 'function') trInit();
+  if (typeof ptInit === 'function') ptInit();   // points.js: team ring + thank-you on Today   // transport.js: crew card + countdown, driver tab
   // Admin home = Dashboard (Mubeen: his own Job Card is one tap away on Today).
   faSelectTab(faIsAdmin() ? 'dash' : 'today');
 
@@ -742,7 +744,8 @@ function faSelectTab(tab) {
   if (tab === 'tasks' && typeof tasksShow === 'function') tasksShow();
   if (tab === 'export' && typeof exportShow === 'function') exportShow();
   if (tab === 'dash' && typeof dashShow === 'function') dashShow();
-  if (tab === 'transport' && typeof transportShow === 'function') transportShow();   // transport.js
+  if (tab === 'transport' && typeof transportShow === 'function') transportShow();
+  if (tab === 'points' && typeof pointsShow === 'function') pointsShow();   // points.js   // transport.js
 }
 
 async function faLoadProjectsForForms() {
