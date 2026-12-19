@@ -621,6 +621,7 @@ function faStartApp() {
   faRenderLangSwitch();
   faSendLangChoice();
 
+  if (typeof faStartupBegin === 'function') faStartupBegin();   // startup.js: ONE call for the start-up reads (old separate calls are the fallback)
   // Technicians: Job Card + Petrol/Petty/Serial. The old Daily tab and the
   // other office tabs are admin-only.
   document.querySelectorAll('.tab-btn').forEach(b => {

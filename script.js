@@ -79,6 +79,12 @@ async function callAPI(action, data = {}) {
   const token = typeof faGetToken === 'function' ? faGetToken() : '';
   if (token) body.token = token;
 
+  // Start-up: a part that came back in the one combined call is used once instead of asking again.
+  if (typeof faStartupTake === 'function' && action !== 'fa_startup') {
+    const pre = await faStartupTake(action, body);
+    if (pre) return pre;
+  }
+
   let json;
   try {
     const t0 = Date.now();
