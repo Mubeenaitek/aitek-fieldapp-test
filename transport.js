@@ -4,8 +4,9 @@
 // Crew (3c):   "Your transport" card + countdown at the top of Today. It shows ONLY the
 //              pickup time, the driver's name and the bring note: never the place, never
 //              the car (the server does not send them either).
-// Driver (3d): today's and tomorrow's pickups with names and places; Picked up, Dropped at
-//              site, Request change (new time + reason), late reason with an optional photo.
+// Driver (3d): today's and tomorrow's pickups with names and places; Start, who is in the car,
+//              who needs a drop-off, Request change, late reason with an optional photo.
+//              The driver can mark nobody: each passenger presses their own buttons.
 // Admin (3b):  set a pickup per job and day, edit, cancel (the row stays, Status Cancelled),
 //              approve / reject time changes, review late reasons.
 // Admin (3e):  Calendar links: who is linked, Send test invite (to the pressing admin only).
@@ -26,14 +27,16 @@ function trAtMs(date, hhmm) { return Date.parse(date + 'T' + hhmm + ':00+03:00')
 
 // What the countdown card shows. Colour boundaries:
 //   more than 30 min -> blue | 30 min or less -> amber | pickup time up to LATE_MIN late -> green |
-//   more than LATE_MIN late -> red | picked up / in the car -> picked | dropped -> dropped |
-//   cancelled -> cancelled | Start pressed today -> hidden.
+//   more than LATE_MIN late -> red | own "in the car" -> picked | own drop-off waiting -> drop |
+//   dropped -> dropped | cancelled -> cancelled | Start pressed on a job today -> hidden
+//   (never while a drop-off waits). Another person's press changes nothing here.
 function trState(row, nowMs, today, started, limit, keep) {
   limit = limit || TR_LATE_DEFAULT;
   if (row.cancelled) return { kind: 'cancelled' };
+  if (row.dropWaiting) return { kind: 'drop' };
   if (started && row.date === today) return { kind: 'hidden' };
   if (row.droppedAt) return { kind: 'dropped' };
-  if (row.pickedUpAt || row.inCarAt) return { kind: 'picked' };
+  if (row.inCarAt) return { kind: 'picked' };
   const diff = (trAtMs(row.date, row.time) - nowMs) / 60000;
   if (diff > 30) return { kind: 'blue', mins: Math.ceil(diff) };
   if (diff > 0) return { kind: 'amber', mins: Math.ceil(diff) };
@@ -59,7 +62,9 @@ function trLocalSet(id, field) {
 }
 function trMerged(row) {
   const l = trLocalGet()[row.transportId] || {};
-  return Object.assign({}, row, { inCarAt: row.inCarAt || l.inCarAt || '', droppedAt: row.droppedAt || l.droppedAt || '' });
+  const dropped = [row.droppedAt || '', l.droppedAt || ''].sort().pop();
+  const waiting = row.dropWaiting && !(l.droppedAt && l.droppedAt >= row.dropWaiting) ? row.dropWaiting : '';
+  return Object.assign({}, row, { inCarAt: row.inCarAt || l.inCarAt || '', droppedAt: dropped, dropWaiting: waiting });
 }
 
 // ---------- calls ----------
@@ -91,7 +96,38 @@ function trInit() {
   }
   trTimer = setInterval(() => { trRenderCard(); }, 30000);   // ticks on the phone's clock, no network needed
   document.addEventListener('visibilitychange', () => { if (!document.hidden && faSession && faIsTech()) { trRenderCard(); trLoadMine(); } });
-  setInterval(() => { if (faSession && faIsTech() && navigator.onLine && !document.hidden) { trLoadMine(); if (trIsDriver) trLoadDriverQuiet(); } }, 300000);
+  let tick = 0;
+  setInterval(() => { tick++; if (faSession && faIsTech() && navigator.onLine && !document.hidden && (tick % 5 === 0 || trActiveToday())) trRefresh(); }, 60000);
+  // a push alert arrived while the app is open (sw.js): load at once
+  if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'push' && faSession) { if (faIsTech()) trRefresh(); if (faIsAdmin() && trAdm) trLoadAdmin(); } });
+}
+function trRefresh() { trLoadMine(); if (trIsDriver) trLoadDriverQuiet(); }
+// Something may change at any minute: a trip today that is not finished.
+function trActiveToday() {
+  const today = bahrainToday();
+  return !!((trMine && (trMine.upcoming || []).some(r => r.date === today && !r.cancelled && (!r.inCarAt || r.dropWaiting))) ||
+    (trDrv && (trDrv.rows || []).some(r => r.date === today && !r.cancelled)));
+}
+
+// The same words as the push alert, inside the app. Shown once for each event.
+function trAlerts() {
+  const today = bahrainToday(), list = [];
+  ((trMine && trMine.upcoming) || []).map(trMerged).forEach(r => {
+    if (r.date === today && !r.cancelled && r.tripStartedAt && !r.inCarAt) list.push({ key: 'way|' + r.transportId, text: faT('tr_onway') });
+  });
+  ((trDrv && trDrv.rows) || []).forEach(r => {
+    if (r.date === today && !r.cancelled) (r.crew || []).forEach(c => { if (c.dropWaiting) list.push({ key: 'drop|' + r.transportId + '|' + c.person + '|' + c.dropWaiting + '|' + c.dropSite, text: faT('tr_drop_need', { name: c.person, site: c.dropSite }) }); });
+  });
+  if (!list.length) return;
+  const store = faStoreKey('fa_tr_seen_' + faSession.name);
+  let seen = [];
+  try { seen = JSON.parse(localStorage.getItem(store) || '[]'); } catch (e) { seen = []; }
+  const fresh = list.filter(a => seen.indexOf(a.key) === -1);
+  if (!fresh.length) return;
+  localStorage.setItem(store, JSON.stringify(seen.concat(fresh.map(a => a.key)).slice(-40)));
+  const m = faOpenModal('<div class="fa-modal-icon">' + faIco('alarm') + '</div>' + fresh.map(a => '<div class="fa-modal-text" role="alert">' + faE(a.text) + '</div>').join('') +
+    '<div class="fa-modal-btns"><button class="fa-big tr-go">' + faIco('yes') + '<span>' + faE(faT('pt_ok')) + '</span></button></div>', 'fa-sheet');
+  m.querySelector('.tr-go').onclick = () => faCloseModal(m);
 }
 
 async function trLoadDriverQuiet() {
@@ -141,7 +177,7 @@ function trCardsHtml() {
   let h = '';
   trMine.upcoming.map(trMerged).forEach(row => {
     if (row.date > bahrainTomorrow()) return;
-    const st = trState(row, now, today, started, trLimit());
+    const st = trState(row, now, today, started, trLimit(), !!row.tripStartedAt);
     if (st.kind === 'hidden') return;
     h += trCardOne(row, st, today);
   });
@@ -156,43 +192,54 @@ function trCardOne(row, st, today) {
   if (st.kind === 'cancelled') {
     return h + '<div class="tr-big">' + E(T('tr_cancelled')) + '</div><div class="tr-sub">' + E(T('tr_pickup_time')) + ' ' + E(row.time) + '</div></div>';
   }
+  if (st.kind === 'drop') {
+    return h + '<div class="tr-big">' + E(T('tr_drop_title')) + '</div><div class="tr-sub">' + E(row.dropSite) + ' · ' + E(T('tr_driver')) + ': ' + E(row.driver) + '</div>' +
+      '<button type="button" class="fa-big fa-wide tr-act" data-act="dropped">' + faIco('pin') + '<span>' + E(T('tr_im_dropped')) + '</span></button></div>';
+  }
   h += '<div class="tr-big">' + E(T('tr_pickup_time')) + ' ' + E(row.time) + '</div>' +
     '<div class="tr-sub">' + E(T('tr_driver')) + ': ' + E(row.driver) + '</div>';
-  if (st.kind === 'blue') h += '<div class="tr-count">' + E(trInText(st.mins)) + '</div>' + (row.bringNote ? '<div class="tr-bring">' + E(T('tr_bring')) + ': ' + E(row.bringNote) + '</div>' : '');
-  if (st.kind === 'amber') h += '<div class="tr-count">' + E(trInText(st.mins)) + '</div>' + (row.bringNote ? '<div class="tr-bring">' + E(T('tr_bring')) + ': ' + E(row.bringNote) + '</div>' : '');
-  if (st.kind === 'green') h += '<div class="tr-count">' + E(T('tr_now')) + '</div>' + (row.bringNote ? '<div class="tr-bring">' + E(T('tr_bring')) + ': ' + E(row.bringNote) + '</div>' : '') +
-    '<button type="button" class="fa-big fa-wide tr-act" data-act="incar">' + faIco('sedan') + '<span>' + E(T('tr_in_car')) + '</span></button>';
-  if (st.kind === 'red') h += '<div class="tr-count">' + E(T('tr_late_n', { n: st.late })) + '</div>' +
-    '<button type="button" class="fa-big fa-wide tr-act" data-act="incar">' + faIco('sedan') + '<span>' + E(T('tr_in_car')) + '</span></button>';
-  if (st.kind === 'picked') {
-    h += '<div class="tr-count">' + E(row.pickedUpAt ? T('tr_picked', { t: trHM(row.pickedUpAt) }) : T('tr_in_car_at', { t: trHM(row.inCarAt) })) + '</div>';
-    if (!row.inCarAt) h += '<button type="button" class="fa-big fa-wide tr-act" data-act="incar">' + faIco('sedan') + '<span>' + E(T('tr_in_car')) + '</span></button>';
-    h += '<button type="button" class="fa-big fa-wide tr-act" data-act="dropped">' + faIco('pin') + '<span>' + E(T('tr_dropped')) + '</span></button>';
-  }
+  const waiting = ['blue', 'amber', 'green', 'red'].indexOf(st.kind) !== -1;
+  const onWay = waiting && !!row.tripStartedAt && row.date === today;
+  if (onWay) h += '<div class="tr-way">' + faIco('sedan') + '<span>' + E(T('tr_onway')) + '</span></div>';
+  if (st.kind === 'blue' || st.kind === 'amber') h += '<div class="tr-count">' + E(trInText(st.mins)) + '</div>';
+  if (st.kind === 'green') h += '<div class="tr-count">' + E(T('tr_now')) + '</div>';
+  if (st.kind === 'red') h += '<div class="tr-count">' + E(T('tr_late_n', { n: st.late })) + '</div>';
+  if (row.bringNote && (st.kind === 'blue' || st.kind === 'amber' || st.kind === 'green')) h += '<div class="tr-bring">' + E(T('tr_bring')) + ': ' + E(row.bringNote) + '</div>';
+  // "I'm in the car": once the driver pressed Start, or from the pickup time if the driver forgot.
+  if (onWay || st.kind === 'green' || st.kind === 'red') h += '<button type="button" class="fa-big fa-wide tr-act" data-act="incar">' + faIco('sedan') + '<span>' + E(T('tr_in_car')) + '</span></button>';
+  if (st.kind === 'picked') h += '<div class="tr-count">' + E(T('tr_in_car_at', { t: trHM(row.inCarAt) })) + '</div>';
   if (st.kind === 'dropped') h += '<div class="tr-count">' + E(T('tr_dropped_at', { t: trHM(row.droppedAt) })) + '</div>';
   if (row.notYourFault) h += '<div class="tr-nf">' + E(T('tr_not_fault')) + '</div>';
   return h + '</div>';
 }
 
-// The driver's own countdown card on Today: the same card as the crew's, for each pickup he drives.
-// It stays until he marks that pickup Picked up (the crew rule "hidden after Start" does not apply to him).
+// The driver's own card on Today: Start, who is in the car, who needs a drop-off.
+// It stays while someone is still to be picked up, a drop-off waits, or a late reason is due.
 function trDriverCardsHtml() {
   if (!trDrv || !trDrv.rows) return '';
   const today = bahrainToday(), now = Date.now(), E = faE, T = faT;
   let h = '';
   trDrv.rows.forEach(row => {
-    if (row.cancelled || row.pickedUpAt || row.date > bahrainTomorrow()) return;
-    const st = trState(row, now, today, false, trLimit(), true);
-    if (st.kind === 'hidden' || st.kind === 'cancelled') return;
-    h += '<div class="tr-card tr-' + st.kind + ' tr-drvcard" data-tid="' + E(row.transportId) + '" role="status">' +
+    if (row.cancelled || row.date > bahrainTomorrow()) return;
+    const crew = row.crew || [];
+    const boarding = crew.some(c => row.passengers.indexOf(c.person) !== -1 && !c.inCarAt);
+    const drops = crew.filter(c => c.dropWaiting);
+    const lateDue = row.lateMin !== null && row.lateMin > trLimit() && !row.lateStatus;
+    if (!boarding && !drops.length && !lateDue) return;
+    const st = trState({ date: row.date, time: row.time }, now, today, false, trLimit(), true);
+    h += '<div class="tr-card tr-' + (drops.length ? 'drop' : boarding ? st.kind : 'picked') + ' tr-drvcard" data-tid="' + E(row.transportId) + '" role="status">' +
       '<div class="tr-head">' + faIco('sedan') + '<b>' + E(T('tr_drv_card')) + '</b>' + (row.date !== today ? '<span class="tr-day">' + E(T('tr_tomorrow')) + '</span>' : '') + '</div>' +
-      '<div class="tr-big">' + E(T('tr_pickup_time')) + ' ' + E(row.time) + '</div>' +
-      '<div class="tr-sub">' + E(row.passengers.join(', ')) + '</div>';
-    if (st.kind === 'blue' || st.kind === 'amber') h += '<div class="tr-count">' + E(trInText(st.mins)) + '</div>';
-    else if (st.kind === 'green') h += '<div class="tr-count">' + E(T('tr_now')) + '</div>';
-    else h += '<div class="tr-count">' + E(T('tr_late_n', { n: st.late })) + '</div>';
-    if (row.driverStatus === 'Pending') h += '<div class="tr-acc-need">' + E(T('tr_acc_need', { t: row.time })) + '</div><button type="button" class="fa-big fa-wide tr-dact" data-act="accept">' + faIco('yes') + '<span>' + E(T('tr_accept')) + '</span></button>';
-    if (st.kind !== 'blue') h += '<button type="button" class="fa-big fa-wide tr-dact" data-act="up">' + faIco('sedan') + '<span>' + E(T('tr_picked_up')) + '</span></button>';
+      '<div class="tr-big">' + E(T('tr_pickup_time')) + ' ' + E(row.time) + '</div>';
+    if (boarding) {
+      if (row.tripStartedAt) h += '<div class="tr-way">' + faIco('sedan') + '<span>' + E(T('tr_started', { t: trHM(row.tripStartedAt) })) + '</span></div>';
+      else if (st.kind === 'blue' || st.kind === 'amber') h += '<div class="tr-count">' + E(trInText(st.mins)) + '</div>';
+      else if (st.kind === 'green') h += '<div class="tr-count">' + E(T('tr_now')) + '</div>';
+      else h += '<div class="tr-count">' + E(T('tr_late_n', { n: st.late })) + '</div>';
+    }
+    h += trPeopleHtml(row, false);
+    if (row.driverStatus === 'Pending' && !row.pickedUpAt) h += '<div class="tr-acc-need">' + E(T('tr_acc_need', { t: row.time })) + '</div><button type="button" class="fa-big fa-wide tr-dact" data-act="accept">' + faIco('yes') + '<span>' + E(T('tr_accept')) + '</span></button>';
+    if (boarding && !row.tripStartedAt && row.date === today) h += '<button type="button" class="fa-big fa-wide tr-dact" data-act="start">' + faIco('sedan') + '<span>' + E(T('tr_start')) + '</span></button>';
+    if (lateDue) h += '<button type="button" class="fa-big fa-wide tr-dact" data-act="late">' + faIco('clock') + '<span>' + E(T('tr_late_q', { n: row.lateMin })) + '</span></button>';
     h += '</div>';
   });
   return h;
@@ -210,6 +257,7 @@ function trRenderCard() {
   if (!box) return;
   if (!faSession || !faIsTech()) { box.innerHTML = ''; return; }
   const html = trDriverCardsHtml() + trCardsHtml() + trHistoryHtml();
+  trAlerts();
   if (box.dataset.sig === html) return;           // nothing changed: do not touch the page
   box.dataset.sig = html;
   box.innerHTML = html;
@@ -255,16 +303,30 @@ async function trLoadDriver() {
   trRenderDriver();
 }
 
+// Who is in the car / waiting / needs a drop-off. The admin also gets correction buttons.
+function trPeopleHtml(r, admin) {
+  const E = faE, T = faT;
+  return '<div class="tr-people" data-tid="' + E(r.transportId) + '">' + (r.crew || []).filter(c => r.passengers.indexOf(c.person) !== -1).map(c => {
+    const state = c.dropWaiting ? T('tr_drop_need', { name: c.person, site: c.dropSite }) : c.droppedAt ? T('tr_dropped_at', { t: trHM(c.droppedAt) }) :
+      c.inCarAt ? T('tr_in_car_at', { t: trHM(c.inCarAt) }) : T('tr_waiting');
+    const fix = (what, key) => '<button type="button" class="tr-fix" data-w="' + what + '" data-p="' + E(c.person) + '">' + E(T(key)) + '</button>';
+    return '<div class="tr-person' + (c.dropWaiting ? ' tr-person-drop' : c.inCarAt ? ' tr-person-in' : '') + '">' + faIco(c.dropWaiting ? 'pin' : c.inCarAt ? 'yes' : 'clock') +
+      '<b>' + E(c.person) + '</b><span>' + E(state) + '</span>' +
+      (admin && !r.cancelled ? (c.dropWaiting ? fix('dropped', 'tr_fix_dropped') + fix('noDrop', 'tr_fix_nodrop') : !c.inCarAt && r.date <= bahrainToday() ? fix('inCar', 'tr_fix_incar') : '') : '') + '</div>';
+  }).join('') + '</div>';
+}
+
 function trRowHtml(r, admin) {
   const E = faE, T = faT;
   const place = '<div class="tr-line">' + faIco('pin') + '<span>' + E(r.place) + '</span></div>';
-  const people = '<div class="tr-line">' + faIco('workers') + '<span>' + E(r.passengers.join(', ')) + '</span></div>';
+  const people = r.cancelled ? '<div class="tr-line">' + faIco('workers') + '<span>' + E(r.passengers.join(', ')) + '</span></div>' : trPeopleHtml(r, admin);
   const car = r.car ? '<div class="tr-line">' + faIco('sedan') + '<span>' + E(r.car) + '</span></div>' : '';
   const bring = r.bringNote ? '<div class="tr-line">' + faIco('note') + '<span>' + E(T('tr_bring')) + ': ' + E(r.bringNote) + '</span></div>' : '';
   const late = r.lateMin !== null && r.lateMin > trLimit() ? '<span class="tr-chip tr-chip-late">' + E(T('tr_late_min', { n: r.lateMin })) + '</span>' : '';
   return '<div class="tr-row' + (r.cancelled ? ' tr-row-off' : '') + '" data-tid="' + E(r.transportId) + '">' +
     '<div class="tr-row-head"><b class="tr-time">' + E(r.time) + '</b><span class="tr-pid">' + E(r.projectId) + '</span>' +
     '<span class="tr-chip tr-chip-' + E(r.status) + '">' + E(T('tr_status_' + r.status) || r.status) + '</span>' + late +
+    (r.tripStartedAt && !r.cancelled ? '<span class="tr-chip tr-chip-OnWay">' + E(T('tr_started', { t: trHM(r.tripStartedAt) })) + '</span>' : '') +
     (r.driverStatus && !r.cancelled && !r.pickedUpAt ? '<span class="tr-chip tr-chip-acc-' + E(r.driverStatus) + '">' + E(r.driverStatus === 'Pending' ? T('tr_acc_pending') : T('tr_acc_ok')) + '</span>' : '') + '</div>' +
     (admin ? '<div class="tr-line">' + faIco('user') + '<span>' + E(T('tr_driver')) + ': ' + E(r.driver) + '</span></div>' : '') +
     place + people + car + bring + '</div>';
@@ -283,8 +345,7 @@ function trRenderDriver() {
     if (!r.cancelled) {
       h += '<div class="tr-btns" data-tid="' + faE(r.transportId) + '">';
       if (r.driverStatus === 'Pending' && !r.pickedUpAt) h += '<button type="button" class="fa-big tr-d tr-d-accept" data-d="accept">' + faIco('yes') + '<span>' + faE(faT('tr_accept')) + '</span></button>';
-      if (!r.pickedUpAt) h += '<button type="button" class="fa-big tr-d" data-d="up">' + faIco('yes') + '<span>' + faE(faT('tr_picked_up')) + '</span></button>';
-      if (r.pickedUpAt && !r.droppedAt) h += '<button type="button" class="fa-big tr-d" data-d="drop">' + faIco('pin') + '<span>' + faE(faT('tr_dropped')) + '</span></button>';
+      if (!r.tripStartedAt && r.date === today) h += '<button type="button" class="fa-big tr-d" data-d="start">' + faIco('sedan') + '<span>' + faE(faT('tr_start')) + '</span></button>';
       if (!r.pickedUpAt) h += '<button type="button" class="fa-big tr-d" data-d="chg"' + (r.pendingChange ? ' disabled' : '') + '>' + faIco('retry') + '<span>' + faE(faT('tr_req_change')) + '</span></button>';
       if (r.lateMin !== null && r.lateMin > trLimit() && !r.lateStatus) h += '<button type="button" class="fa-big tr-d" data-d="late">' + faIco('clock') + '<span>' + faE(faT('tr_late_q', { n: r.lateMin })) + '</span></button>';
       h += '</div>';
@@ -305,13 +366,14 @@ async function trDriverAct(act, tid) {
     setTimeout(trLoadDriver, 4000);
     return;
   }
-  if (act === 'up') {
-    await trQueue('fa_transport_pickedUp', { transportId: tid });
-    row.pickedUpAt = bahrainToday() + ' ' + bahrainNowHHMM(); row.driverStatus = 'Accepted';
+  if (act === 'start') {
+    if (!(await faConfirm(faIco('sedan'), faT('tr_start_q')))) return;
+    await trQueue('fa_transport_start', { transportId: tid });
+    row.tripStartedAt = bahrainToday() + ' ' + bahrainNowHHMM(); row.driverStatus = 'Accepted';
     trRenderDriver(); trRenderCard();
-    setTimeout(async () => { await trLoadDriver(); const r = trDrv && trDrv.rows.find(x => x.transportId === tid); if (r && r.lateMin !== null && r.lateMin > trLimit() && !r.lateStatus) trLateSheet(r); }, 6000);
+    setTimeout(trLoadDriver, 5000);
+    return;
   }
-  if (act === 'drop') { await trQueue('fa_transport_dropped', { transportId: tid }); row.droppedAt = bahrainToday() + ' ' + bahrainNowHHMM(); trRenderDriver(); }
   if (act === 'chg') trChangeSheet(row);
   if (act === 'late') trLateSheet(row);
 }
@@ -399,6 +461,7 @@ function trRenderAdmin() {
       '<button type="button" class="fa-big tr-a" data-a="cancel">' + faIco('cancel') + '<span>' + E(T('tr_cancel_pick')) + '</span></button></div>';
   });
   box.innerHTML = h;
+  box.querySelectorAll('.tr-fix').forEach(b => b.onclick = () => trFixSheet(b.closest('.tr-people').dataset.tid, b.dataset.p, b.dataset.w, b.textContent));
   box.querySelector('.tr-new').onclick = () => trForm(null);
   box.querySelectorAll('.tr-a').forEach(b => b.onclick = () => {
     const row = trAdm.rows.find(x => x.transportId === b.parentNode.dataset.tid);
@@ -413,6 +476,23 @@ function trRenderAdmin() {
       faToast(T('tr_saved')); trLoadAdmin();
     } catch (e) { trFail(e); b.disabled = false; }
   });
+}
+
+// Admin correction for one person (dead phone, wrong Finish): a reason is required.
+function trFixSheet(tid, person, what, label) {
+  const E = faE, T = faT;
+  const m = faOpenModal('<h3>' + faIco('note') + ' ' + E(person) + ' · ' + E(label) + '</h3>' +
+    '<label class="tr-lbl">' + E(T('tr_fix_why')) + '<input type="text" class="tr-in tr-fix-why" maxlength="200" autocomplete="off"></label>' +
+    '<div class="fa-modal-btns"><button class="fa-big tr-go" disabled>' + faIco('yes') + '<span>' + E(label) + '</span></button>' +
+    '<button class="fa-big tr-no">' + faIco('cancel') + '<span>' + E(T('cancel')) + '</span></button></div>', 'fa-sheet');
+  const go = m.querySelector('.tr-go'), why = m.querySelector('.tr-fix-why'), clientId = faUid();
+  why.oninput = () => { go.disabled = why.value.trim().length < 5; };
+  m.querySelector('.tr-no').onclick = () => faCloseModal(m);
+  go.onclick = async () => {
+    go.disabled = true;
+    try { await trCall('fa_admin_tripFix', { transportId: tid, person: person, what: what, reason: why.value.trim(), clientId: clientId }); faCloseModal(m); faToast(T('tr_saved')); trLoadAdmin(); }
+    catch (e) { trFail(e); go.disabled = false; }
+  };
 }
 
 async function trCancel(row) {

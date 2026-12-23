@@ -122,6 +122,9 @@ const FA_ERRS = {
   TRANSPORT_CANCELLED: ['This pickup is cancelled', 'ഈ പിക്കപ്പ് റദ്ദാക്കി', 'এই পিকআপ বাতিল হয়েছে', ''],
   NOT_DRIVER: ['You are not the driver of this pickup', 'ഈ പിക്കപ്പിന്റെ ഡ്രൈവർ നിങ്ങളല്ല', 'এই পিকআপের ড্রাইভার আপনি নন', ''],
   NOT_PASSENGER: ['You are not on this pickup', 'ഈ പിക്കപ്പിൽ നിങ്ങൾ ഇല്ല', 'এই পিকআপে আপনি নেই', ''],
+  OWN_PRESS: ['Each person presses their own button', 'ഓരോരുത്തരും സ്വന്തം ബട്ടൺ അമർത്തണം', 'প্রত্যেকে নিজের বোতাম চাপবেন', ''],   // ML/BN: check (native speaker)
+  NOT_TODAY: ['This pickup is not today', 'ഈ പിക്കപ്പ് ഇന്നല്ല', 'এই পিকআপ আজ নয়', ''],   // ML/BN: check
+  NO_DROP: ['Press Finish on your job first', 'ആദ്യം ജോലിയിൽ Finish അമർത്തുക', 'আগে কাজে Finish চাপুন', ''],   // ML/BN: check
   SAME_TIME: ['That is the same time as now', 'ഇത് ഇപ്പോഴത്തെ അതേ സമയമാണ്', 'এটি এখনকার একই সময়', ''],
   CHANGE_PENDING: ['A change is already waiting for the office', 'ഒരു മാറ്റം ഇതിനകം ഓഫീസിന്റെ അനുമതിക്കായി കാത്തിരിക്കുന്നു', 'একটি পরিবর্তন আগে থেকেই অফিসের অনুমোদনের অপেক্ষায়', ''],
   UNKNOWN_REQUEST: ['This request was not found', 'ഈ അപേക്ഷ കണ്ടില്ല', 'এই অনুরোধ পাওয়া যায়নি', ''],

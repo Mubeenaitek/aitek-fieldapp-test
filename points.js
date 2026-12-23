@@ -70,6 +70,7 @@ function ptLineHtml(l) {
 }
 
 function ptOnSaved(rec, res) {
+  if (res && res.dropOff && typeof trLoadMine === 'function') trRefresh();   // show the drop-off at once
   if (rec && rec.type === 'FINISH' && res && res.points && res.points.lines) ptCelebrate(res.points);
   if (rec && ['FINISH', 'DONE', 'START'].indexOf(rec.type) !== -1) setTimeout(ptLoadTeam, 1500);
 }

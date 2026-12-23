@@ -548,3 +548,15 @@ body.fa-logged-out .fa-user, body.fa-logged-out .fa-lang-switch { display: none 
 .fa-ed .ed-go, .fa-ed .ed-try { background: #0B3A73; color: #fff; }
 .fa-ed .ed-go:disabled { background: #E5E8ED; border-color: #B9C1CC; color: #4A5565; }
 @media (prefers-reduced-motion: reduce) { .fa-ed * { animation: none !important; transition: none !important; } }
+
+/* Transport trip: per-person status, car on the way, drop-off */
+.tr-drop { --tr-bg: #FFF1D6; --tr-bd: #B26A00; --tr-fg: #5A3600; }
+.tr-way { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 18px; font-weight: 800; }
+.tr-way .ic { width: 32px; height: 32px; }
+.tr-people { margin: 6px 0; }
+.tr-person { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px; margin-top: 4px; background: #fff; color: #1B2430; border: 1px solid #DDE1E7; border-radius: 10px; font-size: 15px; }
+.tr-person .ic { width: 26px; height: 26px; }
+.tr-person-in { background: #DDF4E4; border-color: #1F9D55; color: #0B4A27; }
+.tr-person-drop { background: #FFF1D6; border-color: #B26A00; color: #5A3600; font-weight: 700; }
+.tr-fix { min-height: 44px; padding: 6px 12px; border: 2px solid #0B3A73; border-radius: 10px; background: #fff; color: #0B3A73; font-weight: 800; font-size: 14px; }
+.tr-chip-OnWay { background: #E3EEFC; color: #0B3A73; }

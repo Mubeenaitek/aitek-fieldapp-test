@@ -8,6 +8,8 @@ self.addEventListener('push', function (e) {
   var p = {};
   try { p = e.data ? e.data.json() : {}; } catch (err) { p = {}; }
   var d = p.data || p.notification || p;
+  // an open app reloads its trip at once (transport.js)
+  self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) { list.forEach(function (c) { c.postMessage({ type: 'push' }); }); });
   e.waitUntil(self.registration.showNotification(d.title || 'AITEK', {
     body: d.body || '', tag: d.tag || 'aitek', renotify: true,
     icon: 'app-icon-192.png', badge: 'app-icon-192.png', data: { url: d.url || './' }

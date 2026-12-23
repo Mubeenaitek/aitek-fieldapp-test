@@ -408,8 +408,21 @@ const FA_I18N = {
     tr_bring: 'Bring',
     tr_in_car: 'I\'m in the car',
     tr_in_car_at: 'In the car {t}',
-    tr_dropped: 'Dropped at site',
-    tr_dropped_at: 'Dropped at site {t}',
+    tr_start: 'Start',
+    tr_start_q: 'Start now? Everyone on this trip is told.',
+    tr_started: 'Started {t}',
+    tr_onway: 'Car is on the way',
+    tr_im_dropped: 'I\'m dropped',
+    tr_drop_title: 'Drop-off',
+    tr_drop_need: 'Drop-off needed: {name}, {site}',
+    tr_waiting: 'Waiting',
+    tr_dropped: 'Dropped',
+    tr_dropped_at: 'Dropped {t}',
+    tr_status_OnWay: 'On the way',
+    tr_fix_incar: 'Mark in car',
+    tr_fix_dropped: 'Mark dropped',
+    tr_fix_nodrop: 'Remove drop-off',
+    tr_fix_why: 'Why? (at least 5 letters)',
     tr_picked: 'Picked up {t}',
     tr_in_min: 'Pickup in {n} min',
     tr_in_hm: 'Pickup in {h} h {n} min',
@@ -887,8 +900,21 @@ const FA_I18N = {
     tr_bring: 'കൊണ്ടുവരിക',
     tr_in_car: 'ഞാൻ കാറിലുണ്ട്',
     tr_in_car_at: 'കാറിൽ {t}',
-    tr_dropped: 'സൈറ്റിൽ ഇറങ്ങി',
-    tr_dropped_at: 'സൈറ്റിൽ ഇറങ്ങി {t}',
+    tr_start: 'തുടങ്ങുക',   // check (native speaker)
+    tr_start_q: 'ഇപ്പോൾ തുടങ്ങണോ? ഈ ട്രിപ്പിലെ എല്ലാവരെയും അറിയിക്കും.',   // check (native speaker)
+    tr_started: 'തുടങ്ങി {t}',   // check (native speaker)
+    tr_onway: 'വണ്ടി വരുന്നുണ്ട്',   // check (native speaker)
+    tr_im_dropped: 'ഞാൻ ഇറങ്ങി',   // check (native speaker)
+    tr_drop_title: 'ഇറക്കൽ',   // check (native speaker)
+    tr_drop_need: 'ഇറക്കണം: {name}, {site}',   // check (native speaker)
+    tr_waiting: 'കാത്തിരിക്കുന്നു',   // check (native speaker)
+    tr_dropped: 'ഇറങ്ങി',   // check (native speaker)
+    tr_dropped_at: 'ഇറങ്ങി {t}',   // check (native speaker)
+    tr_status_OnWay: 'വരുന്നു',   // check (native speaker)
+    tr_fix_incar: 'കാറിലുണ്ടെന്ന് രേഖപ്പെടുത്തുക',   // check (native speaker)
+    tr_fix_dropped: 'ഇറങ്ങിയെന്ന് രേഖപ്പെടുത്തുക',   // check (native speaker)
+    tr_fix_nodrop: 'ഇറക്കൽ ഒഴിവാക്കുക',   // check (native speaker)
+    tr_fix_why: 'എന്തുകൊണ്ട്? (കുറഞ്ഞത് 5 അക്ഷരം)',   // check (native speaker)
     tr_picked: 'പിക്കപ്പ് ചെയ്തു {t}',
     tr_in_min: '{n} മിനിറ്റിൽ പിക്കപ്പ്',
     tr_in_hm: '{h} മണിക്കൂർ {n} മിനിറ്റിൽ പിക്കപ്പ്',
@@ -1366,8 +1392,21 @@ const FA_I18N = {
     tr_bring: 'সঙ্গে আনুন',
     tr_in_car: 'আমি গাড়িতে আছি',
     tr_in_car_at: 'গাড়িতে {t}',
-    tr_dropped: 'সাইটে নেমেছি',
-    tr_dropped_at: 'সাইটে নেমেছি {t}',
+    tr_start: 'শুরু করুন',   // check (native speaker)
+    tr_start_q: 'এখন শুরু করবেন? এই ট্রিপের সবাইকে জানানো হবে।',   // check (native speaker)
+    tr_started: 'শুরু হয়েছে {t}',   // check (native speaker)
+    tr_onway: 'গাড়ি আসছে',   // check (native speaker)
+    tr_im_dropped: 'আমি নেমেছি',   // check (native speaker)
+    tr_drop_title: 'নামানো',   // check (native speaker)
+    tr_drop_need: 'নামিয়ে দিতে হবে: {name}, {site}',   // check (native speaker)
+    tr_waiting: 'অপেক্ষায়',   // check (native speaker)
+    tr_dropped: 'নেমেছে',   // check (native speaker)
+    tr_dropped_at: 'নেমেছে {t}',   // check (native speaker)
+    tr_status_OnWay: 'আসছে',   // check (native speaker)
+    tr_fix_incar: 'গাড়িতে আছে চিহ্নিত করুন',   // check (native speaker)
+    tr_fix_dropped: 'নেমেছে চিহ্নিত করুন',   // check (native speaker)
+    tr_fix_nodrop: 'নামানো বাতিল করুন',   // check (native speaker)
+    tr_fix_why: 'কেন? (কমপক্ষে ৫ অক্ষর)',   // check (native speaker)
     tr_picked: 'তোলা হয়েছে {t}',
     tr_in_min: '{n} মিনিটে পিকআপ',
     tr_in_hm: '{h} ঘণ্টা {n} মিনিটে পিকআপ',
