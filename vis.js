@@ -131,7 +131,7 @@ async function visSetOpen(pid, open, confirm) {
     return visSetOpen(pid, open, true);
   }
   if (!r || !r.success) { if (msg) msg.textContent = '❌ ' + ((r && r.error) || 'failed'); return false; }
-  if (msg) msg.textContent = (open ? '🔓 Opened ' : '🔒 Closed ') + pid;
+  if (msg) msg.textContent = r.closing ? '⏳ ' + pid + ': waiting for ' + r.waiting.join(', ') + ' to press Finish (until ' + r.until.slice(-5) + ')' + (r.notStarted && r.notStarted.length ? '. Never pressed Start: ' + r.notStarted.join(', ') : '') : (open ? '🔓 Opened ' : '🔒 Closed ') + pid;
   faLoadProjectsForForms();
   if (document.getElementById('visAllBox').open) visAllLoad();
   return true;

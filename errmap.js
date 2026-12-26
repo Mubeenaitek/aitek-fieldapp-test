@@ -125,6 +125,8 @@ const FA_ERRS = {
   OWN_PRESS: ['Each person presses their own button', 'ഓരോരുത്തരും സ്വന്തം ബട്ടൺ അമർത്തണം', 'প্রত্যেকে নিজের বোতাম চাপবেন', ''],   // ML/BN: check (native speaker)
   NOT_TODAY: ['This pickup is not today', 'ഈ പിക്കപ്പ് ഇന്നല്ല', 'এই পিকআপ আজ নয়', ''],   // ML/BN: check
   NO_DROP: ['Press Finish on your job first', 'ആദ്യം ജോലിയിൽ Finish അമർത്തുക', 'আগে কাজে Finish চাপুন', ''],   // ML/BN: check
+  FINISH_BY_ADMIN: ['The project is closed. The admin will enter your finish time', 'പ്രോജക്ട് ക്ലോസ് ചെയ്തു. നിങ്ങളുടെ Finish സമയം അഡ്മിൻ ചേർക്കും', 'প্রজেক্ট বন্ধ। অ্যাডমিন আপনার Finish সময় দেবেন', ''],   // ML/BN: check
+  BAD_FINISH_TIME: ['The finish time must be after the start and not in the future', 'Finish സമയം Start-ന് ശേഷമായിരിക്കണം, ഭാവിയിലാകരുത്', 'Finish সময় Start এর পরে হতে হবে, ভবিষ্যতে নয়', ''],   // ML/BN: check
   SAME_TIME: ['That is the same time as now', 'ഇത് ഇപ്പോഴത്തെ അതേ സമയമാണ്', 'এটি এখনকার একই সময়', ''],
   CHANGE_PENDING: ['A change is already waiting for the office', 'ഒരു മാറ്റം ഇതിനകം ഓഫീസിന്റെ അനുമതിക്കായി കാത്തിരിക്കുന്നു', 'একটি পরিবর্তন আগে থেকেই অফিসের অনুমোদনের অপেক্ষায়', ''],
   UNKNOWN_REQUEST: ['This request was not found', 'ഈ അപേക്ഷ കണ്ടില്ല', 'এই অনুরোধ পাওয়া যায়নি', ''],

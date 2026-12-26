@@ -56,6 +56,7 @@ function srRender() {
   }
   // Status (completion reports only)
   if (st.kind === 'SERVICE' || st.kind === 'FINAL') {
+    if (p && p.notFinished && p.notFinished.length) h += '<div class="fa-closing" role="alert">' + faIco('alarm') + '<div><span>' + srT('cl_warn', { names: p.notFinished.join(', '), h: p.graceHours }) + '</span></div></div>';
     h += '<div class="sr-q">' + srT('sr_status_q') + '</div><div class="sr-status">' + SR_STATUS.map(s => '<button type="button" class="sr-st' + (st.status === s.k ? ' on' : '') +
       '" data-st="' + s.k + '"><span>' + s.icon + '</span>' + srT('sr_s_' + s.k.toLowerCase()) + '</button>').join('') + '</div>';
     if (st.status === 'ON_HOLD') h += '<input class="g-input" id="srHold" maxlength="300" placeholder="⏸️ ' + srT('sr_hold_ph') + '" value="' + faE(st.holdReason) + '">';

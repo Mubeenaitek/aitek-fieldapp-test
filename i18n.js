@@ -408,6 +408,15 @@ const FA_I18N = {
     tr_bring: 'Bring',
     tr_in_car: 'I\'m in the car',
     tr_in_car_at: 'In the car {t}',
+    cl_banner: 'Project closed by {name}. Press Finish before {t}',
+    cl_warn: '{names}: not pressed Finish. They have {h} hours.',
+    cl_need_title: 'Finish time needed',
+    cl_row: 'Started {s}. Closed by {name} {t}',
+    cl_enter: 'Enter finish time',
+    cl_date: 'Date',
+    cl_time: 'Finish time',
+    pt_r_close_no_finish: 'No Finish within 5 hours of closing',
+    pt_t_close_no_finish: 'Press Finish when your work is done.',
     tr_start: 'Start',
     tr_start_q: 'Start now? Everyone on this trip is told.',
     tr_started: 'Started {t}',
@@ -900,6 +909,15 @@ const FA_I18N = {
     tr_bring: 'കൊണ്ടുവരിക',
     tr_in_car: 'ഞാൻ കാറിലുണ്ട്',
     tr_in_car_at: 'കാറിൽ {t}',
+    cl_banner: '{name} പ്രോജക്ട് ക്ലോസ് ചെയ്തു. {t} നു മുമ്പ് Finish അമർത്തുക',   // check (native speaker)
+    cl_warn: '{names}: Finish അമർത്തിയിട്ടില്ല. {h} മണിക്കൂർ സമയമുണ്ട്.',   // check (native speaker)
+    cl_need_title: 'Finish സമയം വേണം',   // check (native speaker)
+    cl_row: 'തുടക്കം {s}. ക്ലോസ് ചെയ്തത് {name} {t}',   // check (native speaker)
+    cl_enter: 'Finish സമയം ചേർക്കുക',   // check (native speaker)
+    cl_date: 'തീയതി',   // check (native speaker)
+    cl_time: 'Finish സമയം',   // check (native speaker)
+    pt_r_close_no_finish: 'ക്ലോസ് ചെയ്ത് 5 മണിക്കൂറിനുള്ളിൽ Finish ഇല്ല',   // check (native speaker)
+    pt_t_close_no_finish: 'ജോലി തീർന്നാൽ Finish അമർത്തുക.',   // check (native speaker)
     tr_start: 'തുടങ്ങുക',   // check (native speaker)
     tr_start_q: 'ഇപ്പോൾ തുടങ്ങണോ? ഈ ട്രിപ്പിലെ എല്ലാവരെയും അറിയിക്കും.',   // check (native speaker)
     tr_started: 'തുടങ്ങി {t}',   // check (native speaker)
@@ -1392,6 +1410,15 @@ const FA_I18N = {
     tr_bring: 'সঙ্গে আনুন',
     tr_in_car: 'আমি গাড়িতে আছি',
     tr_in_car_at: 'গাড়িতে {t}',
+    cl_banner: '{name} প্রজেক্ট বন্ধ করেছেন। {t} এর আগে Finish চাপুন',   // check (native speaker)
+    cl_warn: '{names}: Finish চাপেননি। {h} ঘণ্টা সময় আছে।',   // check (native speaker)
+    cl_need_title: 'Finish সময় দরকার',   // check (native speaker)
+    cl_row: 'শুরু {s}। বন্ধ করেছেন {name} {t}',   // check (native speaker)
+    cl_enter: 'Finish সময় দিন',   // check (native speaker)
+    cl_date: 'তারিখ',   // check (native speaker)
+    cl_time: 'Finish সময়',   // check (native speaker)
+    pt_r_close_no_finish: 'বন্ধ হওয়ার ৫ ঘণ্টার মধ্যে Finish নেই',   // check (native speaker)
+    pt_t_close_no_finish: 'কাজ শেষ হলে Finish চাপুন।',   // check (native speaker)
     tr_start: 'শুরু করুন',   // check (native speaker)
     tr_start_q: 'এখন শুরু করবেন? এই ট্রিপের সবাইকে জানানো হবে।',   // check (native speaker)
     tr_started: 'শুরু হয়েছে {t}',   // check (native speaker)

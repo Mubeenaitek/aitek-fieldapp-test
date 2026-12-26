@@ -50,12 +50,38 @@ function dashBox(title, tab, body, cls) {
 
 const dashNA = (b) => b && b.error ? '<p class="hint">Not available: ' + faE(b.error) + '</p>' : null;
 
+// Closed without a Finish (Closing.js): the admin enters the real time, with a reason.
+function dashFinishHtml(list) {
+  if (!list || !list.length) return '';
+  return '<div class="db-finish"><h3>' + faIco('clock') + '<span>' + faE(faT('cl_need_title')) + '</span></h3>' + list.map(x =>
+    '<div class="db-fin-row"><div><b>' + faE(x.person) + '</b> · ' + faE(x.projectId) + '<br><small>' + faE(x.date) + ' · ' + faE(faT('cl_row', { s: x.started, name: x.closedBy, t: x.closedAt })) + '</small></div>' +
+    '<button type="button" class="btn-secondary db-fin-btn" data-id="' + faE(x.id) + '">' + faE(faT('cl_enter')) + '</button></div>').join('') + '</div>';
+}
+function dashFinishSheet(row) {
+  const m = faOpenModal('<h3>' + faIco('clock') + ' ' + faE(row.person) + ' · ' + faE(row.projectId) + '</h3>' +
+    '<label class="tr-lbl">' + faE(faT('cl_date')) + '<input type="date" class="tr-in cl-date" value="' + faE(row.date) + '"></label>' +
+    '<label class="tr-lbl">' + faE(faT('cl_time')) + '<input type="time" class="tr-in cl-time"></label>' +
+    '<label class="tr-lbl">' + faE(faT('tr_fix_why')) + '<input type="text" class="tr-in cl-why" maxlength="200" autocomplete="off"></label>' +
+    '<div class="fa-modal-btns"><button class="fa-big tr-go" disabled>' + faIco('yes') + '<span>' + faE(faT('cl_enter')) + '</span></button>' +
+    '<button class="fa-big tr-no">' + faIco('cancel') + '<span>' + faE(faT('cancel')) + '</span></button></div>', 'fa-sheet');
+  const go = m.querySelector('.tr-go'), d = m.querySelector('.cl-date'), t = m.querySelector('.cl-time'), w = m.querySelector('.cl-why'), clientId = faUid();
+  d.oninput = t.oninput = w.oninput = () => { go.disabled = !(d.value && t.value && w.value.trim().length >= 5); };
+  m.querySelector('.tr-no').onclick = () => faCloseModal(m);
+  go.onclick = async () => {
+    go.disabled = true;
+    let res;
+    try { res = await callAPI('fa_admin_finishEnter', { body: { id: row.id, date: d.value, time: t.value, reason: w.value.trim(), clientId: clientId } }); } catch (e) { res = null; }
+    if (!res || !res.success) { faToast(res ? faErrMsg(res) : faT('offline'), 'bad'); go.disabled = false; return; }
+    faCloseModal(m); faToast(faT('tr_saved')); dashLoad();
+  };
+}
+
 function dashRender() {
   const el = document.getElementById('dashApp');
   const r = dashData;
   const c = r.crew || {}, j = r.jobs || {}, u = r.unbilled || {}, w = r.waiting || {};
   const attention = (r.changes.count || 0) + (r.changes.missing || 0) + (r.fuel.count || 0) + (r.petty.noReceipt || 0) + (w.deliveryNotes || 0) + (w.cprExpiring || 0) + (w.blockedTasks || 0) + ((r.leave && r.leave.pending) || 0) + ((r.reports && r.reports.overdue) || 0) + ((r.voice && r.voice.checkCount) || 0);
-  let h = faGoLiveHtml(r.goLive) + '<div class="db-head"><h3>📊 ' + faE(r.date.split('-').reverse().join('-')) + '</h3><button type="button" class="btn-secondary db-refresh">🔄 Refresh</button></div>' +
+  let h = faGoLiveHtml(r.goLive) + dashFinishHtml(r.finishNeeded) + '<div class="db-head"><h3>📊 ' + faE(r.date.split('-').reverse().join('-')) + '</h3><button type="button" class="btn-secondary db-refresh">🔄 Refresh</button></div>' +
     '<div class="pt-strip">' +
     '<div class="pt-ins"><div class="pt-ins-v">▶️ ' + (c.working || 0) + '</div><div class="pt-ins-l">working · ✅ ' + (c.finished || 0) + ' done</div></div>' +
     '<div class="pt-ins' + (c.notStarted ? ' pt-ins-warn' : '') + '"><div class="pt-ins-v">⏳ ' + (c.notStarted || 0) + '</div><div class="pt-ins-l">not started' + (c.absent ? ' · 🚫 ' + c.absent + ' absent' : '') + '</div></div>' +
@@ -173,6 +199,7 @@ function dashRender() {
   h += '</div>';
   el.innerHTML = h;
   el.querySelector('.db-refresh').onclick = () => dashLoad();
+  el.querySelectorAll('.db-fin-btn').forEach(b => b.onclick = () => dashFinishSheet(r.finishNeeded.find(x => x.id === b.dataset.id)));
   if (typeof pkAdminLoad === 'function') pkAdminLoad();
   el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => dashGo(b.dataset.go));
   el.querySelectorAll('[data-sir]').forEach(b => b.onclick = () => dashSirStatus(b.dataset.sir, b.dataset.st));

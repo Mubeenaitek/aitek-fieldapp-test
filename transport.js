@@ -99,7 +99,7 @@ function trInit() {
   let tick = 0;
   setInterval(() => { tick++; if (faSession && faIsTech() && navigator.onLine && !document.hidden && (tick % 5 === 0 || trActiveToday())) trRefresh(); }, 60000);
   // a push alert arrived while the app is open (sw.js): load at once
-  if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'push' && faSession) { if (faIsTech()) trRefresh(); if (faIsAdmin() && trAdm) trLoadAdmin(); } });
+  if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'push' && faSession) { if (faIsTech()) { trRefresh(); if (typeof faRefreshToday === 'function') faRefreshToday(); } if (faIsAdmin() && trAdm) trLoadAdmin(); } });
 }
 function trRefresh() { trLoadMine(); if (trIsDriver) trLoadDriverQuiet(); }
 // Something may change at any minute: a trip today that is not finished.

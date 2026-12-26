@@ -1073,6 +1073,10 @@ function faRenderToday() {
   });
 
   let html = '';
+  // A project closed while I am still on it (server: Closing.js).
+  const closing = ((faTodayData && faTodayData.closing) || []).filter(x => !events.some(e => e.type === 'FINISH' && e.projectId === x.projectId && (!e.person || e.person === faSession.name) && e.status !== 'failed'));
+  html += closing.map((x, i) => '<div class="fa-closing" role="alert">' + faIco('alarm') + '<div><b>' + faE(x.projectId) + '</b><span>' + faE(faT('cl_banner', { name: x.by, t: x.until })) + '</span></div>' +
+    '<button type="button" class="fa-big fa-wide fa-closing-btn" data-cl="' + i + '">' + faIco('yes') + '<span>' + faE(faT('finish')) + '</span></button></div>').join('');
   // Hours today vs 8 h
   const worked = faWorkedMin(events), dayMin = ((faTodayData && faTodayData.dayHours) || 8) * 60;
   if (!absent && events.some(e => e.type === 'START' && (!e.person || e.person === faSession.name))) {
@@ -1145,6 +1149,7 @@ function faRenderToday() {
   html += faUpcomingHtml();
   if (faIsEngineer()) html += '<div id="faEngReady" class="fa-eng-ready"></div>';
   list.innerHTML = html;
+  list.querySelectorAll('.fa-closing-btn').forEach(b => b.onclick = () => faAction(closing[+b.dataset.cl], 'FINISH'));
   faTodayBadge(list);
   if (faIsEngineer() && typeof pkEngLoad === 'function') pkEngLoad();
   pkWire(list);
