@@ -1,16 +1,18 @@
-// AITEK InstallPro - start-up in one call.
+// AITEK InstallPro - start-up in two calls.
 // Right after login the app used to ask the server 8 to 15 separate questions (Today, projects,
 // lists, month numbers, the admin boxes ...). Every Apps Script call takes 2-5 s and they queue,
-// so the first screen took 30-40 s. faStartupBegin() sends ONE call (fa_startup) that carries the
-// same questions; each screen then asks as before, and callAPI (script.js) hands it the saved
-// part once instead of going to the server.
+// so the first screen took 30-40 s. faStartupBegin() sends two combined calls (fa_startup) side by
+// side: a small one with what the opening screen waits for, and one with everything else. Each
+// screen then asks as before, and callAPI (script.js) hands it the saved part once.
 // Safe fallbacks: if fa_startup is not on the server (older version), fails, or a part failed or
 // does not match, the screen simply makes its own call like before. Nothing here stores PINs or
 // anything on disk: the parts live in memory for 90 s.
 
 const FA_ST_TTL_MS = 90000;
+// What the loading screen waits for (loading.js: jobs, tasks and scope, bills).
+const FA_ST_FIRST = ['fa_today', 'fa_projects', 'fa_petty'];
 const FA_ST_LISTS = ['fa_projects', 'getDropdownData', 'fa_users', 'fa_fuel'];
-let faSt = null;   // { parts: { key: response }, plan: [{key, action, body}], promise, at }
+let faSt = null;   // { parts: { key: response }, plan: [{key, action, body}], wait: { key: {done, promise} }, at }
 
 // Same rule as callAPI: empty values are not sent.
 function faStKey(action, body) {
@@ -43,15 +45,22 @@ function faStartupBegin() {
   faSt = null;
   if (!faSession || !navigator.onLine) return;
   const plan = faStartupPlan();
-  const st = { parts: {}, plan: plan, at: Date.now(), promise: null };
+  const st = { parts: {}, plan: plan, wait: {}, at: Date.now() };
   faSt = st;
-  st.promise = (async () => {
-    try {
-      const r = await callAPI('fa_startup', { body: { calls: plan.map(p => ({ key: p.key, action: p.action, body: p.body })) } });
-      if (r && r.success && r.parts) st.parts = r.parts;     // otherwise: every screen asks for itself
-    } catch (e) { /* offline or old server: screens ask for themselves */ }
-    st.done = true;
-  })();
+  const send = (list) => {
+    if (!list.length) return;
+    const w = { done: false, promise: null };
+    list.forEach(p => { st.wait[p.key] = w; });
+    w.promise = (async () => {
+      try {
+        const r = await callAPI('fa_startup', { body: { calls: list.map(p => ({ key: p.key, action: p.action, body: p.body })) } });
+        if (r && r.success && r.parts) Object.assign(st.parts, r.parts);     // otherwise: every screen asks for itself
+      } catch (e) { /* offline or old server: screens ask for themselves */ }
+      w.done = true;
+    })();
+  };
+  send(plan.filter(p => FA_ST_FIRST.indexOf(p.action) !== -1));
+  send(plan.filter(p => FA_ST_FIRST.indexOf(p.action) === -1));
 }
 
 // Called by callAPI before it goes to the server. Returns the saved part once, or null.
@@ -59,8 +68,9 @@ async function faStartupTake(action, body) {
   const st = faSt;
   if (!st) return null;
   const key = faStKey(action, body);
-  if (!st.plan.some(p => p.key === key)) return null;
-  if (!st.done) await st.promise;
+  const w = st.wait[key];
+  if (!w) return null;
+  if (!w.done) await w.promise;
   if (Date.now() - st.at > FA_ST_TTL_MS) return null;
   const part = st.parts[key];
   // Each part is used once (so a screen opened later asks the server for fresh data); the plain lists that
