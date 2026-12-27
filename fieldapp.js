@@ -897,7 +897,7 @@ async function faRefreshToday_() {
   const date = faEveryone() ? (faAdminDate || bahrainToday()) : bahrainToday();
   // Show the copy saved on this phone straight away; the server answer replaces it quietly.
   if (!faTodayData) {
-    try { const c = JSON.parse(localStorage.getItem(cacheKey) || 'null'); if (c && c.date === date) { faTodayData = c; faTodayTried = true; faRenderToday(); } } catch (e) { /* none */ }
+    try { const c = JSON.parse(localStorage.getItem(cacheKey) || 'null'); if (c && c.date === date) { faTodayData = c; faTodayTried = true; faRenderToday(); if (typeof faLoadEnd === 'function') faLoadEnd(true); } } catch (e) { /* none */ }
   }
   if (navigator.onLine) {
     try {
