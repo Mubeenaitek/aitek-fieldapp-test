@@ -5,6 +5,10 @@
 // details. Read-only.
 
 let dashData = null;
+let dashSaved = '';   // '' = fresh numbers; otherwise when the copy on screen was saved (old numbers)
+let dashFailed = false;
+
+const dashKey = () => faStoreKey('fa_dash_' + faSession.name);
 
 const DASH_FUEL = { OVER_TANK: 'more litres than the tank', TOO_FAR: 'km too far for one tank – a fill missing?', KMPL_HIGH: 'km/L unusually high',
   KMPL_LOW: 'km/L unusually low', NO_ODO: 'no odometer', ODO_BACK: 'odometer went back', CAR_GUESSED: 'car not entered (guessed)' };
@@ -13,17 +17,40 @@ const DASH_REASON = { traffic: '🚗 Traffic', client: '🏢 Client not ready', 
 
 function dashShow() { dashLoad(); }
 
+// The last dashboard kept on this device shows at once; the server answer replaces it when it arrives.
 async function dashLoad() {
   const el = document.getElementById('dashApp');
   if (!el || !faSession || !faIsAdmin()) return;
-  if (!dashData) el.innerHTML = '<p class="hint">⏳ Loading…</p>';
+  dashFailed = false;
+  if (!dashData) {
+    try {
+      const c = JSON.parse(localStorage.getItem(dashKey()) || 'null');
+      if (c) { dashData = c.data; dashSaved = c.at; dashRender(); dashBadges(dashData); }
+    } catch (e) { dashData = null; dashSaved = ''; }   // unreadable copy: wait for the server
+    if (!dashData) el.innerHTML = '<p class="hint">⏳ Loading…</p>';
+  }
+  let r;
   try {
-    const r = await callAPI('fa_admin_dashboard', { body: {} });
+    r = await callAPI('fa_admin_dashboard', { body: {} });
     if (!r || !r.success) throw new Error((r && r.error) || 'Error');
-    dashData = r;
-    dashBadges(r);
-  } catch (e) { el.innerHTML = '<p class="hint">' + (navigator.onLine ? '❌ ' + faE(e.message) : '📴 ' + faE(faT('offline'))) + '</p>'; return; }
+  } catch (e) {
+    if (dashData && dashSaved) { dashFailed = true; dashRender(); return; }
+    el.innerHTML = '<p class="hint">' + (navigator.onLine ? '❌ ' + faE(e.message) : '📴 ' + faE(faT('offline'))) + '</p>'; return;
+  }
+  if (!faSession) return;   // signed out while waiting
+  dashData = r; dashSaved = '';
+  try { localStorage.setItem(dashKey(), JSON.stringify({ at: new Date().toISOString(), data: r })); } catch (e) { /* storage full */ }
+  dashBadges(r);
+  const open = document.getElementById('dbBillProj'), pid = open ? open.value : '';
   dashRender();
+  const again = document.getElementById('dbBillProj');   // keep the project the admin had opened
+  if (pid && again) { again.value = pid; dashBilling(pid); }
+}
+
+function dashSavedHtml() {
+  if (!dashSaved) return '';
+  const t = new Date(dashSaved).toLocaleString('en-GB', { timeZone: 'Asia/Bahrain', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  return '<p class="hint db-saved" role="status">' + faIco('clock') + ' ' + faE(faT(dashFailed ? 'db_saved_old' : 'db_saved_updating', { t: t })) + '</p>';
 }
 
 // Tab badges from the dashboard numbers (admin). ! = needs a look, number = waiting.
@@ -81,7 +108,7 @@ function dashRender() {
   const r = dashData;
   const c = r.crew || {}, j = r.jobs || {}, u = r.unbilled || {}, w = r.waiting || {};
   const attention = (r.changes.count || 0) + (r.changes.missing || 0) + (r.fuel.count || 0) + (r.petty.noReceipt || 0) + (w.deliveryNotes || 0) + (w.cprExpiring || 0) + (w.blockedTasks || 0) + ((r.leave && r.leave.pending) || 0) + ((r.reports && r.reports.overdue) || 0) + ((r.voice && r.voice.checkCount) || 0);
-  let h = faGoLiveHtml(r.goLive) + dashFinishHtml(r.finishNeeded) + '<div class="db-head"><h3>📊 ' + faE(r.date.split('-').reverse().join('-')) + '</h3><button type="button" class="btn-secondary db-refresh">🔄 Refresh</button></div>' +
+  let h = dashSavedHtml() + faGoLiveHtml(r.goLive) + dashFinishHtml(r.finishNeeded) + '<div class="db-head"><h3>📊 ' + faE(r.date.split('-').reverse().join('-')) + '</h3><button type="button" class="btn-secondary db-refresh">🔄 Refresh</button></div>' +
     '<div class="pt-strip">' +
     '<div class="pt-ins"><div class="pt-ins-v">▶️ ' + (c.working || 0) + '</div><div class="pt-ins-l">working · ✅ ' + (c.finished || 0) + ' done</div></div>' +
     '<div class="pt-ins' + (c.notStarted ? ' pt-ins-warn' : '') + '"><div class="pt-ins-v">⏳ ' + (c.notStarted || 0) + '</div><div class="pt-ins-l">not started' + (c.absent ? ' · 🚫 ' + c.absent + ' absent' : '') + '</div></div>' +

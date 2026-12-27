@@ -397,6 +397,7 @@ const FA_I18N = {
     tr_drv_card: 'Pickup you drive',
     slow_server: 'The server is slow to answer. Your saved screen is shown. Try again in a moment.',
     l3_title: 'Getting your work ready', l3_in: 'Signed in', l3_jobs: 'Jobs', l3_scope: 'Tasks and scope', l3_bills: 'Bills', l3_offline: 'No signal – using what is saved on this phone',
+    db_saved_updating: 'Saved {t} – getting new numbers…', db_saved_old: 'Saved {t} – could not update. Press Refresh.',
     tab_serial: '🔢 Serial',
     // check (native speaker): Phase 3 transport
     tab_transport: '🚐 Transport',
@@ -898,6 +899,7 @@ const FA_I18N = {
     tr_drv_card: 'നിങ്ങൾ ഓടിക്കുന്ന പിക്കപ്പ്', // check (native speaker)
     slow_server: 'സെർവർ മറുപടി നൽകാൻ വൈകുന്നു. സേവ് ചെയ്ത സ്ക്രീൻ കാണിക്കുന്നു. കുറച്ച് കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക.', // check (native speaker)
     l3_title: 'നിങ്ങളുടെ ജോലി ഒരുക്കുന്നു', l3_in: 'ലോഗിൻ ചെയ്തു', l3_jobs: 'ജോലികൾ', l3_scope: 'ടാസ്കുകളും സാധനങ്ങളും', l3_bills: 'ബില്ലുകൾ', l3_offline: 'സിഗ്നൽ ഇല്ല – ഫോണിൽ സേവ് ചെയ്തത് ഉപയോഗിക്കുന്നു',
+    db_saved_updating: '{t}-ന് സേവ് ചെയ്തത് – പുതിയ കണക്ക് എടുക്കുന്നു…', db_saved_old: '{t}-ന് സേവ് ചെയ്തത് – പുതുക്കാൻ കഴിഞ്ഞില്ല. Refresh അമർത്തുക.', // check (native speaker)
     tab_serial: '🔢 സീരിയൽ',
     // check (native speaker): Phase 3 transport
     tab_transport: '🚐 ട്രാൻസ്പോർട്ട്',
@@ -1399,6 +1401,7 @@ const FA_I18N = {
     tr_drv_card: 'আপনার চালানো পিকআপ', // check (native speaker)
     slow_server: 'সার্ভার উত্তর দিতে দেরি করছে। সংরক্ষিত স্ক্রিন দেখানো হচ্ছে। একটু পরে আবার চেষ্টা করুন।', // check (native speaker)
     l3_title: 'আপনার কাজ তৈরি হচ্ছে', l3_in: 'লগইন হয়েছে', l3_jobs: 'কাজ', l3_scope: 'টাস্ক ও মালামাল', l3_bills: 'বিল', l3_offline: 'সিগন্যাল নেই – ফোনে সেভ করা তথ্য ব্যবহার হচ্ছে',
+    db_saved_updating: '{t}-এ সেভ করা – নতুন হিসাব আনা হচ্ছে…', db_saved_old: '{t}-এ সেভ করা – আপডেট করা যায়নি। Refresh চাপুন।', // check (native speaker)
     tab_serial: '🔢 সিরিয়াল',
     // check (native speaker): Phase 3 transport
     tab_transport: '🚐 যাতায়াত',

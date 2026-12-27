@@ -590,6 +590,7 @@ function faOnAuthLost() {
 
 function faLogout() {
   faAdminView = false;
+  if (faSession) localStorage.removeItem(faStoreKey('fa_dash_' + faSession.name));   // office numbers do not stay after sign-out
   faSession = null;
   faSaveSession();
   localStorage.removeItem(faStoreKey('fa_name'));
