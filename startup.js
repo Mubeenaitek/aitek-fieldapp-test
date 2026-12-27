@@ -60,7 +60,9 @@ function faStartupBegin() {
     })();
   };
   send(plan.filter(p => FA_ST_FIRST.indexOf(p.action) !== -1));
-  send(plan.filter(p => FA_ST_FIRST.indexOf(p.action) === -1));
+  // The admin dashboard is the slowest read and the admin's first screen: it does not queue behind the rest.
+  send(plan.filter(p => p.action === 'fa_admin_dashboard'));
+  send(plan.filter(p => FA_ST_FIRST.indexOf(p.action) === -1 && p.action !== 'fa_admin_dashboard'));
 }
 
 // Called by callAPI before it goes to the server. Returns the saved part once, or null.
