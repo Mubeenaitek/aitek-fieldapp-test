@@ -847,7 +847,7 @@ function faItemsFor(form) {
   const inv = window._inventoryData || [];
   const sel = document.getElementById(form + 'ProjectId');
   const scope = sel && sel.value ? ((window._faScope || {})[sel.value] || []).filter(s => !s.tool) : null;
-  if (!scope || !scope.length || faShowAllItems[form]) return inv;
+  if (!scope || !scope.length || faShowAllItems[form]) return [];   // whole catalogue: the picker (itempick.js)
   const byCode = {};
   inv.forEach(i => { if (i.code) byCode[String(i.code).toUpperCase()] = i; });
   return scope.map(s => {
@@ -1461,7 +1461,7 @@ function faScopeAdminHtml() {
     '<button type="button" class="btn-secondary" id="faScopePrev">👀 Check</button>' +
     '<div id="faScopePrevOut"></div></details>' +
     '<details class="fa-scope-add"><summary>➕ Add one item</summary>' +
-    '<div class="form-row"><div class="form-group"><input id="faScopeName" list="faScopeInv" placeholder="Item (name or code)"><datalist id="faScopeInv"></datalist></div>' +
+    '<div class="form-row"><div class="form-group"><input id="faScopeName" placeholder="Item (name or code)"></div>' +
     '<div class="form-group"><input id="faScopeQty" type="number" min="0" step="any" placeholder="Qty"></div>' +
     '<div class="form-group"><input id="faScopeUnit" placeholder="Unit (pcs, m…)"></div></div>' +
     '<div class="form-row"><div class="form-group"><input id="faScopeSection" list="faScopeSections" placeholder="Section (e.g. B. Containment)"><datalist id="faScopeSections"></datalist></div>' +
@@ -1476,9 +1476,8 @@ function faScopeAdminInit() {
   if (!sel) return;
   faCascadeInit(sel);
   sel.addEventListener('change', () => faScopeLoad(sel.value));
-  const inv = window._inventoryData || [];
-  document.getElementById('faScopeInv').innerHTML = inv.map(i => '<option value="' + faE(i.code || i.name) + '">' + faE(i.name) + '</option>').join('');
   document.getElementById('faScopeName').onchange = (e) => {
+    const inv = window._inventoryData || [];
     const v = e.target.value.trim().toUpperCase();
     const hit = inv.find(i => String(i.code).toUpperCase() === v || String(i.name).toUpperCase() === v);
     document.getElementById('faScopeType').value = hit ? 'Inventory' : 'Non-inventory';
@@ -1542,6 +1541,7 @@ async function faScopeAddOne() {
   const msg = document.getElementById('faScopeAddMsg');
   const v = document.getElementById('faScopeName').value.trim();
   if (!document.getElementById('faScopeProject').value) { msg.textContent = '❌ Choose a project first'; return; }
+  await ipCatalog();
   const inv = (window._inventoryData || []).find(i => String(i.code).toUpperCase() === v.toUpperCase() || String(i.name).toUpperCase() === v.toUpperCase());
   const r = await faScopeSave({ code: inv ? inv.code : '', name: inv ? inv.name : v, qty: document.getElementById('faScopeQty').value,
     unit: document.getElementById('faScopeUnit').value || (inv && inv.unit) || '', type: document.getElementById('faScopeType').value, show: document.getElementById('faScopeShow').value,

@@ -572,3 +572,17 @@ body.fa-logged-out .fa-user, body.fa-logged-out .fa-lang-switch { display: none 
 .db-finish h3 .ic { width: 28px; height: 28px; }
 .db-fin-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid #E5C58A; }
 .db-fin-row .btn-secondary { min-height: 48px; padding: 0 16px; border: 2px solid #0B3A73; border-radius: 12px; background: #0B3A73; color: #fff; font: inherit; font-weight: 700; }
+
+/* Item picker (itempick.js) */
+.fa-modal.ip-modal { max-height: 92vh; overflow-y: auto; }
+.ip-modal .ip-q { width: 100%; min-height: 48px; margin-bottom: 8px; box-sizing: border-box; }
+.ip-path { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.ip-crumb, .ip-every { min-height: 44px; border: 2px solid #0B3A73; border-radius: 10px; background: #fff; color: #0B3A73; font-weight: 700; padding: 6px 12px; }
+.ip-every { width: 100%; margin-top: 10px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.ip-head { font-weight: 800; margin: 6px 0; }
+.ip-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ip-group { min-height: 64px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; text-align: left; gap: 2px; padding: 8px 10px; border: 2px solid #B9C1CC; border-radius: 12px; background: #fff; color: #14213D; overflow-wrap: anywhere; }
+.ip-group b { font-size: 16px; }
+.ip-group small { color: #4A5565; }
+.ip-body .g-pick { display: block; width: 100%; text-align: left; overflow-wrap: anywhere; margin-bottom: 6px; }
+.ip-body .g-pick small { display: block; }

@@ -305,7 +305,6 @@ function goodsItemsFor() {
   // What is at "from" first (with how many), then the project's scope, then everything.
   if (st.from) Object.values(goodsHave(st.from)).filter(i => i.qty > 0).forEach(i => add(i, { have: i.qty }));
   if (mats && mats.length) mats.forEach(i => add(i, { scope: true }));
-  else (window._inventoryData || []).forEach(i => add({ code: i.code, name: i.name, unit: i.unit || '' }));
   return { items: out, scoped: !!(mats && mats.length) };
 }
 
@@ -341,7 +340,15 @@ function goodsPickSerials(l) {
 }
 
 function goodsPickItem(i) {
-  const { items, scoped } = goodsItemsFor();
+  const { items, scoped, dn } = goodsItemsFor();
+  if (!scoped && !dn) {
+    ipPick({ allowNew: true, top: items }).then(it => {
+      if (!it) return;
+      Object.assign(goodsState.lines[i], { code: it.code, name: it.name, unit: it.unit });
+      goodsRender();
+    });
+    return;
+  }
   const m = faOpenModal('<h3>📦 ' + faE(faT('g_pick_item')) + '</h3>' +
     (scoped ? '<p class="hint">📋 ' + faE(faT('g_scope_only')) + '</p>' : '') +
     '<input class="g-input" id="gSearch" placeholder="🔎 ' + faE(faT('g_search')) + '">' +

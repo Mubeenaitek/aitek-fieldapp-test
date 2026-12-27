@@ -407,13 +407,13 @@ function populateAllDropdowns(data) {
   // serialCrewCheckboxes removed - Serial tab now uses a single Person dropdown (serialPerson), see above
 
   // --- Material rows (inventory) ---
-  populateMaterialRows(data.inventory);
+  populateMaterialRows([]);
   // Re-apply the chosen project's scope after a refresh (fieldapp.js)
   if (typeof faCascadeAll === 'function') setTimeout(faCascadeAll, 0);
 
   // Also store inventory/customers for later use in dynamically added rows
-  window._inventoryData = data.inventory;
-  refreshSerialItemDropdowns(data.inventory);
+  // The full item list is not part of this load (itempick.js loads it when needed).
+  refreshSerialItemDropdowns(typeof faItemsFor === 'function' ? faItemsFor('serial') : []);
 
   // Bahrain fuel prices barely change for long stretches, so pre-fill
   // Cost/Litre with whatever was used last instead of leaving it blank.
@@ -949,7 +949,7 @@ function selectNewlyAddedRecord(type, submittedData) {
   let list = [];
   if (type === 'customer') list = dropdownData.customers || [];
   else if (type === 'project') list = dropdownData.projects || [];
-  else if (type === 'inventory') list = dropdownData.inventory || [];
+  else if (type === 'inventory') { list = [{ name: submittedData.name, code: submittedData.code || '' }]; if (typeof ipForget === 'function') ipForget(); }
   else if (type === 'crew') list = dropdownData.crew || [];
   else if (type === 'supplier') list = dropdownData.suppliers || [];
   else if (type === 'car') list = dropdownData.cars || [];
@@ -1451,6 +1451,7 @@ async function handleSerialItemScan(fileInput, blockEl) {
       }
 
       if ((result.modelNumber || result.partNumber) && itemSearch && itemHidden) {
+        if (typeof ipCatalog === 'function') await ipCatalog();
         const match = matchInventoryItemByModelOrPart(result.modelNumber, result.partNumber);
         if (match) {
           itemSearch.value = match.name + (match.code ? ' (' + match.code + ')' : '');

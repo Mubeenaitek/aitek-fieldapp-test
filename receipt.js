@@ -146,24 +146,8 @@ function rcReview(r, photoUrl) {
 
 // "🔎 another item": search the item list (pick list first).
 function rcSearchPick(projectId) {
-  return new Promise(resolve => {
-    const m = faOpenModal('<h3>🔎 ' + faE(faT('rc_other')) + '</h3><input class="g-input rc-q" placeholder="' + faE(faT('g_search')) + '"><div class="fa-proj-list rc-res"></div>' +
-      '<div class="fa-modal-btns"><button class="fa-big fa-no">✖️<span>' + faE(faT('cancel')) + '</span></button></div>');
-    const q = m.querySelector('.rc-q'), res = m.querySelector('.rc-res');
-    let t = null, items = [];
-    q.oninput = () => {
-      clearTimeout(t);
-      t = setTimeout(async () => {
-        let r;
-        try { r = await callAPI('fa_receipt_search', { body: { q: q.value, projectId: projectId } }); } catch (e) { r = null; }
-        items = (r && r.items) || [];
-        res.innerHTML = items.map((it, i) => '<button class="fa-proj-btn" data-i="' + i + '"><b>' + (it.inScope ? '✅ ' : '') + faE(it.name) + '</b><span>' + faE(it.code || '') + '</span></button>').join('');
-        res.querySelectorAll('.fa-proj-btn').forEach(b => b.onclick = () => { faCloseModal(m); resolve(items[+b.dataset.i]); });
-      }, 350);
-    };
-    m.querySelector('.fa-no').onclick = () => { faCloseModal(m); resolve(null); };
-    q.focus();
-  });
+  const scope = ((window._faScope || {})[projectId] || []).filter(s => !s.tool);
+  return ipPick({ title: faT('rc_other'), top: scope.map(s => ({ code: s.code || '', name: s.name, unit: s.unit || '', inScope: true })) });
 }
 
 // Today: receipts read and waiting for me to check them.

@@ -522,29 +522,12 @@ function pgBind(st) {
 }
 
 function pgPickItem(st) {
-  const items = (window._inventoryData || []).map(i => ({ code: i.code || '', name: i.name || i.code, unit: i.unit || '' }));
-  const m = faOpenModal('<h3>📦 ' + faE(faT('g_pick_item')) + '</h3>' +
-    '<input class="g-input" id="pgSearch" placeholder="🔎 ' + faE(faT('g_search')) + '">' +
-    '<div class="g-pick-list">' + items.map((it, n) => '<button type="button" class="g-pick" data-n="' + n + '"><b>' + faE(it.name) + '</b><small>' +
-      faE(it.code !== it.name ? it.code : '') + '</small></button>').join('') + '</div>' +
-    '<button type="button" class="fa-big fa-wide g-new-item">✏️<span>' + faE(faT('g_not_listed')) + '</span></button>' +
-    '<button class="fa-big fa-wide fa-pp-cancel">✖️<span>' + faE(faT('cancel')) + '</span></button>');
-  const take = (it, isNew) => {
-    st.items.push({ code: it.code, name: it.name, unit: it.unit, qty: '1', unitPrice: '', isNew: !!isNew });
+  ipPick({ allowNew: true }).then(it => {
+    if (!it) return;
+    st.items.push({ code: it.code, name: it.name, unit: it.unit, qty: '1', unitPrice: '', isNew: it.isNew });
     if (!st.goesTo) st.goesTo = pgHolders(st)[0];
-    faCloseModal(m); pettyRender();
-  };
-  m.querySelectorAll('.g-pick').forEach(b => b.onclick = () => take(items[+b.dataset.n], false));
-  m.querySelector('#pgSearch').oninput = (e) => {
-    const q = e.target.value.trim().toLowerCase();
-    m.querySelectorAll('.g-pick').forEach(b => { const it = items[+b.dataset.n]; b.hidden = !!q && (it.name + ' ' + it.code).toLowerCase().indexOf(q) === -1; });
-  };
-  m.querySelector('.g-new-item').onclick = () => {
-    const name = (m.querySelector('#pgSearch').value || '').trim();
-    if (!name) { m.querySelector('#pgSearch').focus(); return; }
-    take({ code: '', name: name, unit: '' }, true);
-  };
-  m.querySelector('.fa-pp-cancel').onclick = () => faCloseModal(m);
+    pettyRender();
+  });
 }
 
 // Checks before saving; returns an error text or ''.
