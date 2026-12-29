@@ -9,6 +9,8 @@
 // a "📷 Receipt ready to check" card shows on Today.
 
 const RC_TOL = 0.0105;
+const RC_NOWAIT_MS = 20000;      // then "Don't wait" shows
+const RC_STILL_MS = 6 * 60000;   // a saved photo this young is not "failed" yet
 const rcR3 = (n) => Math.round((Number(n) || 0) * 1000) / 1000;
 
 // Read a bill. opts: { source: 'GRN'|'PETTY', projectId, photo: { kind, mime, base64, dataUrl? } }
@@ -20,17 +22,47 @@ async function rcScanFlow(opts) {
     faToast('📴 ' + faT('rc_later'), 'warn');
     return null;
   }
-  const wait = faOpenModal('<div class="fa-modal-icon rc-spin">🤖</div><div class="fa-modal-text">' + faE(faT('rc_reading')) + '</div>');
-  let r;
-  try { r = await callAPI('fa_receipt_scan', { body: Object.assign({ clientId: faUid() }, payload) }); } catch (e) { r = null; }
+  const wait = faOpenModal('<div class="fa-modal-icon rc-spin">🤖</div><div class="fa-modal-text">' + faE(faT('rc_reading')) + '</div>' +
+    '<div class="fa-modal-btns"><button type="button" class="fa-big rc-nowait" hidden>' + faIco('clock') + '<span>' + faE(faT('rc_dont_wait')) + '</span></button></div>');
+  // The AI is sometimes very slow. After a while the person may leave; the reading goes on.
+  const btn = wait.querySelector('.rc-nowait');
+  const timer = setTimeout(() => { btn.hidden = false; }, RC_NOWAIT_MS);
+  const call = callAPI('fa_receipt_scan', { body: Object.assign({ clientId: faUid() }, payload) }).catch(() => null);
+  const r = await Promise.race([call, new Promise(res => { btn.onclick = () => res('LEFT'); })]);
+  clearTimeout(timer);
   faCloseModal(wait);
-  if (!r) { // network dropped: keep it in the queue
-    await faEnqueue({ type: 'RECEIPT', source: payload.source, projectId: payload.projectId, files: [opts.photo] }, 'fa_receipt_scan');
-    faToast('📴 ' + faT('rc_later'), 'warn');
+  if (r === 'LEFT') {
+    faToast(faT('rc_goes_on'), 'ok');
+    call.then(x => rcArrived(x, payload, opts.photo));
     return null;
   }
+  if (!r) return rcKeep(payload, opts.photo);
   if (!r.success) { faToast('❌ ' + (r.error || 'Error'), 'warn'); return null; }
   return rcReview(r, opts.photo && opts.photo.dataUrl);
+}
+
+// Network dropped: keep the photo in the queue.
+async function rcKeep(payload, photo) {
+  await faEnqueue({ type: 'RECEIPT', source: payload.source, projectId: payload.projectId, files: [photo] }, 'fa_receipt_scan');
+  faToast('📴 ' + faT('rc_later'), 'warn');
+  return null;
+}
+
+// The person did not wait: a button stays on screen until they open the result.
+function rcArrived(r, payload, photo) {
+  if (!r) return rcKeep(payload, photo);
+  if (!r.success) { faToast('❌ ' + (r.error || 'Error'), 'warn'); return; }
+  const chip = document.createElement('button');
+  chip.type = 'button'; chip.className = 'rc-chip';
+  chip.innerHTML = faIco('photo') + '<span>' + faE(faT(r.ocr === false ? 'rc_failed' : 'rc_ready')) + '</span>';
+  chip.onclick = () => { chip.remove(); rcOpen(r.receiptId); };
+  document.body.appendChild(chip);
+  if (typeof faRefreshToday === 'function') faRefreshToday();
+}
+
+// A photo saved a few minutes ago and not read yet is most likely still being read.
+function rcStillReading(x) {
+  return x.status === 'NEW' && Date.now() - Date.parse(String(x.at).replace(' ', 'T') + '+03:00') < RC_STILL_MS;
 }
 
 // Open a receipt from the Today card (read earlier / offline).
@@ -38,6 +70,7 @@ async function rcOpen(id) {
   let r;
   try { r = await callAPI('fa_receipt_get', { body: { receiptId: id } }); } catch (e) { r = null; }
   if (!r || !r.success) { faToast('❌ ' + ((r && r.error) || faT('offline')), 'warn'); return; }
+  if (rcStillReading(r)) { faToast(faT('rc_reading'), 'ok'); return; }   // do not start a second reading
   if (r.status === 'OCR_FAILED' || r.status === 'NEW') {
     if (!(await faConfirm('🤖', faT('rc_failed')))) return;
     const wait = faOpenModal('<div class="fa-modal-icon rc-spin">🤖</div><div class="fa-modal-text">' + faE(faT('rc_reading')) + '</div>');
@@ -156,7 +189,7 @@ function rcRenderToday() {
   if (!el) return;
   const list = (typeof faTodayData !== 'undefined' && faTodayData && faTodayData.receipts) || [];
   el.innerHTML = list.map(x => '<button type="button" class="fa-leave-item rc-card" data-id="' + faE(x.receiptId) + '">' +
-    (x.status === 'SCANNED' ? '📷 <b>' + faE(faT('rc_ready')) + '</b>' : '⚠️ <b>' + faE(faT('rc_failed')) + '</b>') +
+    (x.status === 'SCANNED' ? '📷 <b>' + faE(faT('rc_ready')) + '</b>' : rcStillReading(x) ? '<b>' + faE(faT('rc_reading')) + '</b>' : '⚠️ <b>' + faE(faT('rc_failed')) + '</b>') +
     '<br><small>' + faE([x.supplier, x.billNo, x.projectId, x.at].filter(Boolean).join(' · ')) + '</small></button>').join('');
   el.querySelectorAll('.rc-card').forEach(b => b.onclick = () => rcOpen(b.dataset.id));
 }

@@ -589,3 +589,7 @@ body.fa-logged-out .fa-user, body.fa-logged-out .fa-lang-switch { display: none 
 .ip-group small { color: #4A5565; }
 .ip-body .g-pick { display: block; width: 100%; text-align: left; overflow-wrap: anywhere; margin-bottom: 6px; }
 .ip-body .g-pick small { display: block; }
+
+.rc-chip { position: fixed; left: 12px; right: 12px; bottom: 92px; z-index: 60; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; padding: 8px 16px; border: 0; border-radius: 16px; background: #0B3A73; color: #fff; font-family: var(--ip-body); font-size: 16px; font-weight: 700; box-shadow: 0 6px 18px rgba(0,0,0,.25); cursor: pointer; }
+.rc-chip .ic { width: 28px; height: 28px; }
+.fa-modal .fa-big.rc-nowait, .fa-modal .fa-big.rc-nowait span { color: #0B3A73; }
