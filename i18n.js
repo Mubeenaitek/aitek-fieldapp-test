@@ -271,6 +271,7 @@ const FA_I18N = {
     dsp_why_hint: 'At least 5 letters',
     dsp_blocked: 'This request cannot be approved. Fix the problem in the Sheet first.',
     dsp_approve: 'Approve',
+    dsp_edit: 'Edit', dsp_save: 'Save changes', dsp_e_project: 'Project', dsp_e_country: 'Country',
     dsp_reject: 'Reject',
     dsp_rej_why: 'Reason for rejecting',
     dsp_rej_go: 'Reject this request',
@@ -291,7 +292,6 @@ const FA_I18N = {
     dsp_c_FRIDAY: '{date} is a Friday, the weekly day off',
     dsp_c_HOLIDAY: '{date} is a holiday: {name}',
     dsp_c_CLASH: '{who} already has a job or a pickup around that time',
-    dsp_c_NOT_ON_CREW: 'Warning: {who} not on the project crew list',
     dsp_c_BAD_PERSON: '{who} is not an active technician',
     dsp_c_BAD_PROJECT: 'Project {project} is missing or closed',
     dsp_c_BAD_ROW: 'The request is missing or has an unreadable value in: {what}',
@@ -773,6 +773,7 @@ const FA_I18N = {
     dsp_why_hint: 'കുറഞ്ഞത് 5 അക്ഷരം', // check (native speaker)
     dsp_blocked: 'ഇത് അംഗീകരിക്കാനാവില്ല. ആദ്യം ഷീറ്റിലെ പ്രശ്നം തിരുത്തുക.', // check (native speaker)
     dsp_approve: 'അംഗീകരിക്കുക', // check (native speaker)
+    dsp_edit: 'തിരുത്തുക', dsp_save: 'മാറ്റങ്ങൾ സേവ് ചെയ്യുക', dsp_e_project: 'പ്രോജക്റ്റ്', dsp_e_country: 'രാജ്യം', // check (native speaker)
     dsp_reject: 'നിരസിക്കുക', // check (native speaker)
     dsp_rej_why: 'നിരസിക്കാനുള്ള കാരണം', // check (native speaker)
     dsp_rej_go: 'ഈ അഭ്യർത്ഥന നിരസിക്കുക', // check (native speaker)
@@ -793,7 +794,6 @@ const FA_I18N = {
     dsp_c_FRIDAY: '{date} വെള്ളിയാഴ്ച, പ്രതിവാര അവധി', // check (native speaker)
     dsp_c_HOLIDAY: '{date} അവധി ദിവസമാണ്: {name}', // check (native speaker)
     dsp_c_CLASH: '{who}-ന് ആ സമയത്ത് ഇതിനകം ജോലിയോ പിക്കപ്പോ ഉണ്ട്', // check (native speaker)
-    dsp_c_NOT_ON_CREW: 'മുന്നറിയിപ്പ്: {who} പ്രോജക്റ്റ് ക്രൂ ലിസ്റ്റിൽ ഇല്ല', // check (native speaker)
     dsp_c_BAD_PERSON: '{who} സജീവ ടെക്നീഷ്യൻ അല്ല', // check (native speaker)
     dsp_c_BAD_PROJECT: 'പ്രോജക്റ്റ് {project} ഇല്ല അല്ലെങ്കിൽ അടച്ചു', // check (native speaker)
     dsp_c_BAD_ROW: 'അഭ്യർത്ഥന അപൂർണ്ണമാണ് അല്ലെങ്കിൽ തെറ്റായ മൂല്യമുണ്ട്: {what}', // check (native speaker)
@@ -1275,6 +1275,7 @@ const FA_I18N = {
     dsp_why_hint: 'কমপক্ষে ৫টি অক্ষর', // check (native speaker)
     dsp_blocked: 'এটি অনুমোদন করা যাবে না। আগে শিটের সমস্যাটি ঠিক করুন।', // check (native speaker)
     dsp_approve: 'অনুমোদন করুন', // check (native speaker)
+    dsp_edit: 'সম্পাদনা', dsp_save: 'পরিবর্তন সেভ করুন', dsp_e_project: 'প্রজেক্ট', dsp_e_country: 'দেশ', // check (native speaker)
     dsp_reject: 'প্রত্যাখ্যান করুন', // check (native speaker)
     dsp_rej_why: 'প্রত্যাখ্যানের কারণ', // check (native speaker)
     dsp_rej_go: 'এই অনুরোধ প্রত্যাখ্যান করুন', // check (native speaker)
@@ -1295,7 +1296,6 @@ const FA_I18N = {
     dsp_c_FRIDAY: '{date} শুক্রবার, সাপ্তাহিক ছুটি', // check (native speaker)
     dsp_c_HOLIDAY: '{date} ছুটির দিন: {name}', // check (native speaker)
     dsp_c_CLASH: '{who}-এর ওই সময়ে আগে থেকেই কাজ বা পিকআপ আছে', // check (native speaker)
-    dsp_c_NOT_ON_CREW: 'সতর্কতা: {who} প্রজেক্টের ক্রু তালিকায় নেই', // check (native speaker)
     dsp_c_BAD_PERSON: '{who} সক্রিয় টেকনিশিয়ান নন', // check (native speaker)
     dsp_c_BAD_PROJECT: 'প্রজেক্ট {project} নেই বা বন্ধ', // check (native speaker)
     dsp_c_BAD_ROW: 'অনুরোধ অসম্পূর্ণ বা ভুল মান আছে: {what}', // check (native speaker)

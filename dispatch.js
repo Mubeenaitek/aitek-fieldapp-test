@@ -75,6 +75,7 @@ function dspDetailHtml(r) {
   if (r.status === 'PENDING') {
     if (blocked.length) act = '<p class="dsp-block">' + faIco('lock') + '<span>' + faE(faT('dsp_blocked')) + '</span></p>';
     else if (r.needsReason) act = '<label class="tr-lbl" for="dspWhy">' + faE(faT('dsp_why')) + '</label><input type="text" id="dspWhy" class="tr-in" maxlength="300" autocomplete="off" placeholder="' + faE(faT('dsp_why_hint')) + '">';
+    act += '<div class="fa-modal-btns"><button type="button" class="fa-big dsp-edit">' + faIco('note') + '<span>' + faE(faT('dsp_edit')) + '</span></button></div>';
     act += '<div class="fa-modal-btns">' + (blocked.length ? '' : '<button type="button" class="fa-big dsp-go" ' + (r.needsReason ? 'disabled' : '') + '>' + faIco('yes') + '<span>' + faE(faT('dsp_approve')) + '</span></button>') +
       '<button type="button" class="fa-big dsp-no">' + faIco('no') + '<span>' + faE(faT('dsp_reject')) + '</span></button></div>' +
       '<div class="dsp-rej" hidden><label class="tr-lbl" for="dspRejWhy">' + faE(faT('dsp_rej_why')) + '</label><input type="text" id="dspRejWhy" class="tr-in" maxlength="300" autocomplete="off">' +
@@ -99,6 +100,8 @@ function dspOpen(r) {
   const body = () => m.querySelector('.fa-modal');
   const done = () => { faCloseModal(m); dispatchLoad(); };
   m.querySelectorAll('.dsp-close').forEach(b => b.onclick = () => faCloseModal(m));
+  const ed = m.querySelector('.dsp-edit');
+  if (ed) ed.onclick = () => dspEditOpen(m, r, done);
   const go = m.querySelector('.dsp-go'), why = m.querySelector('#dspWhy');
   if (why) why.oninput = () => { go.disabled = why.value.trim().length < 5; };
   if (go) go.onclick = () => dspApprove(m, r, why ? why.value.trim() : '', done);
@@ -162,4 +165,58 @@ async function dspReject(m, r, reason, done) {
   }
   dspSheet(m, dspHead('no', faT('dsp_not_sent'), '', 'f2-bad') + '<ol class="f2-probs"><li><span class="f2-n">1</span><span class="f2-why">' + faE((res && res.error) || faErrMsg({ code: 'ERROR' })) + '</span></li></ol>' +
     '<div class="fa-modal-btns"><button type="button" class="fa-big dsp-done">' + faIco('cancel') + '<span>' + faE(faT('f2_close')) + '</span></button></div>', done);
+}
+
+// ---- Editing a waiting request ----
+// Column -> what the form starts with (the same text the server compares with).
+function dspEditValues(r) {
+  return { ProjectID: r.projectId, JobDate: r.jobDate, Country: r.country, SiteArrival: r.siteArrival, PickupTime: r.pickupTime, PickupPlace: r.pickupPlace,
+    Driver: r.driver, Car: r.car, Passengers: dspNames(r.passengers), Crew: dspNames(r.crew), TaskText: r.tasks.map(t => t.text).join('\n'),
+    PhotoTasks: r.tasks.filter(t => t.photo).map(t => t.no).join(', '), BringNote: r.bringNote, CustomerAssigned: r.customerAssigned,
+    CustomerContact: r.customerContact, SiteAccessNote: r.siteAccessNote };
+}
+
+function dspEditHtml(r) {
+  const v = dspEditValues(r), all = (list, extra) => list.concat(extra.filter(x => x && list.indexOf(x) === -1));
+  const people = dspData.people || [];
+  const field = (col, label, input) => '<label class="tr-lbl" data-col="' + col + '">' + faE(label) + input + '</label>';
+  const text = (col, label, type) => field(col, label, '<input type="' + (type || 'text') + '" class="tr-in dsp-in" name="' + col + '" value="' + faE(v[col] || '') + '" autocomplete="off">');
+  const area = (col, label, rows) => field(col, label, '<textarea class="tr-in dsp-in" name="' + col + '" rows="' + rows + '">' + faE(v[col] || '') + '</textarea>');
+  const pick = (col, label, options) => field(col, label, '<select class="tr-in dsp-in" name="' + col + '">' + options.map(o => '<option value="' + faE(o) + '"' + (o === v[col] ? ' selected' : '') + '>' + faE(o || '-') + '</option>').join('') + '</select>');
+  const ticks = (col, label, chosen) => '<fieldset class="dsp-ticks" data-col="' + col + '"><legend>' + faE(label) + '</legend>' + all(people, chosen).map(n =>
+    '<label><input type="checkbox" name="' + col + '" value="' + faE(n) + '"' + (chosen.indexOf(n) !== -1 ? ' checked' : '') + '><span>' + faE(n) + '</span></label>').join('') + '</fieldset>';
+  return '<h3>' + faIco('note') + ' ' + faE(faT('dsp_edit')) + '</h3><p class="hint">' + faE(r.dispatchId) + '</p><div class="dsp-form">' +
+    pick('ProjectID', faT('dsp_e_project'), all(dspData.projects || [], [v.ProjectID])) + text('JobDate', faT('dsp_w_JobDate'), 'date') + text('Country', faT('dsp_e_country')) +
+    ticks('Crew', faT('dsp_crew'), r.crew) + text('SiteArrival', faT('dsp_site'), 'time') + area('TaskText', faT('dsp_tasks'), 5) + text('PhotoTasks', faT('dsp_w_PhotoTasks')) +
+    text('PickupTime', faT('dsp_pickup'), 'time') + text('PickupPlace', faT('dsp_place')) + pick('Driver', faT('dsp_driver'), all([''].concat(people), [v.Driver])) + text('Car', faT('dsp_car')) +
+    ticks('Passengers', faT('dsp_passengers'), r.passengers) + area('BringNote', faT('dsp_bring'), 2) + text('CustomerAssigned', faT('dsp_for')) +
+    area('CustomerContact', faT('dsp_contact'), 2) + area('SiteAccessNote', faT('dsp_access'), 2) + '</div>' +
+    '<label class="tr-lbl" for="dspEditWhy">' + faE(faT('tr_fix_why')) + '</label><input type="text" id="dspEditWhy" class="tr-in" maxlength="300" autocomplete="off">' +
+    '<p class="dsp-block dsp-edit-err" role="alert" hidden></p>' +
+    '<div class="fa-modal-btns"><button type="button" class="fa-big dsp-save" disabled>' + faIco('yes') + '<span>' + faE(faT('dsp_save')) + '</span></button>' +
+    '<button type="button" class="fa-big dsp-done">' + faIco('cancel') + '<span>' + faE(faT('cancel')) + '</span></button></div>';
+}
+
+// Only the columns the admin changed are sent.
+function dspEditChanges(m, r) {
+  const before = dspEditValues(r), now = {}, out = {};
+  m.querySelectorAll('.dsp-in').forEach(i => { now[i.name] = i.value; });
+  ['Crew', 'Passengers'].forEach(c => { now[c] = Array.from(m.querySelectorAll('input[name="' + c + '"]:checked')).map(i => i.value).join(', '); });
+  Object.keys(now).forEach(c => { if (String(now[c]).trim() !== String(before[c] || '').trim()) out[c] = now[c].trim(); });
+  return out;
+}
+
+function dspEditOpen(m, r, done) {
+  dspSheet(m, dspEditHtml(r), () => faCloseModal(m));
+  const why = m.querySelector('#dspEditWhy'), save = m.querySelector('.dsp-save'), err = m.querySelector('.dsp-edit-err'), clientId = faUid();
+  why.oninput = () => { save.disabled = why.value.trim().length < 5; };
+  save.onclick = async () => {
+    save.disabled = true; err.hidden = true;
+    let res = null;
+    try { res = await callAPI('fa_admin_dispatchEdit', { body: { dispatchId: r.dispatchId, changes: dspEditChanges(m, r), reason: why.value.trim(), clientId: clientId } }); } catch (e) { res = null; }
+    if (!res || !res.success) { err.textContent = res ? faErrMsg(res) + (res.columns ? ': ' + res.columns.map(c => faT('dsp_w_' + c)).join(', ') : '') : faT('offline'); err.hidden = false; save.disabled = false; return; }
+    faCloseModal(m); faToast(faT('tr_saved'));
+    await dispatchLoad();
+    dspOpen((dspData.pending || []).find(x => x.dispatchId === r.dispatchId));   // show it again with fresh checks
+  };
 }

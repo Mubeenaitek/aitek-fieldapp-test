@@ -95,6 +95,8 @@ const FA_ERRS = {
   NOT_ON_DN: ['This line is not on that delivery note', 'ഈ വരി ആ ഡെലിവറി നോട്ടിൽ ഇല്ല', 'এই লাইন ওই ডেলিভারি নোটে নেই', ''],
   DUP_BILL: ['This bill is already recorded', 'ഈ ബിൽ മുമ്പേ രേഖപ്പെടുത്തിയതാണ്', 'এই বিল আগেই লেখা আছে', ''],
   // --- Already done / not found / nothing to do ---
+  BAD_VALUE: ['Check the value you typed', 'നിങ്ങൾ ടൈപ്പ് ചെയ്തത് പരിശോധിക്കുക', 'আপনি যা লিখেছেন তা দেখে নিন', ''], // check (native speaker)
+  EDIT_FAILED: ['The change was not saved. Try again', 'മാറ്റം സേവ് ആയില്ല. വീണ്ടും ശ്രമിക്കുക', 'পরিবর্তন সেভ হয়নি। আবার চেষ্টা করুন', ''], // check (native speaker)
   ALREADY: ['This is already done', 'ഇത് ഇതിനകം ചെയ്തതാണ്', 'এটি আগেই করা হয়েছে', ''],
   DECIDED: ['Already decided', 'ഇത് മുമ്പേ തീരുമാനിച്ചതാണ്', 'এটি আগেই সিদ্ধান্ত হয়ে গেছে', ''],
   NOT_PENDING: ['Already decided', 'ഇത് മുമ്പേ തീരുമാനിച്ചതാണ്', 'এটি আগেই সিদ্ধান্ত হয়ে গেছে', ''],
